@@ -21,6 +21,9 @@ export async function register() {
   };
   setTimeout(() => { void dedupe(); setInterval(() => void dedupe(), 60 * 60_000); }, 2 * 60_000);
   // IndexNow: reizi dienā paziņo Bing par jaunām sitemap lapām (izslēdzams ar INDEXNOW=off)
+  // paziņojumi (saglabātās meklēšanas, cenu kritumi) reizi stundā – serverī, nevis caur GitHub Actions
+  const { startNotifyLoop } = await import("./lib/notify-scheduler");
+  startNotifyLoop();
   const { startIndexNowDaily } = await import("./lib/indexnow");
   startIndexNowDaily();
   // Vecās sēriju vērtības (portālu saīsinājumi) → mūsu SERIES; idempotents, pēc normalizēšanas neko nedara

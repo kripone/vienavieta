@@ -1,8 +1,5 @@
 import { timingSafeEqual } from "node:crypto";
-import { importSsRss } from "@/lib/importers/ss-rss";
-import { ssCrawlerEnabled } from "@/lib/importers/ss-scheduler";
-import { ensureDailySnapshot } from "@/lib/market";
-import { runNotifications } from "@/lib/notify";
+import { runCronRound } from "@/lib/notify-scheduler";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 300;
@@ -12,7 +9,7 @@ let running = false;
 let lastRun = 0;
 
 /**
- * Stundas kārta: ārējo sludinājumu imports (ss.com RSS) un paziņojumi. Izsauc GitHub Actions grafiks (.github/workflows/notify.yml).
+ * Stundas kārta ar roku (parasti to palaiž servera fona cilpa, src/lib/notify-scheduler.ts).
  * Ja iestatīts CRON_SECRET, pieprasījumam jābūt ar galveni "Authorization: Bearer <CRON_SECRET>".
  * Bez tā izsaukums ir drošs: e-pasti netiek sūtīti biežāk, kā atļauj katras meklēšanas biežums.
  */
@@ -29,24 +26,7 @@ async function handle(req: Request) {
   running = true;
   lastRun = Date.now();
   try {
-    // 1) ārējie sludinājumi: ja darbojas ss.com sarakstu ievākšana (ss-scheduler), RSS nav vajadzīgs;
-    //    citādi RSS plūsmas kā rezerve (izslēdzams ar EXTERNAL_IMPORT=off)
-    let imported: unknown = ssCrawlerEnabled() ? "ss.com sarakstu ievākšana darbojas fonā" : "off";
-    if (!ssCrawlerEnabled() && process.env.EXTERNAL_IMPORT !== "off") {
-      try {
-        imported = await importSsRss();
-        console.log("ss.com RSS imports:", JSON.stringify(imported));
-      } catch (err) {
-        imported = "failed";
-        console.error("ss.com RSS imports neizdevās:", err);
-      }
-    }
-    // 2) tirgus momentuzņēmums reizi dienā (ja fona plānotājs to vēl nav izdarījis)
-    const snapshot = await ensureDailySnapshot().catch((e) => (console.error("Tirgus momentuzņēmums neizdevās:", e), "failed"));
-    // 3) paziņojumi (ietver arī tikko ievāktos)
-    const result = await runNotifications();
-    console.log("Paziņojumu kārta:", JSON.stringify(result));
-    return Response.json({ imported, snapshot, ...result });
+    return Response.json(await runCronRound());
   } catch (err) {
     console.error("Paziņojumu kārta neizdevās:", err);
     return Response.json({ error: "failed" }, { status: 500 });

@@ -4,9 +4,9 @@
 # Ja Render iestatīts CRON_SECRET, to pašu vērtību ieliec repozitorija noslēpumā CRON_SECRET.
 name: Paziņojumi
 
+# 2026-11-29: grafiks izslēgts – kārtu reizi stundā palaiž pats serveris (src/lib/notify-scheduler.ts).
+# Palaist ar roku var šeit (Run workflow), ja repozitorija noslēpumā CRON_SECRET ir tā pati vērtība kā Render.
 on:
-  schedule:
-    - cron: "17 * * * *"
   workflow_dispatch:
 
 jobs:
