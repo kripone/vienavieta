@@ -53,6 +53,15 @@ async function main() {
     if (total.c > 0) detailLines.push(`• ${src}: <b>${done.c}</b> / ${total.c} (${Math.round((done.c / total.c) * 100)}%)`);
   }
 
+  // datubāzes izmērs pret Render disku (render.yaml diskSizeGB). 27.11 disks pilns → atkopšanas režīms;
+  // brīdinām laikus (WAL un pagaidu faili aizņem vēl papildus datiem)
+  const DISK_GB = 5;
+  const sizeRes = await db.execute<{ b: string }>(sql`select pg_database_size(current_database())::text b`);
+  const dbBytes = Number(sizeRes.rows[0]?.b ?? 0);
+  const dbPct = Math.round((dbBytes / (DISK_GB * 1024 ** 3)) * 100);
+  const diskLine = `💾 Datubāze: <b>${Math.round(dbBytes / 1024 ** 2)} MB</b> no ${DISK_GB} GB (${dbPct}%)`;
+  if (dbPct >= 60) problems.push(`⚠️ Datubāze aizņem ${dbPct}% diska – jāpalielina disks Render vai jāiztīra (page_cache, vzd_deals)`);
+
   const date = new Date().toLocaleDateString("lv-LV", { day: "numeric", month: "long", timeZone: "Europe/Riga" });
   const msg = [
     `🌅 <b>VienāVietā rīts — ${date}</b>`,
@@ -61,6 +70,7 @@ async function main() {
     ...lines,
     "",
     aiLine,
+    diskLine,
     "",
     "🔎 Detaļu nolasīšana:",
     ...detailLines,
