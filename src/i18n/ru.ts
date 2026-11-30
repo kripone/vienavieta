@@ -323,6 +323,7 @@ export const ru: Dict = {
   "Motocikli pārdošanā": "Мотоциклы на продажу",
   "Lietotas automašīnas pārdošanā Latvijā": "Подержанные автомобили на продажу в Латвии",
   "Motocikli pārdošanā Latvijā": "Мотоциклы на продажу в Латвии",
+  "no {p}": "от {p}",
   "platība {a}–{b} m²": "площадь {a}–{b} м²",
   "Nekustamais īpašums – dzīvokļi, mājas, zeme": "Недвижимость – квартиры, дома, земля",
   "Lietoti un jauni auto no ss.com, autoplius.lt un citiem portāliem vienā meklētājā.": "Подержанные и новые авто с ss.com, autoplius.lt и других порталов в одном поиске.",

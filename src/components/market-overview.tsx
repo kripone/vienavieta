@@ -4,8 +4,9 @@ import { formatNumber, formatPrice } from "@/lib/format";
 import type { MarketOverview as MO } from "@/lib/search";
 
 /** SEO lapu bloks „Tirgus šobrīd”: īss, no aktīvajiem sludinājumiem ģenerēts teksts un tabula (katrai lapai savs saturs). */
-export async function MarketOverview({ mo, title }: { mo: MO; title: string }) {
+export async function MarketOverview({ mo, title, rent, roomHref }: { mo: MO; title: string; rent?: boolean; roomHref?: (rooms: string) => string | undefined }) {
   const { t } = await getT();
+  const money = (v: number) => (rent ? `${formatNumber(v)} ${t("€/mēn.")}` : formatPrice(v));
   const sqmTxt = (x: number) => `${x < 50 ? String(x).replace(".", ",") : formatNumber(x)} €/m²`;
   return (
     <section className="market-ov">
@@ -36,7 +37,11 @@ export async function MarketOverview({ mo, title }: { mo: MO; title: string }) {
                 <tr><th>{t("Istabas")}</th><th>{t("Sludinājumi")}</th><th>{t("Cenas mediāna")}</th><th>{t("€/m² mediāna")}</th></tr>
               </thead>
               <tbody>
-                {mo.rooms.map((r) => <tr key={r.rooms}><td>{r.rooms}</td><td>{formatNumber(r.n)}</td><td>{r.median != null ? formatPrice(r.median) : "–"}</td><td>{r.sqm != null ? sqmTxt(r.sqm) : "–"}</td></tr>)}
+                {mo.rooms.map((r) => {
+                  // istabu skaits – saite uz attiecīgo SEO lapu (iekšējās saites „vienistabas/divistabu … īre <pilsētā>” vaicājumiem)
+                  const href = roomHref?.(r.rooms);
+                  return <tr key={r.rooms}><td>{href ? <a href={href}>{r.rooms}</a> : r.rooms}</td><td>{formatNumber(r.n)}</td><td>{r.median != null ? money(r.median) : "–"}</td><td>{r.sqm != null ? sqmTxt(r.sqm) : "–"}</td></tr>;
+                })}
               </tbody>
             </table>
           )}

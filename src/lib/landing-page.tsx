@@ -43,7 +43,9 @@ export function landingRoute(resolve: (parts: string[], tr: { t: T; locale: Loca
     const stats = sum && sum.n ? ` ${tp(sum.n, "sludinājums", "sludinājumi")}${sum.median ? `, ${t("cenas mediāna {p}", { p: money(sum.median) })}` : ""}${areas}.` : "";
     // virsrakstā skaits: tā mēs izceļamies pret ss.com u.c. meklēšanas rezultātos
     const count = sum && sum.n >= SEO_INDEX_MIN ? ` – ${tp(sum.n, "sludinājums", "sludinājumi")}` : "";
-    const title = `${landing.title}${count}${page > 1 ? ` – ${t("{n}. lapa", { n: page })}` : ""}`;
+    // īpašumiem virsrakstā arī zemākā cena (Ventspils īre: ~25. pozīcija, 0 klikšķu; cena ir iemesls klikšķināt)
+    const from = count && landing.raw.cat === "property" && (landing.raw.deal === "rent" || landing.raw.deal === "sell") && sum?.pMin ? `, ${t("no {p}", { p: money(sum.pMin) })}` : "";
+    const title = `${landing.title}${count}${from}${page > 1 ? ` – ${t("{n}. lapa", { n: page })}` : ""}`;
     const description = `${landing.about}${stats} ${t("Salīdzini cenas un cenu vēsturi.")}`;
     return {
       title,

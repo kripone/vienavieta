@@ -32,7 +32,7 @@ import { getCurrentUser } from "@/lib/session";
 import { formatNumber, formatPrice } from "@/lib/format";
 import { INTL_LOCALE } from "@/i18n/core";
 import { facetCounts, priceSummary, marketOverview } from "@/lib/search";
-import { appBase, propertyHref, regionName, RIGA_DISTRICT, vehicleHref, seoSlug, type Landing } from "@/lib/seo";
+import { appBase, propertyHref, regionName, RIGA_DISTRICT, roomsSlug, vehicleHref, seoSlug, type Landing } from "@/lib/seo";
 import { trTitle } from "@/i18n/content";
 import { PROPERTY_PLURAL, PROPERTY_TYPES, type PropertyType } from "@/lib/constants";
 import { soft } from "@/lib/errors";
@@ -167,7 +167,7 @@ export async function SearchView({ raw, landing }: { raw: SP; landing?: Landing 
             <time dateTime={new Date().toISOString().slice(0, 10)}>{new Date().toLocaleDateString(INTL_LOCALE[locale], { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Riga" })}</time>
             {": "}
             {tp(summary.n, "aktīvs sludinājums", "aktīvi sludinājumi")}
-            {summary.median ? `, ${t("cenas mediāna {p}", { p: formatPrice(summary.median) })}` : ""}
+            {summary.median ? `, ${t("cenas mediāna {p}", { p: s.deal === "rent" ? `${formatNumber(summary.median)} ${t("€/mēn.")}` : formatPrice(summary.median) })}` : ""}
             {summary.sqm && s.deal === "sell" ? `, ${t("kvadrātmetra cenas mediāna {p} €/m²", { p: formatNumber(summary.sqm) })}` : ""}
             {summary.sqm && s.deal === "rent" ? `, ${t("īres mediāna {p} €/m² mēnesī", { p: String(summary.sqm).replace(".", ",") })}` : ""}
             {insights && insights.drops > 0 ? `. ${t("Pēdējās 30 dienās cena samazināta {n}", { n: tp(insights.drops, "sludinājumam", "sludinājumiem") })}${insights.dropPct != null ? ` (${t("vidēji −{p}%", { p: String(insights.dropPct).replace(".", ",") })})` : ""}` : ""}
@@ -224,7 +224,7 @@ export async function SearchView({ raw, landing }: { raw: SP; landing?: Landing 
               {summary && summary.n > 0 && (
                 <>
                   {tp(summary.n, "sludinājums", "sludinājumi")}
-                  {summary.median ? `, ${t("cenas mediāna {p}", { p: formatPrice(summary.median) })}` : ""}.
+                  {summary.median ? `, ${t("cenas mediāna {p}", { p: s.deal === "rent" ? `${formatNumber(summary.median)} ${t("€/mēn.")}` : formatPrice(summary.median) })}` : ""}.
                 </>
               )}{" "}
               {t("Salīdzini cenas, skaties cenu vēsturi un saņem paziņojumus par jauniem sludinājumiem.")}
@@ -236,7 +236,16 @@ export async function SearchView({ raw, landing }: { raw: SP; landing?: Landing 
                 <p>{areaInfo(landing.area.city, landing.area.name, locale)}</p>
               </section>
             )}
-            {overview && <MarketOverview mo={overview} title={landing.h1} />}
+            {overview && (
+              <MarketOverview
+                mo={overview}
+                title={landing.h1}
+                rent={s.deal === "rent"}
+                roomHref={landing.more && !landing.more.current && /\/dzivokli(-ire)?(\/|$)/.test(landing.path)
+                  ? (r) => (/^\d+$/.test(r) ? lp(`${landing.more!.base}/${roomsSlug(Number(r))}`) : undefined)
+                  : undefined}
+              />
+            )}
             {landing.dealSwitch && <p><a href={lp(landing.dealSwitch.href)}>{landing.dealSwitch.label} →</a></p>}
             {landing.facet === "ptype" && (
               <ul className="seo-links">

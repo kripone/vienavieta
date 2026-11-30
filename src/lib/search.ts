@@ -539,10 +539,14 @@ function compute<T>(key: string, fn: () => Promise<T>): Promise<T> {
 }
 
 const inflight = new Map<string, Promise<unknown>>();
-const STORED_MAX_AGE = 7 * 24 * 3600_000;
+// 3 dienas (bija 7): robots katru dienu izstaigā ~90 tūkst. jaunu filtru kombināciju, 7 dienās tabula sasniedza ~500 tūkst. rindu
+const STORED_MAX_AGE = 3 * 24 * 3600_000;
+/** Vienu atslēgu datubāzē pārrakstām ne biežāk kā reizi stundā (atmiņā tā atjaunojas ik 10 min; datubāze ir tikai restartam) – mazāk WAL. */
+const PERSIST_EVERY = 60 * 60_000;
+const persistedAt = new Map<string, number>();
 /** Datubāzē glabājam tikai meklēšanas skaitus bez lietotāja brīvā teksta vai zonas (citādi tabula augtu bez gala). */
 const persistable = (key: string) =>
-  /^(type|facet|src|sum2|ins|seo|mo):|^home-cats$|^today-stats$/.test(key) && !/"zone":\[/.test(key) && !/"q":"[^"]/.test(key);
+  /^(type|facet|src|sum\d|ins|seo|mo):|^home-cats$|^today-stats$/.test(key) && !/"zone":\[/.test(key) && !/"q":"[^"]/.test(key);
 /** Palielini, ja mainās skaitīšanas loģika (dublikāti, sliekšņi), lai `page_cache` vecās vērtības netiek rādītas. */
 const CACHE_VER = "3"; // 3: „tikai pilsēta” un apkaimes pēc robežām
 const storeKey = (key: string) => createHash("sha256").update(`${CACHE_VER}|${key}`).digest("hex");
@@ -552,12 +556,18 @@ function remember(key: string, v: unknown) {
   facetCache.set(key, { at: Date.now(), v });
   if (facetCache.size > 5000) facetCache.delete(facetCache.keys().next().value!);
   if (!persistable(key)) return;
+  const last = persistedAt.get(key);
+  if (last && Date.now() - last < PERSIST_EVERY) return;
+  persistedAt.delete(key);
+  persistedAt.set(key, Date.now());
+  if (persistedAt.size > 20000) persistedAt.delete(persistedAt.keys().next().value!);
   const { pageCache } = schema;
   db.insert(pageCache)
     .values({ key: storeKey(key), value: v as object, updatedAt: new Date() })
     .onConflictDoUpdate({ target: pageCache.key, set: { value: v as object, updatedAt: new Date() } })
     .then(() => {
-      if (Math.random() < 0.002) return db.delete(pageCache).where(lt(pageCache.updatedAt, new Date(Date.now() - STORED_MAX_AGE)));
+      // vecās rindas porcijās (viena liela dzēšana = liels WAL uzreiz; 27.11 disks pilns)
+      if (Math.random() < 0.01) return db.execute(sql`delete from page_cache where key in (select key from page_cache where updated_at < ${new Date(Date.now() - STORED_MAX_AGE)} limit 5000)`);
     })
     .catch(() => {});
 }
@@ -614,15 +624,17 @@ export function sourceCounts(s: SearchParams): Promise<{ source: string; n: numb
 }
 
 /** Skaits, cenas mediāna (bez nulles cenām) un īpašumiem kvadrātmetra cenas mediāna. */
-export function priceSummary(s: SearchParams): Promise<{ n: number; median: number | null; sqm: number | null; areaMin?: number | null; areaMax?: number | null }> {
+export function priceSummary(s: SearchParams): Promise<{ n: number; median: number | null; sqm: number | null; areaMin?: number | null; areaMax?: number | null; pMin?: number | null }> {
   const base = { ...s, page: 1, sort: "new" as const };
-  return cached(`sum3:${JSON.stringify(base)}`, async () => {
+  return cached(`sum4:${JSON.stringify(base)}`, async () => {
     const [r] = await db
       .select({
         n: count(),
         median: sql<number | null>`percentile_cont(0.5) within group (order by ${listings.price}) filter (where ${listings.price} > 0)`,
         sqm: sql<number | null>`percentile_cont(0.5) within group (order by ${listings.price}::float / ${listings.areaM2}) filter (where ${listings.price} > 0 and ${listings.areaM2} > 10 and ${listings.kind} = 'property')`,
         // platību amplitūda bez galējībām (5. un 95. procentile – portālos gadās „1 m²” un drukas kļūdas)
+        // zemākā cena virsrakstam („no 150 €/mēn.”): īsta sludinājuma cena (percentile_disc), lētākie 2 % (drukas kļūdas) izlaisti
+        pMin: sql<number | null>`percentile_disc(0.02) within group (order by ${listings.price}) filter (where ${listings.price} > 0)`,
         areaMin: sql<number | null>`percentile_cont(0.05) within group (order by ${listings.areaM2}) filter (where ${listings.areaM2} >= ${PRICE_EVAL.AREA_MIN} and ${listings.kind} = 'property')`,
         areaMax: sql<number | null>`percentile_cont(0.95) within group (order by ${listings.areaM2}) filter (where ${listings.areaM2} >= ${PRICE_EVAL.AREA_MIN} and ${listings.kind} = 'property')`,
       })
@@ -634,7 +646,7 @@ export function priceSummary(s: SearchParams): Promise<{ n: number; median: numb
       .leftJoin(users, eq(listings.userId, users.id))
       .where(and(...conditions(base)));
     const sqm = r?.sqm != null ? Number(r.sqm) : null;
-    return { n: Number(r?.n ?? 0), median: r?.median != null ? Math.round(Number(r.median)) : null, sqm: sqm == null ? null : sqm < 50 ? Math.round(sqm * 10) / 10 : Math.round(sqm), areaMin: r?.areaMin != null ? Number(r.areaMin) : null, areaMax: r?.areaMax != null ? Number(r.areaMax) : null };
+    return { n: Number(r?.n ?? 0), median: r?.median != null ? Math.round(Number(r.median)) : null, sqm: sqm == null ? null : sqm < 50 ? Math.round(sqm * 10) / 10 : Math.round(sqm), areaMin: r?.areaMin != null ? Number(r.areaMin) : null, areaMax: r?.areaMax != null ? Number(r.areaMax) : null, pMin: r?.pMin != null ? Number(r.pMin) : null };
   });
 }
 
