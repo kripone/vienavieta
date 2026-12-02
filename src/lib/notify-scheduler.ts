@@ -9,6 +9,7 @@ import { importSsRss } from "./importers/ss-rss";
 import { ssCrawlerEnabled } from "./importers/ss-scheduler";
 import { ensureDailySnapshot } from "./market";
 import { runNotifications } from "./notify";
+import { ensureMonthArticle } from "./month-movers";
 
 const NOTIFY_EVERY_MIN = 55;
 
@@ -25,6 +26,9 @@ export async function runCronRound() {
     }
   }
   const snapshot = await ensureDailySnapshot().catch((e) => (console.error("Tirgus momentuzņēmums neizdevās:", e), "failed"));
+  // mēneša „kāpumi un kritumi” raksts: pēc mēneša beigām aprēķina vienreiz (≈45 s) un saglabā
+  const article = await ensureMonthArticle().catch((e) => (console.error("Mēneša raksts neizdevās:", e), "failed"));
+  if (article) console.log("Mēneša raksts:", JSON.stringify(article));
   const result = await runNotifications();
   console.log("Paziņojumu kārta:", JSON.stringify(result));
   return { imported, snapshot, ...result };

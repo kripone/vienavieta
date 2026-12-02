@@ -25,12 +25,28 @@ export type Index = { pct: number; n: number } | null;
 
 type Stratum = { kind: "car" | "flat" | "rent"; g1: string; g2: string; g3: string; s: string; pa: number; pb: number; na: number; nb: number };
 
-/** Mēneša `ym` salīdzinājums ar iepriekšējo; null, ja iepriekšējā mēneša beigās vēl nebija datu. */
-export async function monthMovers(ym: string) {
-  return cached(`movers2:${ym}`, () => {
-    const [y, m] = ym.split("-").map(Number);
-    return comparePoints(new Date(Date.UTC(y, m - 1, 1)), new Date(Date.UTC(y, m, 1)));
+/**
+ * Beigušā mēneša `ym` raksta dati: no tabulas month_articles (aprēķina vienreiz – ensureMonthArticle fona kārtā).
+ * Lapa pati neskaita (~45 s); ja dati vēl nav sagatavoti, rakstu vienkārši nerāda.
+ */
+export async function monthMovers(ym: string): Promise<MonthMovers | null> {
+  return cached(`movers3:${ym}`, async () => {
+    const r = await db.execute<{ data: MonthMovers }>(sql`select data from month_articles where ym = ${ym}`);
+    return r.rows[0]?.data ?? null;
   });
+}
+
+/** Sagatavo iepriekšējā (beigušā) mēneša rakstu, ja tā vēl nav. Sauc stundas fona kārta. */
+export async function ensureMonthArticle(now = new Date()) {
+  const from = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 1, 1));
+  const to = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
+  const ym = from.toISOString().slice(0, 7);
+  const has = await db.execute(sql`select 1 from month_articles where ym = ${ym}`);
+  if (has.rows.length) return null;
+  const data = await comparePoints(from, to);
+  if (!data) return { ym, skipped: "nav pietiekamu datu" };
+  await db.execute(sql`insert into month_articles (ym, data) values (${ym}, ${JSON.stringify(data)}::jsonb) on conflict (ym) do nothing`);
+  return { ym, carIndex: data.carIndex, flatIndex: data.flatIndex };
 }
 
 /** Salīdzina tirgu brīdī `a` un `b` (mēneša sākumā un beigās vai jebkurus divus brīžus). */

@@ -267,6 +267,13 @@
       "when": 1795737543369,
       "tag": "0037_normal_roland_deschain",
       "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1796252441242,
+      "tag": "0038_faulty_firebird",
+      "breakpoints": true
     }
   ]
 }

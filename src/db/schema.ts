@@ -467,6 +467,16 @@ export const marketStats = pgTable(
   (t) => [primaryKey({ columns: [t.day, t.segment] }), index("market_stats_segment_idx").on(t.segment, t.day)],
 );
 
+/**
+ * Mēneša „kāpumi un kritumi” raksta dati (src/lib/month-movers.ts): aprēķina vienreiz pēc mēneša beigām un glabā,
+ * lai lapa neskaita ~45 s un publicētie skaitļi vairs nemainās.
+ */
+export const monthArticles = pgTable("month_articles", {
+  ym: text("ym").primaryKey(),
+  data: jsonb("data").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
 /** AI meklētāja lietojuma uzskaite pa dienām (rīta kopsavilkumam un Gemini kvotas uzraudzībai). Diena pēc Rīgas laika. */
 export const aiUsageDaily = pgTable("ai_usage_daily", {
   day: date("day").primaryKey(),
