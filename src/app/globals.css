@@ -610,6 +610,11 @@ table.cmp tr.best td.best { background: color-mix(in srgb, #2f8a64 14%, transpar
 .report section { margin-top: 22px; }
 .report-drops { list-style: none; padding: 0; display: grid; gap: 6px; margin: 0 0 10px; }
 .report-drops .down { color: #2f8a64; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.report .kicker { margin: 0 0 4px; color: var(--muted); font-size: 14px; text-transform: uppercase; letter-spacing: .04em; }
+.movers { margin: 0 0 18px; }
+.movers > p { font-size: 17px; line-height: 1.55; max-width: 72ch; }
+.movers td.up { color: #c0563a; font-weight: 600; font-variant-numeric: tabular-nums; }
+.movers td.down { color: #2f8a64; font-weight: 600; font-variant-numeric: tabular-nums; }
 
 /* Līzinga / hipotēkas kalkulators sludinājuma lapā */
 .fin-box { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px; }

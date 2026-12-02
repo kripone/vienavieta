@@ -546,7 +546,7 @@ const PERSIST_EVERY = 60 * 60_000;
 const persistedAt = new Map<string, number>();
 /** Datubāzē glabājam tikai meklēšanas skaitus bez lietotāja brīvā teksta vai zonas (citādi tabula augtu bez gala). */
 const persistable = (key: string) =>
-  /^(type|facet|src|sum\d|ins|seo|mo):|^home-cats$|^today-stats$/.test(key) && !/"zone":\[/.test(key) && !/"q":"[^"]/.test(key);
+  /^(type|facet|src|sum\d|ins|seo|mo|movers\d):|^home-cats$|^today-stats$/.test(key) && !/"zone":\[/.test(key) && !/"q":"[^"]/.test(key);
 /** Palielini, ja mainās skaitīšanas loģika (dublikāti, sliekšņi), lai `page_cache` vecās vērtības netiek rādītas. */
 const CACHE_VER = "3"; // 3: „tikai pilsēta” un apkaimes pēc robežām
 const storeKey = (key: string) => createHash("sha256").update(`${CACHE_VER}|${key}`).digest("hex");
