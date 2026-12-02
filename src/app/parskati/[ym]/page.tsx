@@ -9,8 +9,7 @@ import { langAlternates, regionName } from "@/lib/seo";
 import { trTitle } from "@/i18n/content";
 import { MONTH_RE, monthRange, monthReport, reportMonths } from "@/lib/report";
 import { soft } from "@/lib/errors";
-import { comparePoints, monthMovers } from "@/lib/month-movers";
-import { getCurrentUser, isModerator } from "@/lib/session";
+import { monthMovers } from "@/lib/month-movers";
 import { MonthMoversView, moversText } from "@/components/month-movers";
 
 export const dynamic = "force-dynamic";
@@ -24,8 +23,8 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   const { t, locale } = await getT();
   if (!MONTH_RE.test(ym)) return {};
   const m = monthName(ym, locale);
-  // beigušamies mēnesim ar iepriekšējā mēneša datiem – raksta virsraksts („Decembris 2026: lietoto auto cenas −0,6 %, …”)
-  const art = monthRange(ym).to.getTime() <= Date.now() ? await monthMovers(ym).catch(() => null) : null;
+  // raksta virsraksts („Novembris 2026: lietoto auto cenas −1,0 %, …”; tekošajam mēnesim ar periodu)
+  const art = await monthMovers(ym).catch(() => null);
   const text = art ? moversText(art, { t, locale }, m) : null;
   return {
     title: text?.headline ?? t("Tirgus pārskats: {m}", { m }),
@@ -46,16 +45,11 @@ export default async function ReportPage(props: Props) {
   const idx = months.findIndex((m) => m.ym === ym);
   const newer = months[idx - 1]?.ym, older = months[idx + 1]?.ym;
   const m = monthName(ym, locale);
-  // tekošajam mēnesim raksts tikai moderatoriem kā priekšskatījums (mēneša sākums → tagad); publiski – pēc mēneša beigām
-  const preview = ongoing && isModerator(await getCurrentUser());
-  const mv = !ongoing
-    ? await monthMovers(ym).catch(soft("parskati/[ym] movers", null))
-    : preview ? await comparePoints(monthRange(ym).from, new Date()).catch(soft("parskati/[ym] movers", null)) : null;
+  const mv = await monthMovers(ym).catch(soft("parskati/[ym] movers", null));
   const headline = mv ? moversText(mv, { t, locale }, m).headline : null;
 
   return (
     <main className="wrap report">
-      {preview && mv && <p className="notice">Priekšskatījums (redz tikai moderatori): mēneša sākums → šodiena. Publiski raksts parādīsies pēc mēneša beigām.</p>}
       {headline && <p className="kicker">{t("Tirgus pārskats: {m}", { m })}</p>}
       <h1>{headline ?? t("Tirgus pārskats: {m}", { m })}</h1>
       {mv && <MonthMoversView mv={mv} m={m} />}

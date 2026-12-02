@@ -1,7 +1,7 @@
 // Mēneša kāpumi un kritumi rakstam /parskati/<YYYY-MM> (lietotājs 2026-12-02).
 //
 // Kā salīdzinām (lai skaitļi būtu godīgi un citējami):
-// - Katram sludinājumam atjaunojam cenu divos brīžos – iepriekšējā mēneša beigās un šī mēneša beigās – no price_history
+// - Katram sludinājumam atjaunojam cenu divos brīžos – mēneša sākumā un beigās (tekošajam mēnesim – šodien) – no price_history
 //   (cena tajā brīdī), un ņemam tikai tos, kas tajā brīdī bija pieejami (pievienoti agrāk, toreiz vēl nebija noņemti).
 // - Salīdzinām viendabīgas grupas: auto – tas pats modelis, tas pats izlaiduma gads, tas pats avots; dzīvokļi – tā pati vieta
 //   (apkaime/pilsēta), tas pats istabu skaits, tas pats avots (€/m²). Tā rezultātu nemaina tas, ka tirgū ienāk citādāki
@@ -25,37 +25,66 @@ export type Index = { pct: number; n: number } | null;
 
 type Stratum = { kind: "car" | "flat" | "rent"; g1: string; g2: string; g3: string; s: string; pa: number; pb: number; na: number; nb: number };
 
+export type Period = { from: string; to: string; partial: boolean };
+export type Article = MonthMovers & { period: Period };
+
 /**
- * Beigušā mēneša `ym` raksta dati: no tabulas month_articles (aprēķina vienreiz – ensureMonthArticle fona kārtā).
- * Lapa pati neskaita (~45 s); ja dati vēl nav sagatavoti, rakstu vienkārši nerāda.
+ * Mēneša `ym` raksta dati no tabulas month_articles (lapa pati neskaita, ~45 s). Rindu uztur ensureArticles fona kārtā:
+ * tekošajam mēnesim – „no mēneša sākuma līdz šodienai” (partial, atjauno reizi dienā), beigušajam – galīgais.
  */
-export async function monthMovers(ym: string): Promise<MonthMovers | null> {
-  return cached(`movers3:${ym}`, async () => {
-    const r = await db.execute<{ data: MonthMovers }>(sql`select data from month_articles where ym = ${ym}`);
-    return r.rows[0]?.data ?? null;
+export async function monthMovers(ym: string): Promise<Article | null> {
+  return cached(`movers4:${ym}`, async () => {
+    const r = await db.execute<{ data: Article }>(sql`select data from month_articles where ym = ${ym}`);
+    const a = r.rows[0]?.data;
+    return a?.period ? a : null;
   });
 }
 
-/** Sagatavo iepriekšējā (beigušā) mēneša rakstu, ja tā vēl nav. Sauc stundas fona kārta. */
-export async function ensureMonthArticle(now = new Date()) {
-  const from = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 1, 1));
-  const to = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
-  const ym = from.toISOString().slice(0, 7);
-  const has = await db.execute(sql`select 1 from month_articles where ym = ${ym}`);
-  if (has.rows.length) return null;
-  const data = await comparePoints(from, to);
-  if (!data) return { ym, skipped: "nav pietiekamu datu" };
-  await db.execute(sql`insert into month_articles (ym, data) values (${ym}, ${JSON.stringify(data)}::jsonb) on conflict (ym) do nothing`);
-  return { ym, carIndex: data.carIndex, flatIndex: data.flatIndex };
+/** Pirmās dienas pusnakts pēc datu sākuma (ievākšana sākās 2026-11-06): agrāk salīdzināt nav ar ko. */
+async function dataStart(): Promise<Date | null> {
+  const r = await db.execute<{ d: string | null }>(sql`select min(created_at)::text d from listings where source <> 'own'`);
+  if (!r.rows[0]?.d) return null;
+  const d = new Date(r.rows[0].d);
+  return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + 1));
+}
+
+/**
+ * Stundas fona kārtā: (1) beigušajam mēnesim galīgais raksts (ja nav vai ir tikai daļējs); (2) tekošajam – daļējais,
+ * ja nav vai vecāks par 20 h. Mēneša sākums nevar būt agrāk par datu sākumu (novembrim 7.11.).
+ */
+export async function ensureArticles(now = new Date()) {
+  const start = await dataStart();
+  if (!start) return null;
+  const done: Record<string, unknown> = {};
+  const curFrom = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
+  const prevFrom = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 1, 1));
+  const save = async (ym: string, from: Date, to: Date, partial: boolean) => {
+    const a = from < start ? start : from;
+    if (to.getTime() - a.getTime() < 20 * 3600_000) return; // mazāk par dienu – nav ko rakstīt
+    const data = await comparePoints(a, to);
+    if (!data) return;
+    const article: Article = { ...data, period: { from: a.toISOString(), to: to.toISOString(), partial } };
+    await db.execute(sql`insert into month_articles (ym, data) values (${ym}, ${JSON.stringify(article)}::jsonb)
+      on conflict (ym) do update set data = excluded.data, created_at = now()`);
+    done[ym] = { partial, carIndex: data.carIndex?.pct, flatIndex: data.flatIndex?.pct };
+  };
+  const rows = (await db.execute<{ ym: string; partial: boolean | null; age: number }>(sql`
+    select ym, (data->'period'->>'partial')::boolean partial, extract(epoch from now() - created_at)::float8 age
+    from month_articles where ym in (${prevFrom.toISOString().slice(0, 7)}, ${curFrom.toISOString().slice(0, 7)})`)).rows;
+  const prevYm = prevFrom.toISOString().slice(0, 7), curYm = curFrom.toISOString().slice(0, 7);
+  const prev = rows.find((r) => r.ym === prevYm), cur = rows.find((r) => r.ym === curYm);
+  if (curFrom > start && (!prev || prev.partial !== false)) await save(prevYm, prevFrom, curFrom, false);
+  if (!cur || cur.age > 20 * 3600) await save(curYm, curFrom, now, true);
+  return Object.keys(done).length ? done : null;
 }
 
 /** Salīdzina tirgu brīdī `a` un `b` (mēneša sākumā un beigās vai jebkurus divus brīžus). */
 export async function comparePoints(a: Date, b: Date) {
   const primary = groupPrimaryAs("l");
   const at = (d: Date) => d.toISOString();
-  // vai brīdī `a` vispār jau vācām datus (citādi visa „izmaiņa” būtu tikai jaunu avotu pievienošana)
-  const first = await db.execute<{ d: string | null }>(sql`select min(created_at)::text d from listings where source <> 'own'`);
-  if (!first.rows[0]?.d || new Date(first.rows[0].d) > new Date(a.getTime() - 7 * 86400_000)) return null;
+  // brīdī `a` jau jāvāc dati (citādi visa „izmaiņa” būtu tikai sludinājumu ienākšana)
+  const start = await dataStart();
+  if (!start || a < start) return null;
 
   const strata = (await db.execute<Stratum>(sql`
     with pts(at, per) as (values (${at(a)}::timestamptz, 'a'), (${at(b)}::timestamptz, 'b')),

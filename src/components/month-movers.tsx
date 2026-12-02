@@ -1,10 +1,10 @@
 // Mēneša kāpumu un kritumu raksts pārskata lapā (/parskati/<YYYY-MM>). Teksts tikai no mūsu skaitļiem (src/lib/month-movers.ts),
-// 4 valodās caur t(); neko neizdomājam. Rāda tikai beigušamies mēnesim, kam ir iepriekšējā mēneša dati.
+// 4 valodās caur t(); neko neizdomājam. Tekošajam mēnesim – „no mēneša sākuma līdz šodienai” (period.partial).
 import { getT } from "@/i18n/server";
 import { formatNumber } from "@/lib/format";
 import { regionName } from "@/lib/seo";
 import { trTitle } from "@/i18n/content";
-import { fmtPct, type MonthMovers, type Mover } from "@/lib/month-movers";
+import { fmtPct, type Article, type Mover } from "@/lib/month-movers";
 
 type T = Awaited<ReturnType<typeof getT>>;
 
@@ -13,8 +13,16 @@ function change(p: number, t: T["t"], locale: string) {
   return Math.abs(p) < 0.5 ? t("bez būtiskām izmaiņām") : fmtPct(p, locale);
 }
 
+/** Perioda apzīmējums „07.11.–30.11.” (Rīgas laikā; beigu brīdis ir nākamās dienas pusnakts vai „tagad”). */
+export function periodLabel(mv: Article) {
+  const d = (x: Date) => x.toLocaleDateString("lv-LV", { day: "2-digit", month: "2-digit", timeZone: "Europe/Riga" }).replace(/\.?$/, ".");
+  const from = new Date(mv.period.from), to = new Date(new Date(mv.period.to).getTime() - 60_000);
+  return `${d(from)}–${d(to)}`;
+}
+
 /** Virsraksts un rindkopas (arī metadatiem). */
-export function moversText(mv: MonthMovers, { t, locale }: Pick<T, "t" | "locale">, m: string) {
+export function moversText(mv: Article, { t, locale }: Pick<T, "t" | "locale">, m: string) {
+  const per = periodLabel(mv);
   const riga = mv.flatRegions.find((x) => x.region === "Rīga");
   const rigaRent = mv.rentRegions.find((x) => x.region === "Rīga");
   const flat = riga ?? null;
@@ -22,13 +30,14 @@ export function moversText(mv: MonthMovers, { t, locale }: Pick<T, "t" | "locale
   if (mv.carIndex) headParts.push(t("lietoto auto cenas {p}", { p: change(mv.carIndex.pct, t, locale) }));
   if (flat) headParts.push(t("dzīvokļu cenas Rīgā {p}", { p: change(flat.pct, t, locale) }));
   else if (mv.flatIndex) headParts.push(t("dzīvokļu cenas {p}", { p: change(mv.flatIndex.pct, t, locale) }));
-  const headline = headParts.length ? `${m[0].toUpperCase()}${m.slice(1)}: ${headParts.join(", ")}` : null;
+  const M = `${m[0].toUpperCase()}${m.slice(1)}`;
+  const headline = headParts.length ? `${mv.period.partial ? `${M} (${per})` : M}: ${headParts.join(", ")}` : null;
 
   const name = (x: Mover) => `${x.make} ${trTitle(x.model ?? "", t)}`;
   const list = (xs: Mover[]) => xs.slice(0, 3).map((x) => `${name(x)} (${fmtPct(x.pct, locale)})`).join(", ");
   const paras: string[] = [];
   if (mv.carIndex)
-    paras.push(t("Mēneša laikā to pašu lietoto auto (tas pats modelis, izlaiduma gads un portāls) sludinājumu cenas mainījās par {p}; salīdzināti {n} sludinājumi.", { p: fmtPct(mv.carIndex.pct, locale), n: formatNumber(mv.carIndex.n) }));
+    paras.push(t("Periodā {per} to pašu lietoto auto (tas pats modelis, izlaiduma gads un portāls) sludinājumu cenas mainījās par {p}; salīdzināti {n} sludinājumi.", { per, p: fmtPct(mv.carIndex.pct, locale), n: formatNumber(mv.carIndex.n) }));
   if (mv.carUp.length || mv.carDown.length) {
     const s: string[] = [];
     if (mv.carUp.length) s.push(t("Visvairāk cenas cēlās: {list}.", { list: list(mv.carUp) }));
@@ -41,11 +50,12 @@ export function moversText(mv: MonthMovers, { t, locale }: Pick<T, "t" | "locale
   if (rigaRent) fl.push(t("Īres cenas Rīgā: {p}.", { p: change(rigaRent.pct, t, locale) }));
   if (fl.length) paras.push(fl.join(" "));
   const e = mv.events;
-  paras.push(t("Mēnesī pievienoti {a} jauni sludinājumi, noņemti {r}; cena samazināta {c} reizes un paaugstināta {u} reizes.", { a: formatNumber(e.added), r: formatNumber(e.removed), c: formatNumber(e.cuts), u: formatNumber(e.raises) }));
+  paras.push(t("Periodā {per} pievienoti {a} jauni sludinājumi, noņemti {r}; cena samazināta {c} reizes un paaugstināta {u} reizes.", { per, a: formatNumber(e.added), r: formatNumber(e.removed), c: formatNumber(e.cuts), u: formatNumber(e.raises) }));
+  if (mv.period.partial) paras.push(t("Mēnesis vēl turpinās: skaitļi atjaunojas katru dienu, galīgie būs pēc mēneša beigām."));
   return { headline, paras };
 }
 
-export async function MonthMoversView({ mv, m }: { mv: MonthMovers; m: string }) {
+export async function MonthMoversView({ mv, m }: { mv: Article; m: string }) {
   const { t, locale } = await getT();
   const { paras } = moversText(mv, { t, locale }, m);
   const pctCell = (p: number) => <td className={p >= 0.05 ? "up" : p <= -0.05 ? "down" : undefined}>{fmtPct(p, locale)}</td>;
@@ -84,7 +94,7 @@ export async function MonthMoversView({ mv, m }: { mv: MonthMovers; m: string })
           </div>
         </section>
       )}
-      <p className="fine">{t("Metode: katram sludinājumam ņemam cenu mēneša sākumā un beigās un salīdzinām tikai līdzīgas grupas (auto – modelis, izlaiduma gads un portāls; dzīvokļi – vieta, istabu skaits un portāls), lai rezultātu nemainītu tas, kādi sludinājumi tirgū ienāk. Grupu izmaiņām ņemam svērto mediānu. Tās ir sludinājumu cenas, nevis darījumu cenas.")}</p>
+      <p className="fine">{t("Metode: katram sludinājumam ņemam cenu perioda sākumā un beigās un salīdzinām tikai līdzīgas grupas (auto – modelis, izlaiduma gads un portāls; dzīvokļi – vieta, istabu skaits un portāls), lai rezultātu nemainītu tas, kādi sludinājumi tirgū ienāk. Grupu izmaiņām ņemam svērto mediānu. Tās ir sludinājumu cenas, nevis darījumu cenas.")}</p>
     </article>
   );
 }

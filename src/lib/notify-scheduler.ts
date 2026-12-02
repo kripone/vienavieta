@@ -9,7 +9,8 @@ import { importSsRss } from "./importers/ss-rss";
 import { ssCrawlerEnabled } from "./importers/ss-scheduler";
 import { ensureDailySnapshot } from "./market";
 import { runNotifications } from "./notify";
-import { ensureMonthArticle } from "./month-movers";
+import { ensureArticles } from "./month-movers";
+import { indexNow } from "./indexnow";
 
 const NOTIFY_EVERY_MIN = 55;
 
@@ -26,11 +27,14 @@ export async function runCronRound() {
     }
   }
   const snapshot = await ensureDailySnapshot().catch((e) => (console.error("Tirgus momentuzņēmums neizdevās:", e), "failed"));
-  // mēneša „kāpumi un kritumi” raksts: pēc mēneša beigām aprēķina vienreiz (≈45 s) un saglabā
-  const article = await ensureMonthArticle().catch((e) => (console.error("Mēneša raksts neizdevās:", e), "failed"));
-  if (article) console.log("Mēneša raksts:", JSON.stringify(article));
   const result = await runNotifications();
   console.log("Paziņojumu kārta:", JSON.stringify(result));
+  // mēneša „kāpumi un kritumi” raksti (≈45 s katrs): tekošais mēnesis reizi dienā, beigušais – galīgais vienreiz
+  const article = await ensureArticles().catch((e) => (console.error("Mēneša raksts neizdevās:", e), "failed"));
+  if (article && article !== "failed") {
+    console.log("Mēneša raksts:", JSON.stringify(article));
+    indexNow(Object.keys(article).flatMap((ym) => ["", "/en", "/ru", "/lt"].map((l) => `${l}/parskati/${ym}`)));
+  }
   return { imported, snapshot, ...result };
 }
 
@@ -63,5 +67,11 @@ export function startNotifyLoop() {
     }
   };
   setTimeout(() => { void tick(); setInterval(() => void tick(), 10 * 60_000); }, 3 * 60_000);
+  // mēneša raksti arī ~5 min pēc starta (pēc izvietošanas nav jāgaida stundas kārta; ensureArticles pats pārbauda, vai vajag)
+  setTimeout(() => {
+    ensureArticles()
+      .then((a) => { if (a) { console.log("Mēneša raksts (starts):", JSON.stringify(a)); indexNow(Object.keys(a).flatMap((ym) => ["", "/en", "/ru", "/lt"].map((l) => `${l}/parskati/${ym}`))); } })
+      .catch((e) => console.error("Mēneša raksts neizdevās:", e));
+  }, 5 * 60_000);
   console.log("Paziņojumu kārta: fona cilpa reģistrēta");
 }
