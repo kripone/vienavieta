@@ -36,9 +36,9 @@ export function moversText(mv: MonthMovers, { t, locale }: Pick<T, "t" | "locale
     paras.push(s.join(" "));
   }
   const fl: string[] = [];
-  if (mv.flatIndex) fl.push(t("Dzīvokļu pārdošanas cenas par m² Latvijā: {p}.", { p: fmtPct(mv.flatIndex.pct, locale) }));
-  if (riga) fl.push(t("Rīgā: {p}.", { p: fmtPct(riga.pct, locale) }));
-  if (rigaRent) fl.push(t("Īres cenas Rīgā: {p}.", { p: fmtPct(rigaRent.pct, locale) }));
+  if (mv.flatIndex) fl.push(t("Dzīvokļu pārdošanas cenas par m² Latvijā: {p}.", { p: change(mv.flatIndex.pct, t, locale) }));
+  if (riga) fl.push(t("Rīgā: {p}.", { p: change(riga.pct, t, locale) }));
+  if (rigaRent) fl.push(t("Īres cenas Rīgā: {p}.", { p: change(rigaRent.pct, t, locale) }));
   if (fl.length) paras.push(fl.join(" "));
   const e = mv.events;
   paras.push(t("Mēnesī pievienoti {a} jauni sludinājumi, noņemti {r}; cena samazināta {c} reizes un paaugstināta {u} reizes.", { a: formatNumber(e.added), r: formatNumber(e.removed), c: formatNumber(e.cuts), u: formatNumber(e.raises) }));
