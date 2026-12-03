@@ -3,7 +3,7 @@
 // Stāvoklis glabājas tabulā crawl_state, tāpēc pēc pārstartēšanas pilnā kārta neatkārtojas lieki.
 import { db, schema } from "@/db";
 import { SS_FULL_EVERY_HOURS, SS_QUICK_EVERY_MIN, SS_SECTIONS } from "../constants";
-import { geocodePending, geocodingEnabled } from "../geocode";
+import { geocodePending, geocodeRetryFailed, geocodingEnabled } from "../geocode";
 import { ensureDailySnapshot } from "../market";
 import { autopliusEnabled, tickAutoplius } from "./autoplius-pages";
 import { fillAutopliusDetails } from "./autoplius-details";
@@ -50,6 +50,11 @@ async function tick() {
   if (geocodingEnabled()) {
     const g = await geocodePending(40).catch((e) => (console.error("Ģeokodēšana:", e), null));
     if (g && (g.done || g.errors)) console.log("Ģeokodēšana:", JSON.stringify(g));
+    // ja jaunu nav – otrais mēģinājums iepriekš neatrastajām („Skolas 19” → „Skolas iela 19”)
+    if (g && !g.done) {
+      const r2 = await geocodeRetryFailed(20).catch((e) => (console.error("Ģeokodēšana (2.):", e), null));
+      if (r2 && (r2.tried || r2.errors)) console.log("Ģeokodēšana (2. mēģinājums):", JSON.stringify(r2));
+    }
   }
   const state = new Map((await db.select().from(schema.crawlState)).map((s) => [s.name, s]));
   const now = Date.now();

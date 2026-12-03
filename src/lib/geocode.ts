@@ -64,3 +64,58 @@ export async function geocodePending(limit = 40) {
   }
   return res;
 }
+
+/** Ielas veidi: ja pirmajā daļā tāda nav, otrajā mēģinājumā pieliekam „iela” („Skolas 19” → „Skolas iela 19”). */
+const STREET_TYPE = /(iela|gatve|prospekts|bulvāris|šoseja|laukums|dambis|ceļš|aleja|krastmala|līnija|šķērsiela|sēta)\b/i;
+
+/** Otrā mēģinājuma pieraksts neatrastai adresei vai null, ja tāda nav (bez mājas numura – „Sidrabi” – nav ko precizēt). */
+export function geocodeVariant(address: string): string | null {
+  const [first, ...rest] = address.split(",").map((s) => s.trim());
+  const m = first.match(/^(\D*?\p{L}{3,}\D*?)\s+(\d+\s?[\p{L}]?(?:[-/]\d+)?(?:\s?k-?\d+)?)$/u);
+  if (!m || STREET_TYPE.test(m[1])) return null;
+  // dzīvokļa numuru („5-12” → „5”) Google bieži nesaprot
+  return [`${m[1]} iela ${m[2].replace(/[-/]\d+$/, "")}`, ...rest].join(", ");
+}
+
+/**
+ * Otrais mēģinājums adresēm, kuras Google pirmoreiz neatrada ielas precizitātē (2026-12-03: 5056 sludinājumi, piem. „Skolas 19, Brocēni”).
+ * Variantu glabā geocode_cache kā atsevišķu vaicājumu, tāpēc katru jautā tikai vienreiz.
+ */
+export async function geocodeRetryFailed(limit = 20) {
+  if (!geocodingEnabled()) return null;
+  const rows = (await db.execute<{ id: string; address: string }>(sql`
+    select l.id, l.address from listings l
+    join geocode_cache c on c.query = l.address and c.ok = false
+    where l.status = 'active' and l.address is not null and coalesce(l.geo_precision, '') <> 'street'
+    order by l.created_at desc limit 400`)).rows;
+  const res = { tried: 0, found: 0, errors: 0 };
+  for (const r of rows) {
+    if (res.tried >= limit) break;
+    const variant = geocodeVariant(r.address);
+    if (!variant) continue;
+    const cached = await db.query.geocodeCache.findFirst({ where: eq(geocodeCache.query, variant) });
+    let hit: Hit;
+    if (cached) {
+      if (!cached.ok) continue;
+      hit = { lat: cached.lat!, lon: cached.lon! };
+    } else {
+      res.tried++;
+      try {
+        hit = await lookup(variant);
+      } catch (err) {
+        res.errors++;
+        console.error("Ģeokodēšana (2. mēģinājums) neizdevās:", err instanceof Error ? err.message : err);
+        if (res.errors >= 3) break;
+        continue;
+      }
+      await db.insert(geocodeCache).values({ query: variant, lat: hit?.lat ?? null, lon: hit?.lon ?? null, ok: Boolean(hit) }).onConflictDoNothing();
+    }
+    if (hit) {
+      res.found++;
+      // visi aktīvie sludinājumi ar to pašu adresi
+      await db.update(listings).set({ lat: hit.lat, lon: hit.lon, geoPrecision: "street" })
+        .where(and(eq(listings.address, r.address), eq(listings.status, "active")));
+    }
+  }
+  return res;
+}
