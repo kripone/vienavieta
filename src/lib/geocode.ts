@@ -74,7 +74,7 @@ export function geocodeVariant(address: string): string | null {
   const m = first.match(/^(\D*?\p{L}{3,}\D*?)\s+(\d+\s?[\p{L}]?(?:[-/]\d+)?(?:\s?k-?\d+)?)$/u);
   if (!m || STREET_TYPE.test(m[1])) return null;
   // dzīvokļa numuru („5-12” → „5”) Google bieži nesaprot
-  return [`${m[1]} iela ${m[2].replace(/[-/]\d+$/, "")}`, ...rest].join(", ");
+  return [`${m[1]} iela ${m[2].replace(/(\d[\p{L}]?)[-/]\d+$/u, "$1")}`, ...rest].join(", ");
 }
 
 /**
