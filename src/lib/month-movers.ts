@@ -16,7 +16,10 @@ import { groupPrimaryAs } from "./dedupe";
 /** Grupā (modelis+gads+avots / vieta+istabas+avots) abos brīžos jābūt vismaz tik sludinājumiem. */
 export const MOVERS_STRATUM_MIN = 3;
 /** Modelim / reģionam salīdzināmo sludinājumu kopā, lai to rādītu kāpumu/kritumu sarakstā. */
-export const MOVERS_MIN_N = { car: 100, flat: 40, rent: 30 } as const;
+// dzīvokļiem 80/60: novembrī vietas ar 40–50 salīdzināmiem rādīja troksni (Jēkabpils +14,8 %, Ventspils īre −15 %)
+export const MOVERS_MIN_N = { car: 100, flat: 80, rent: 60 } as const;
+/** Aprēķina versija: mainot sliekšņus/metodi, palielini – beigušā mēneša raksts tiek pārrēķināts. */
+export const ARTICLE_V = 2;
 /** Izmaiņas virs šī (%) uzskatām par datu troksni un nerādām. */
 export const MOVERS_MAX_PCT = 15;
 
@@ -25,7 +28,7 @@ export type Index = { pct: number; n: number } | null;
 
 type Stratum = { kind: "car" | "flat" | "rent"; g1: string; g2: string; g3: string; s: string; pa: number; pb: number; na: number; nb: number };
 
-export type Period = { from: string; to: string; partial: boolean };
+export type Period = { from: string; to: string; partial: boolean; v?: number };
 export type Article = MonthMovers & { period: Period };
 
 /**
@@ -63,18 +66,18 @@ export async function ensureArticles(now = new Date()) {
     if (to.getTime() - a.getTime() < 20 * 3600_000) return; // mazāk par dienu – nav ko rakstīt
     const data = await comparePoints(a, to);
     if (!data) return;
-    const article: Article = { ...data, period: { from: a.toISOString(), to: to.toISOString(), partial } };
+    const article: Article = { ...data, period: { from: a.toISOString(), to: to.toISOString(), partial, v: ARTICLE_V } };
     await db.execute(sql`insert into month_articles (ym, data) values (${ym}, ${JSON.stringify(article)}::jsonb)
       on conflict (ym) do update set data = excluded.data, created_at = now()`);
     done[ym] = { partial, carIndex: data.carIndex?.pct, flatIndex: data.flatIndex?.pct };
   };
-  const rows = (await db.execute<{ ym: string; partial: boolean | null; age: number }>(sql`
-    select ym, (data->'period'->>'partial')::boolean partial, extract(epoch from now() - created_at)::float8 age
+  const rows = (await db.execute<{ ym: string; partial: boolean | null; v: number | null; age: number }>(sql`
+    select ym, (data->'period'->>'partial')::boolean partial, (data->'period'->>'v')::int v, extract(epoch from now() - created_at)::float8 age
     from month_articles where ym in (${prevFrom.toISOString().slice(0, 7)}, ${curFrom.toISOString().slice(0, 7)})`)).rows;
   const prevYm = prevFrom.toISOString().slice(0, 7), curYm = curFrom.toISOString().slice(0, 7);
   const prev = rows.find((r) => r.ym === prevYm), cur = rows.find((r) => r.ym === curYm);
-  if (curFrom > start && (!prev || prev.partial !== false)) await save(prevYm, prevFrom, curFrom, false);
-  if (!cur || cur.age > 20 * 3600) await save(curYm, curFrom, now, true);
+  if (curFrom > start && (!prev || prev.partial !== false || prev.v !== ARTICLE_V)) await save(prevYm, prevFrom, curFrom, false);
+  if (!cur || cur.age > 20 * 3600 || cur.v !== ARTICLE_V) await save(curYm, curFrom, now, true);
   return Object.keys(done).length ? done : null;
 }
 

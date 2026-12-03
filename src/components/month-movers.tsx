@@ -13,9 +13,10 @@ function change(p: number, t: T["t"], locale: string) {
   return Math.abs(p) < 0.5 ? t("bez būtiskām izmaiņām") : fmtPct(p, locale);
 }
 
-/** Perioda apzīmējums „07.11.–30.11.” (Rīgas laikā; beigu brīdis ir nākamās dienas pusnakts vai „tagad”). */
+/** Perioda apzīmējums „07.11.–30.11.” (beigu brīdis ir nākamās dienas pusnakts vai „tagad”). */
 export function periodLabel(mv: Article) {
-  const d = (x: Date) => x.toLocaleDateString("lv-LV", { day: "2-digit", month: "2-digit", timeZone: "Europe/Riga" }).replace(/\.?$/, ".");
+  // UTC: periodi sākas/beidzas UTC pusnaktī (Rīgas laikā beigas 30.11. 23:59 UTC būtu jau 01.12.)
+  const d = (x: Date) => x.toLocaleDateString("lv-LV", { day: "2-digit", month: "2-digit", timeZone: "UTC" }).replace(/\.?$/, ".");
   const from = new Date(mv.period.from), to = new Date(new Date(mv.period.to).getTime() - 60_000);
   return `${d(from)}–${d(to)}`;
 }
