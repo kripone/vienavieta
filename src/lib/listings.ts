@@ -128,6 +128,8 @@ export const streetOf = (address: string | null | undefined) => (address ? addre
 export function fullLocation(address: string | null | undefined, place: string | null, region: string | null, regionKind: string | null) {
   const loc = locationLabel(place, region, regionKind);
   const street = streetOf(address);
+  // bez vietas (ss.com „Cits”) – visa adrese ar novadu („Aušras gatve 21, Dobeles novads”), nevis tikai iela
+  if (!loc && address) return address.replace(/ novads$/, " nov.");
   return street && loc ? `${street}, ${loc}` : street ?? loc;
 }
 
