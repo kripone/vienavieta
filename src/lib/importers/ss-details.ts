@@ -5,7 +5,8 @@ import { normalizeSeries } from "@/lib/constants";
 // Lietotājs to apstiprināja 2026-11-07. Izslēdz ar SS_DETAILS=off.
 import { and, desc, eq, isNull, lt, or, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
-import { BODY_TYPES, COLORS, SS_DETAIL_DELAY_MS, SS_DETAIL_PER_MIN, SS_LOOSE_ADDR_AT, SS_PHOTOS_AT, SS_PHOTOS_MAX } from "../constants";
+import { BODY_TYPES, COLORS, SS_DETAIL_DELAY_MS, SS_DETAIL_PER_MIN, SS_COORDS_AT, SS_COORDS_MIN_ZOOM, SS_LOOSE_ADDR_AT, SS_PHOTOS_AT, SS_PHOTOS_MAX } from "../constants";
+import { attachNearestPlace } from "../geocode";
 import { defaultFetch, loadCtx } from "./ss-pages";
 import { SS_AREA } from "./ss-rss";
 
@@ -20,6 +21,18 @@ export function parseGallery(html: string): string[] {
   const out: string[] = [];
   for (const m of html.matchAll(/href="(https:\/\/i\.ss\.com\/gallery\/[^"]+?\.800\.jpg)"/g)) out.push(m[1]);
   return [...new Set(out)].slice(0, SS_PHOTOS_MAX);
+}
+
+/**
+ * Kartes saites koordinātas: „/lv/gmap/….html?mode=1&amp;c=56.6801, 22.5715, 18” (pēdējais – tālummaiņa).
+ * Tikai Latvijas robežās un ar pietiekamu tālummaiņu (lietotājs atļāva 2026-12-04).
+ */
+export function parseMapCoords(html: string): { lat: number; lon: number; zoom: number } | null {
+  const m = html.match(/gmap\/[^'"]*?[?&](?:amp;)?c=(-?\d+\.\d+),\s*(-?\d+\.\d+),\s*(\d+)/);
+  if (!m) return null;
+  const [lat, lon, zoom] = [Number(m[1]), Number(m[2]), Number(m[3])];
+  if (!(lat > 55.6 && lat < 58.1 && lon > 20.9 && lon < 28.3) || zoom < SS_COORDS_MIN_ZOOM) return null;
+  return { lat, lon, zoom };
 }
 
 /** Nolasa "Vieta:" vērtību no sludinājuma lapas. */
@@ -131,17 +144,17 @@ async function addressFor(placeId: number, street: string | null, ciems: string 
 /** Apstrādā nākamos vēl neatvērtos ss.com īpašuma sludinājumus, jaunākos vispirms. */
 export async function fillPropertyDetails(limit = SS_DETAIL_PER_MIN, fetchHtml = defaultFetch, delayMs = SS_DETAIL_DELAY_MS) {
   const todo = await db
-    .select({ id: listings.id, url: listings.externalUrl, address: listings.address, placeId: listings.placeId, title: listings.title })
+    .select({ id: listings.id, url: listings.externalUrl, address: listings.address, placeId: listings.placeId, title: listings.title, geoPrecision: listings.geoPrecision })
     .from(listings)
     .where(and(eq(listings.source, "ss.com"), eq(listings.kind, "property"), eq(listings.status, "active"),
       // vēl neatvērtie un tie, kam nav adreses un kas atvērti pirms adreses nolasīšanas
-      or(isNull(listings.detailCheckedAt), lt(listings.detailCheckedAt, SS_PHOTOS_AT),
+      or(isNull(listings.detailCheckedAt), lt(listings.detailCheckedAt, SS_COORDS_AT),
         // ss.com „Cits” bez vietas un adreses – vēlreiz pēc ielas nolasīšanas ieviešanas
         and(isNull(listings.placeId), isNull(listings.address), lt(listings.detailCheckedAt, SS_LOOSE_ADDR_AT)))))
     .orderBy(desc(listings.createdAt))
     .limit(limit);
   if (!todo.length) return null;
-  const res = { checked: 0, filled: 0, addresses: 0, villages: 0, errors: 0 };
+  const res = { checked: 0, filled: 0, addresses: 0, villages: 0, coords: 0, errors: 0 };
   for (const [i, t] of todo.entries()) {
     if (i) await sleep(delayMs);
     if (!t.url?.startsWith("https://www.ss.com/msg/")) {
@@ -153,6 +166,9 @@ export async function fillPropertyDetails(limit = SS_DETAIL_PER_MIN, fetchHtml =
       res.checked++;
       const d = parseAdPropertyDetails(html);
       const photos = parseGallery(html);
+      // precīzas koordinātas no ss.com kartes saites – Google ģeokodēšana vairs nav vajadzīga (esošu ielas precizitāti neaiztiekam)
+      const coords = t.geoPrecision !== "street" ? parseMapCoords(html) : null;
+      if (coords) res.coords++;
       if (d.series || d.material || d.heating || d.builtYear || d.amenities.length) res.filled++;
       const addr = !t.address && (d.street || d.ciems) && t.placeId ? await addressFor(t.placeId, d.street, d.ciems) : null;
       // ss.com „Cits” (…/dobele-and-reg/other/…): vietas nav, bet ir iela – adrese ar novadu; ģeokodēšana atradīs
@@ -182,8 +198,11 @@ export async function fillPropertyDetails(limit = SS_DETAIL_PER_MIN, fetchHtml =
             placeId: addr.village.id, lat: addr.village.lat, lon: addr.village.lon, geoPrecision: "place",
             ...(t.title.endsWith(`, ${addr.placeName}`) ? { title: `${t.title.slice(0, -addr.placeName.length)}${addr.village.name}` } : {}),
           } : {}),
+          ...(coords ? { lat: coords.lat, lon: coords.lon, geoPrecision: "street" } : {}),
         })
         .where(eq(listings.id, t.id));
+      // bez vietas (ss.com „Cits”) – tuvākā vieta pēc koordinātām
+      if (coords && !t.placeId && !addr?.village) await attachNearestPlace(t.id, coords.lat, coords.lon);
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e);
       if (/\b404\b/.test(msg)) {

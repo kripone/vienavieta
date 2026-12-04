@@ -337,6 +337,12 @@ export const SS_PHOTOS_AT = new Date("2026-12-04T16:30:00Z");
 export const SS_PHOTOS_MAX = 20;
 /** ss.com „Cits” (bez vietas): ielu no sludinājuma lapas sāka ņemt šajā brīdī – agrāk atvērtos bez vietas atver vēlreiz. */
 export const SS_LOOSE_ADDR_AT = new Date("2026-12-04T17:30:00Z");
+/**
+ * ss.com īpašuma kartes saites koordinātas (lietotājs atļāva 2026-12-04): tikai ar tālummaiņu ≥ SS_COORDS_MIN_ZOOM
+ * (18 – māja, 16 – iela, 13 – ciems); agrāk atvērtos īpašumus atver vēlreiz.
+ */
+export const SS_COORDS_AT = new Date("2026-12-04T22:00:00Z");
+export const SS_COORDS_MIN_ZOOM = 15;
 
 /** Salonu sludinājumu plūsmas (src/lib/importers/dealer-feed.ts). */
 export const DEALER_FEED = { MAX_FEEDS_PER_USER: 3, MAX_ITEMS: 1000, MAX_BYTES: 15_000_000, MAX_PHOTOS: 20, EVERY_HOURS: 6 } as const;

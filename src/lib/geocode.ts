@@ -33,7 +33,7 @@ async function lookup(address: string): Promise<Hit> {
  * Sludinājumam bez vietas (ss.com „Cits”) pēc ģeokodētām koordinātām piesaista tuvāko vietu (ciems, pilsēta, pagasts,
  * apkaime) līdz ~15 km un pieliek tās nosaukumu virsraksta beigās.
  */
-async function attachNearestPlace(listingId: string, lat: number, lon: number) {
+export async function attachNearestPlace(listingId: string, lat: number, lon: number) {
   const p = (await db.execute<{ id: number; name: string }>(sql`
     select id, name from places
     where lat is not null and coalesce(kind, '') <> 'city' and abs(lat - ${lat}::float8) < 0.15 and abs(lon - ${lon}::float8) < 0.25
