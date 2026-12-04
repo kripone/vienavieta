@@ -335,6 +335,8 @@ export const SS_PROP_ADDR_AT = new Date("2026-12-04T10:00:00Z");
 /** ss.com bilžu adreses (galerija, līdz SS_PHOTOS_MAX) no sludinājuma lapas (lietotājs 2026-12-04): agrāk atvērtos atveram vēlreiz. */
 export const SS_PHOTOS_AT = new Date("2026-12-04T16:30:00Z");
 export const SS_PHOTOS_MAX = 20;
+/** ss.com „Cits” (bez vietas): ielu no sludinājuma lapas sāka ņemt šajā brīdī – agrāk atvērtos bez vietas atver vēlreiz. */
+export const SS_LOOSE_ADDR_AT = new Date("2026-12-04T17:30:00Z");
 
 /** Salonu sludinājumu plūsmas (src/lib/importers/dealer-feed.ts). */
 export const DEALER_FEED = { MAX_FEEDS_PER_USER: 3, MAX_ITEMS: 1000, MAX_BYTES: 15_000_000, MAX_PHOTOS: 20, EVERY_HOURS: 6 } as const;

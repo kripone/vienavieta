@@ -29,11 +29,25 @@ async function lookup(address: string): Promise<Hit> {
   return lat > 55.6 && lat < 58.2 && lng > 20.8 && lng < 28.4 ? { lat, lon: lng } : null; // tikai Latvija
 }
 
+/**
+ * Sludinājumam bez vietas (ss.com „Cits”) pēc ģeokodētām koordinātām piesaista tuvāko vietu (ciems, pilsēta, pagasts,
+ * apkaime) līdz ~15 km un pieliek tās nosaukumu virsraksta beigās.
+ */
+async function attachNearestPlace(listingId: string, lat: number, lon: number) {
+  const p = (await db.execute<{ id: number; name: string }>(sql`
+    select id, name from places
+    where lat is not null and coalesce(kind, '') <> 'city' and abs(lat - ${lat}::float8) < 0.15 and abs(lon - ${lon}::float8) < 0.25
+    order by (lat - ${lat}::float8) ^ 2 + ((lon - ${lon}::float8) * 0.55) ^ 2 limit 1`)).rows[0];
+  if (!p) return;
+  await db.execute(sql`update listings set place_id = ${p.id}, title = left(title || ', ' || ${p.name}::text, 120)
+    where id = ${listingId} and place_id is null`);
+}
+
 /** Ģeokodē līdz `limit` aktīviem sludinājumiem ar adresi, kam vēl nav ielas precizitātes. */
 export async function geocodePending(limit = 40) {
   if (!geocodingEnabled()) return { done: 0, found: 0, cached: 0, errors: 0, skipped: "nav GOOGLE_GEOCODING_KEY" };
   const rows = await db
-    .select({ id: listings.id, address: listings.address })
+    .select({ id: listings.id, address: listings.address, placeId: listings.placeId })
     .from(listings)
     .where(and(eq(listings.status, "active"), isNotNull(listings.address), or(isNull(listings.geoPrecision), ne(listings.geoPrecision, "street")), sql`not exists (select 1 from geocode_cache c where c.query = ${listings.address} and c.ok = false)`))
     .limit(limit);
@@ -60,6 +74,7 @@ export async function geocodePending(limit = 40) {
     if (hit) {
       res.found++;
       await db.update(listings).set({ lat: hit.lat, lon: hit.lon, geoPrecision: "street" }).where(eq(listings.id, r.id));
+      if (!r.placeId) await attachNearestPlace(r.id, hit.lat, hit.lon);
     }
   }
   return res;

@@ -110,17 +110,29 @@ export function parseListPage(html: string, section: City24Section): { rows: C24
   return { rows, lastPage: Math.max(1, ...pages) };
 }
 
-type Ctx = { findCity: (t: string) => PlaceRow | null };
+type Ctx = { findCity: (t: string) => PlaceRow | null; findIn?: (region: string, name: string) => PlaceRow | null };
 
-/** "Ropažu nov., Garkalnes pag." → pilsētas/pagasta vieta: mēģina katru adreses daļu no konkrētākās. */
+/**
+ * "Ropažu nov., Garkalnes pag.", "Ogres nov., Tinūžu pag., Daugavlīči" → vieta: mēģina katru daļu no konkrētākās.
+ * „X pag.” mūsu sarakstā ir „X pagasts”, ciemu meklē tikai norādītajā novadā (2026-12-04: 613 sludinājumi bija bez vietas,
+ * jo „Tinūžu pag.” netika atpazīts).
+ */
 function findArea(ctx: Ctx, areaRaw: string | null): PlaceRow | null {
   if (!areaRaw) return null;
   const parts = areaRaw.split(",").map((p) => p.trim()).filter(Boolean);
+  const novPart = parts.find((p) => /\s+nov\.?$/i.test(p));
+  const novads = novPart ? `${novPart.replace(/\s+nov\.?$/i, "")} novads` : null;
   for (const part of [...parts].reverse()) {
+    if (part === novPart) continue;
     const cleaned = part.replace(/\s+(nov|pag|pils)\.?$/i, "");
-    const found = ctx.findCity(part) ?? (cleaned !== part ? ctx.findCity(cleaned) : null);
+    const isParish = /\s+pag\.?$/i.test(part);
+    const name = isParish ? `${cleaned} pagasts` : cleaned;
+    const found = (novads && ctx.findIn ? ctx.findIn(novads, name) : null)
+      ?? (isParish || !novads ? ctx.findCity(name) : null) // ciemu bez novada nemeklējam (vienādi nosaukumi citur)
+      ?? (cleaned !== part && !isParish ? ctx.findCity(cleaned) : null);
     if (found) return found;
   }
+  // tikai novads (bez pagasta) – novada centrs mūsu sarakstā nav vieta, tāpēc nekā
   return null;
 }
 
@@ -192,7 +204,8 @@ async function saveRows(c24Rows: C24Row[], section: City24Section, ctx: Ctx, res
           externalThumbUrl: row.externalThumbUrl,
           updatedAt: now,
           ...(e.price !== row.price ? { firstPrice: sql`coalesce(${listings.firstPrice}, ${e.price})` } : {}),
-          ...(newPlace ? { placeId: row.placeId, lat: row.lat, lon: row.lon, geoPrecision: "place" } : {}),
+          // vieta atrasta tikai tagad (agrāk nolasītājs „X pag.” neatpazina) – arī virsraksts ar vietu un adrese
+          ...(newPlace ? { placeId: row.placeId, lat: row.lat, lon: row.lon, geoPrecision: "place", title: row.title, ...(row.address ? { address: row.address } : {}) } : {}),
         })
         .where(eq(listings.id, e.id));
       if (e.price !== row.price) {

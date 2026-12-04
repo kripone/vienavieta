@@ -145,7 +145,7 @@ const norm = (s: string) => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u
 const parishStem = (name: string) => norm(name.replace(/ pagasts$/, ""));
 
 /** ss.com rajons → mūsdienu novadi (pēc 2021./2025. gada reformas) un valstspilsēta. */
-const SS_AREA: Record<string, { regions: string[]; city?: string }> = {
+export const SS_AREA: Record<string, { regions: string[]; city?: string }> = {
   riga: { regions: [], city: "Rīga" },
   jurmala: { regions: [], city: "Jūrmala" },
   "riga-region": { regions: ["Ādažu novads", "Ķekavas novads", "Mārupes novads", "Olaines novads", "Ropažu novads", "Salaspils novads", "Saulkrastu novads", "Siguldas novads"] },

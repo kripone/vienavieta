@@ -5,8 +5,9 @@ import { normalizeSeries } from "@/lib/constants";
 // Lietotājs to apstiprināja 2026-11-07. Izslēdz ar SS_DETAILS=off.
 import { and, desc, eq, isNull, lt, or, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
-import { BODY_TYPES, COLORS, SS_DETAIL_DELAY_MS, SS_DETAIL_PER_MIN, SS_PHOTOS_AT, SS_PHOTOS_MAX } from "../constants";
+import { BODY_TYPES, COLORS, SS_DETAIL_DELAY_MS, SS_DETAIL_PER_MIN, SS_LOOSE_ADDR_AT, SS_PHOTOS_AT, SS_PHOTOS_MAX } from "../constants";
 import { defaultFetch, loadCtx } from "./ss-pages";
+import { SS_AREA } from "./ss-rss";
 
 const { listings } = schema;
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -134,7 +135,9 @@ export async function fillPropertyDetails(limit = SS_DETAIL_PER_MIN, fetchHtml =
     .from(listings)
     .where(and(eq(listings.source, "ss.com"), eq(listings.kind, "property"), eq(listings.status, "active"),
       // vēl neatvērtie un tie, kam nav adreses un kas atvērti pirms adreses nolasīšanas
-      or(isNull(listings.detailCheckedAt), lt(listings.detailCheckedAt, SS_PHOTOS_AT))))
+      or(isNull(listings.detailCheckedAt), lt(listings.detailCheckedAt, SS_PHOTOS_AT),
+        // ss.com „Cits” bez vietas un adreses – vēlreiz pēc ielas nolasīšanas ieviešanas
+        and(isNull(listings.placeId), isNull(listings.address), lt(listings.detailCheckedAt, SS_LOOSE_ADDR_AT)))))
     .orderBy(desc(listings.createdAt))
     .limit(limit);
   if (!todo.length) return null;
@@ -152,6 +155,11 @@ export async function fillPropertyDetails(limit = SS_DETAIL_PER_MIN, fetchHtml =
       const photos = parseGallery(html);
       if (d.series || d.material || d.heating || d.builtYear || d.amenities.length) res.filled++;
       const addr = !t.address && (d.street || d.ciems) && t.placeId ? await addressFor(t.placeId, d.street, d.ciems) : null;
+      // ss.com „Cits” (…/dobele-and-reg/other/…): vietas nav, bet ir iela – adrese ar novadu; ģeokodēšana atradīs
+      // koordinātas un tuvāko vietu (geocode.ts attachNearestPlace)
+      const area = !t.placeId && !t.address && d.street ? SS_AREA[t.url.split("/").find((seg) => seg in SS_AREA) ?? ""] : undefined;
+      const looseAddr = area ? [d.street, d.ciems, area.city ?? (area.regions.length === 1 ? area.regions[0] : null)].filter(Boolean).join(", ") : null;
+      if (looseAddr) res.addresses++;
       if (addr) res.addresses++;
       if (addr?.village) res.villages++;
       await db
@@ -168,7 +176,7 @@ export async function fillPropertyDetails(limit = SS_DETAIL_PER_MIN, fetchHtml =
           ...(d.floors ? { floors: d.floors } : {}),
           amenities: d.amenities,
           ...(photos.length ? { remotePhotos: photos } : {}),
-          ...(addr ? { address: addr.address } : {}),
+          ...(addr ? { address: addr.address } : looseAddr ? { address: looseAddr } : {}),
           // ciems ir šī pagasta ciems mūsu vietu sarakstā → precīzāka vieta (un virsraksta beigas)
           ...(addr?.village ? {
             placeId: addr.village.id, lat: addr.village.lat, lon: addr.village.lon, geoPrecision: "place",
