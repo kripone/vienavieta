@@ -330,6 +330,8 @@ export const SS_DETAIL_PER_MIN = 24;
 export const SS_DETAIL_DELAY_MS = 2000;
 /** Lapas, kas atvērtas pirms šī laika, atver vēlreiz (tad vēl nenolasījām ātrumkārbu, krāsu un aprīkojumu). */
 export const SS_DETAILS_V2_AT = new Date("2026-11-07T21:45:00Z");
+/** ss.com īpašumiem bez adreses sludinājuma lapu atveram vēlreiz, lai nolasītu „Iela”/„Ciems” (lietotājs atļāva 2026-12-04). */
+export const SS_PROP_ADDR_AT = new Date("2026-12-04T10:00:00Z");
 
 /** Salonu sludinājumu plūsmas (src/lib/importers/dealer-feed.ts). */
 export const DEALER_FEED = { MAX_FEEDS_PER_USER: 3, MAX_ITEMS: 1000, MAX_BYTES: 15_000_000, MAX_PHOTOS: 20, EVERY_HOURS: 6 } as const;

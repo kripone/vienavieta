@@ -114,7 +114,8 @@ async function saveRows(section: Section, pageRows: PageRow[], ctx: Ctx, res: Cr
     const newPlace = row.kind === "vehicle" && row.placeId && !e.placeId;
     // īpašumam vieta precizēta (pagasts/ciems pēc VZD kataloga, piem. Salas pag. nevis Salaspils): jauna vieta, virsraksts, adrese
     // Ja adrese ģeokodēta (ielas precizitāte) un nav mainījusies, vietu nosaka koordinātas (city-places.ts: apkaime pēc robežām), nevis ss.com adreses apkaime.
-    const movedPlace = row.kind === "property" && row.placeId && row.placeId !== e.placeId && !(e.geoPrecision === "street" && !newAddress);
+    // adrese no sludinājuma lapas (ciems/iela, ss-details.ts), kuras sarakstā nav – vietu un adresi nepārrakstām atpakaļ uz pagastu
+    const movedPlace = row.kind === "property" && row.placeId && row.placeId !== e.placeId && !(e.geoPrecision === "street" && !newAddress) && !(e.address && !row.address);
     // īpašuma veids precizēts (piem. "Māja" → "Vasarnīca" pēc teksta): atjaunojam veidu un virsrakstu
     const newType = row.kind === "property" && row.propertyType && row.propertyType !== e.propertyType;
     // pārdevējs pārvērtis sludinājumu no pārdošanas uz īri (vai otrādi): tā nav cenas maiņa — vēsturi sākam no jauna

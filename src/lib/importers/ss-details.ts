@@ -3,9 +3,9 @@ import { normalizeSeries } from "@/lib/constants";
 // atveram vienu reizi un nolasām TIKAI faktu laukus: Vieta, Ātrumkārba, Krāsa, Virsbūves tips, Vietu skaits,
 // Tehniskā apskate un atzīmēto aprīkojumu. Pārdevēja tekstu, kontaktus un bildes neņemam.
 // Lietotājs to apstiprināja 2026-11-07. Izslēdz ar SS_DETAILS=off.
-import { and, desc, eq, isNull, lt, or } from "drizzle-orm";
+import { and, desc, eq, isNull, lt, or, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
-import { BODY_TYPES, COLORS, SS_DETAIL_DELAY_MS, SS_DETAIL_PER_MIN, SS_DETAILS_V2_AT } from "../constants";
+import { BODY_TYPES, COLORS, SS_DETAIL_DELAY_MS, SS_DETAIL_PER_MIN, SS_DETAILS_V2_AT, SS_PROP_ADDR_AT } from "../constants";
 import { defaultFetch, loadCtx } from "./ss-pages";
 
 const { listings } = schema;
@@ -76,7 +76,15 @@ export function parseAdPropertyDetails(html: string) {
   const floorM = (opts["Stāvs"] ?? "").match(/^(\d{1,2})\/(\d{1,2})$/);
   const ert = opts["Ērtības"] ?? "";
   const amenities = AMENITY_KEYS.filter(([, re]) => re.test(ert)).map(([name]) => name);
+  // adrese (lietotājs atļāva 2026-12-04): „Iela: Skolas 19 [Karte]”, „Ciems: Jeņči [Karte]”; tikai ar burtiem
+  // (pārdevēji mēdz ierakstīt tikai skaitļus „21 18” – tādu neņemam)
+  const clean = (v?: string) => {
+    const x = (v ?? "").replace(/\[\s*Karte\s*\]/gi, "").replace(/\s+/g, " ").trim().slice(0, 80);
+    return /\p{L}{3,}/u.test(x) ? x : null;
+  };
   return {
+    street: clean(opts["Iela"]),
+    ciems: clean(opts["Ciems"]),
     series,
     material,
     heating,
@@ -89,16 +97,38 @@ export function parseAdPropertyDetails(html: string) {
   };
 }
 
+/**
+ * Adrese no sludinājuma lapas laukiem: „Ciedri, Saulgoži, Ķekavas pagasts, Ķekavas novads” (iela/mājas nosaukums, ciems, vieta, novads).
+ * Ja ciems ir mūsu vietu sarakstā kā šīs vietas ciems – atgriež arī to (sludinājumu pārvieto uz ciemu).
+ */
+async function addressFor(placeId: number, street: string | null, ciems: string | null) {
+  const pl = (await db.execute<{ name: string; region: string; kind: string | null }>(sql`
+    select p.name, r.name region, p.kind from places p join regions r on r.id = p.region_id where p.id = ${placeId}`)).rows[0];
+  if (!pl) return null;
+  const village = ciems && ciems.toLowerCase() !== pl.name.toLowerCase()
+    ? (await db.execute<{ id: number; name: string; lat: number; lon: number }>(sql`
+        select id, name, lat::float8 lat, lon::float8 lon from places
+        where kind = 'village' and parent_id = ${placeId} and lower(name) = lower(${ciems}) and lat is not null limit 1`)).rows[0] ?? null
+    : null;
+  const parts = [street, ciems && ciems.toLowerCase() !== pl.name.toLowerCase() ? ciems : null, pl.name, pl.region !== pl.name ? pl.region : null]
+    .filter((x): x is string => Boolean(x));
+  // bez ielas un bez ciema (tikai vieta) – adrese neko nepievieno
+  if (parts.length < (pl.region !== pl.name ? 3 : 2)) return null;
+  return { address: parts.join(", ").slice(0, 200), village, placeName: pl.name };
+}
+
 /** Apstrādā nākamos vēl neatvērtos ss.com īpašuma sludinājumus, jaunākos vispirms. */
 export async function fillPropertyDetails(limit = SS_DETAIL_PER_MIN, fetchHtml = defaultFetch, delayMs = SS_DETAIL_DELAY_MS) {
   const todo = await db
-    .select({ id: listings.id, url: listings.externalUrl })
+    .select({ id: listings.id, url: listings.externalUrl, address: listings.address, placeId: listings.placeId, title: listings.title })
     .from(listings)
-    .where(and(eq(listings.source, "ss.com"), eq(listings.kind, "property"), eq(listings.status, "active"), isNull(listings.detailCheckedAt)))
+    .where(and(eq(listings.source, "ss.com"), eq(listings.kind, "property"), eq(listings.status, "active"),
+      // vēl neatvērtie un tie, kam nav adreses un kas atvērti pirms adreses nolasīšanas
+      or(isNull(listings.detailCheckedAt), and(isNull(listings.address), lt(listings.detailCheckedAt, SS_PROP_ADDR_AT)))))
     .orderBy(desc(listings.createdAt))
     .limit(limit);
   if (!todo.length) return null;
-  const res = { checked: 0, filled: 0, errors: 0 };
+  const res = { checked: 0, filled: 0, addresses: 0, villages: 0, errors: 0 };
   for (const [i, t] of todo.entries()) {
     if (i) await sleep(delayMs);
     if (!t.url?.startsWith("https://www.ss.com/msg/")) {
@@ -110,6 +140,9 @@ export async function fillPropertyDetails(limit = SS_DETAIL_PER_MIN, fetchHtml =
       res.checked++;
       const d = parseAdPropertyDetails(html);
       if (d.series || d.material || d.heating || d.builtYear || d.amenities.length) res.filled++;
+      const addr = !t.address && (d.street || d.ciems) && t.placeId ? await addressFor(t.placeId, d.street, d.ciems) : null;
+      if (addr) res.addresses++;
+      if (addr?.village) res.villages++;
       await db
         .update(listings)
         .set({
@@ -123,6 +156,12 @@ export async function fillPropertyDetails(limit = SS_DETAIL_PER_MIN, fetchHtml =
           ...(d.floor ? { floor: d.floor } : {}),
           ...(d.floors ? { floors: d.floors } : {}),
           amenities: d.amenities,
+          ...(addr ? { address: addr.address } : {}),
+          // ciems ir šī pagasta ciems mūsu vietu sarakstā → precīzāka vieta (un virsraksta beigas)
+          ...(addr?.village ? {
+            placeId: addr.village.id, lat: addr.village.lat, lon: addr.village.lon, geoPrecision: "place",
+            ...(t.title.endsWith(`, ${addr.placeName}`) ? { title: `${t.title.slice(0, -addr.placeName.length)}${addr.village.name}` } : {}),
+          } : {}),
         })
         .where(eq(listings.id, t.id));
     } catch (e) {
