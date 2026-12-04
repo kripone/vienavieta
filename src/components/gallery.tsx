@@ -5,7 +5,7 @@ import { useState } from "react";
 
 type Photo = { id: string; url: string; thumbUrl: string };
 
-export function Gallery({ photos, title, placeholder }: { photos: Photo[]; title: string; placeholder: string }) {
+export function Gallery({ photos, title, placeholder, source }: { photos: Photo[]; title: string; placeholder: string; source?: string }) {
   const { t } = useT();
   // placeholder: SVG ilustrācija no src/lib/illustrations.ts
   const [i, setI] = useState(0);
@@ -17,6 +17,8 @@ export function Gallery({ photos, title, placeholder }: { photos: Photo[]; title
       <div className="gal-main">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={photos[i].url} alt={`${title}, bilde ${i + 1} no ${n}`} />
+        {/* citu portālu bildes ielādējas no to servera – avota norāde obligāta */}
+        {source && <span className="ext-credit">Foto: {source}</span>}
         {n > 1 && (
           <>
             <button type="button" className="gal-nav prev" onClick={() => go(-1)} aria-label={t("Iepriekšējā bilde")}>‹</button>

@@ -97,10 +97,10 @@ export async function getListing(id: string) {
   const photos = await db.select().from(listingPhotos).where(eq(listingPhotos.listingId, id)).orderBy(asc(listingPhotos.position));
   return {
     ...row,
-    // salona plūsmas sludinājumiem bildes no salona servera (neglabājam)
+    // salona plūsmas, autoplius un ss.com sludinājumiem bildes no avota servera (neglabājam); ss.com sīktēli – .t.jpg
     photos: photos.length
       ? photos.map((p) => ({ id: p.id, url: mediaUrl(p.storageKey), thumbUrl: mediaUrl(p.thumbKey), width: p.width, height: p.height }))
-      : row.l.remotePhotos.map((u, i) => ({ id: `r${i}`, url: u, thumbUrl: u, width: null, height: null })),
+      : row.l.remotePhotos.map((u, i) => ({ id: `r${i}`, url: u, thumbUrl: u.replace(/^(https:\/\/i\.ss\.com\/gallery\/.+)\.800\.jpg$/, "$1.t.jpg"), width: null, height: null })),
   };
 }
 

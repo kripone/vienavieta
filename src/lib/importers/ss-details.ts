@@ -5,11 +5,21 @@ import { normalizeSeries } from "@/lib/constants";
 // Lietotājs to apstiprināja 2026-11-07. Izslēdz ar SS_DETAILS=off.
 import { and, desc, eq, isNull, lt, or, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
-import { BODY_TYPES, COLORS, SS_DETAIL_DELAY_MS, SS_DETAIL_PER_MIN, SS_DETAILS_V2_AT, SS_PROP_ADDR_AT } from "../constants";
+import { BODY_TYPES, COLORS, SS_DETAIL_DELAY_MS, SS_DETAIL_PER_MIN, SS_PHOTOS_AT, SS_PHOTOS_MAX } from "../constants";
 import { defaultFetch, loadCtx } from "./ss-pages";
 
 const { listings } = schema;
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/**
+ * Galerijas bilžu adreses (800 px, kā ss.com lapā). Bildes neglabājam un nelejupielādējam: pārlūks tās ielādē
+ * tieši no ss.com servera ar norādi „Foto: ss.com” (lietotājs 2026-12-04).
+ */
+export function parseGallery(html: string): string[] {
+  const out: string[] = [];
+  for (const m of html.matchAll(/href="(https:\/\/i\.ss\.com\/gallery\/[^"]+?\.800\.jpg)"/g)) out.push(m[1]);
+  return [...new Set(out)].slice(0, SS_PHOTOS_MAX);
+}
 
 /** Nolasa "Vieta:" vērtību no sludinājuma lapas. */
 export function parseLocation(html: string): string | null {
@@ -124,7 +134,7 @@ export async function fillPropertyDetails(limit = SS_DETAIL_PER_MIN, fetchHtml =
     .from(listings)
     .where(and(eq(listings.source, "ss.com"), eq(listings.kind, "property"), eq(listings.status, "active"),
       // vēl neatvērtie un tie, kam nav adreses un kas atvērti pirms adreses nolasīšanas
-      or(isNull(listings.detailCheckedAt), and(isNull(listings.address), lt(listings.detailCheckedAt, SS_PROP_ADDR_AT)))))
+      or(isNull(listings.detailCheckedAt), lt(listings.detailCheckedAt, SS_PHOTOS_AT))))
     .orderBy(desc(listings.createdAt))
     .limit(limit);
   if (!todo.length) return null;
@@ -139,6 +149,7 @@ export async function fillPropertyDetails(limit = SS_DETAIL_PER_MIN, fetchHtml =
       const html = await fetchHtml(t.url);
       res.checked++;
       const d = parseAdPropertyDetails(html);
+      const photos = parseGallery(html);
       if (d.series || d.material || d.heating || d.builtYear || d.amenities.length) res.filled++;
       const addr = !t.address && (d.street || d.ciems) && t.placeId ? await addressFor(t.placeId, d.street, d.ciems) : null;
       if (addr) res.addresses++;
@@ -156,6 +167,7 @@ export async function fillPropertyDetails(limit = SS_DETAIL_PER_MIN, fetchHtml =
           ...(d.floor ? { floor: d.floor } : {}),
           ...(d.floors ? { floors: d.floors } : {}),
           amenities: d.amenities,
+          ...(photos.length ? { remotePhotos: photos } : {}),
           ...(addr ? { address: addr.address } : {}),
           // ciems ir šī pagasta ciems mūsu vietu sarakstā → precīzāka vieta (un virsraksta beigas)
           ...(addr?.village ? {
@@ -182,7 +194,7 @@ export async function fillVehicleCities(limit = SS_DETAIL_PER_MIN, fetchHtml = d
   const todo = await db
     .select({ id: listings.id, url: listings.externalUrl, placeId: listings.placeId, body: listings.body })
     .from(listings)
-    .where(and(eq(listings.source, "ss.com"), eq(listings.kind, "vehicle"), eq(listings.status, "active"), or(isNull(listings.detailCheckedAt), lt(listings.detailCheckedAt, SS_DETAILS_V2_AT))))
+    .where(and(eq(listings.source, "ss.com"), eq(listings.kind, "vehicle"), eq(listings.status, "active"), or(isNull(listings.detailCheckedAt), lt(listings.detailCheckedAt, SS_PHOTOS_AT))))
     .orderBy(desc(listings.createdAt))
     .limit(limit);
   if (!todo.length) return null;
@@ -198,6 +210,7 @@ export async function fillVehicleCities(limit = SS_DETAIL_PER_MIN, fetchHtml = d
       const html = await fetchHtml(t.url);
       res.checked++;
       const d = parseAdDetails(html);
+      const photos = parseGallery(html);
       const city = !t.placeId && d.location ? ctx.findCity(d.location) : null;
       if (city) res.found++;
       if (d.features.length) res.features++;
@@ -212,6 +225,7 @@ export async function fillVehicleCities(limit = SS_DETAIL_PER_MIN, fetchHtml = d
           ...(d.seats ? { seats: d.seats } : {}),
           ...(d.inspectionUntil ? { inspectionUntil: d.inspectionUntil } : {}),
           features: d.features,
+          ...(photos.length ? { remotePhotos: photos } : {}),
         })
         .where(eq(listings.id, t.id));
     } catch (e) {
