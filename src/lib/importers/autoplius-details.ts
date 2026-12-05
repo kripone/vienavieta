@@ -5,7 +5,7 @@
 import { and, desc, eq, isNull, sql } from "drizzle-orm";
 import { chromium, type Browser } from "playwright";
 import { db, schema } from "@/db";
-import { BODY_TYPES } from "../constants";
+import { AP_DEFECTS, BODY_TYPES } from "../constants";
 import { mapBody } from "./autoplius-pages";
 
 const { listings } = schema;
@@ -55,7 +55,21 @@ export function parseApDetails(html: string) {
   const photos: string[] = [];
   for (const m of html.matchAll(new RegExp(`data-big="(${IMG})"`, "g"))) photos.push(m[1]);
   if (!photos.length) for (const m of html.matchAll(new RegExp(`<meta property="og:image" content="(${IMG})"`, "g"))) photos.push(m[1]);
-  return { gearbox, color, body, inspectionUntil, features: [...new Set(features)].slice(0, 150), photos: [...new Set(photos)].slice(0, 30) };
+  // bojājumi: „Defekti” (LV) / „Defektai” (LT); „Nesists” / „Nedaužtas” = nav bojājumu
+  const defRaw = opts["Defekti"] ?? opts["Defektai"] ?? "";
+  const defects = defRaw ? apDefects(defRaw) : null;
+  return { gearbox, color, body, inspectionUntil, defects, features: [...new Set(features)].slice(0, 150), photos: [...new Set(photos)].slice(0, 30) };
+}
+
+/** „Sists, Dzinēja defekts” → mūsu apzīmējumi (AP_DEFECTS); nezināms bojājums → „Ar defektiem”; nebojāts → null. */
+export function apDefects(raw: string): string | null {
+  const LT: Record<string, string> = { daužtas: "Sists", "variklio defektas": "Dzinēja defekts", "pavarų dėžės defektas": "Ātrumkārbas defekts", "po gaisro": "Pēc degšanas", "po potvynio": "Pēc plūdiem", "krušos pažeidimai": "Krusas bojājumi", "su defektais": "Ar defektiem" };
+  const out = new Set<string>();
+  for (const part of raw.split(/\s*[,;]\s*/).map((x) => x.trim().toLowerCase()).filter(Boolean)) {
+    if (/^(nesists|nedaužtas|nėra|nav)$/.test(part)) continue;
+    out.add(AP_DEFECTS.find((d) => d.label.toLowerCase() === part)?.label ?? LT[part] ?? "Ar defektiem");
+  }
+  return out.size ? [...out].join(", ") : null;
 }
 
 /** autoplius krāsu pieraksti (lv/lt, pirmais vārds, mazie burti) → mūsu katalogs. */
@@ -142,6 +156,7 @@ export async function fillAutopliusDetails(limit = AP_DETAILS_PER_TICK, fetchHtm
           ...(d.color ? { color: d.color } : {}),
           ...(d.body ? { body: d.body } : {}),
           ...(d.inspectionUntil ? { inspectionUntil: d.inspectionUntil } : {}),
+          ...(d.defects ? { defects: d.defects } : {}),
           ...(d.photos.length ? { remotePhotos: d.photos } : {}),
           ...(!t.thumb && d.photos.length ? { externalThumbUrl: d.photos[0] } : {}),
           features: d.features,

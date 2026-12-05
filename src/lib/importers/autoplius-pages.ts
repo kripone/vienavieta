@@ -4,9 +4,9 @@
 // nobraukums, vieta un sīktēla adrese. Sludinājumu lapas neatveram, pārdevēju tekstus un bildes nekopējam
 // (sīktēli tiek rādīti no autoplius servera ar avota norādi); virsrakstu veidojam paši.
 // Nomas sludinājumi (cena "Parai/Mēnesī") tiek izlaisti — ņemam tikai pārdošanas sludinājumus.
-import { and, eq, inArray, lt, sql } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, lt, notInArray, or, isNull, ne, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
-import { AUTOPLIUS_CAMPER, AUTOPLIUS_CAR_BANDS, AUTOPLIUS_DELAY_MS, AUTOPLIUS_MOTO_BANDS, EXTERNAL_TTL_DAYS } from "../constants";
+import { AP_CARS_URL, AP_DEFECTS, AP_DEFECTS_EVERY_HOURS, AUTOPLIUS_CAMPER, AUTOPLIUS_CAR_BANDS, AUTOPLIUS_DELAY_MS, AUTOPLIUS_MOTO_BANDS, EXTERNAL_TTL_DAYS } from "../constants";
 import { linkDuplicate } from "../dedupe";
 import { inferBody } from "../illustrations";
 import { findMake, matchModel, realName, slug, vehicleTitle, type ImportRow, type MakeRow, type ModelRow, type PlaceRow } from "./ss-rss";
@@ -376,6 +376,78 @@ export async function crawlAutoplius(mode: "quick" | "full", target: ApTarget = 
   return res;
 }
 
+/**
+ * Bojāto auto atzīmes (2026-12-04): autoplius sarakstu kartītēs bojājumu nav, bet portāla filtrs „Defekti”
+ * (has_damaged_id[ID]) dod tikai bojātos. Reizi diennaktī izejam katra defekta sarakstu (~120 lapas kopā),
+ * atzīmējam atrastos (listings.defects) un, ja visi saraksti izieti pilnībā, noņemam atzīmi tiem, kuru tur vairs nav.
+ * Jaunus sludinājumus atzīmē jau detaļu lapas nolasīšana (autoplius-details.ts, lauks „Defekti”).
+ */
+export async function crawlApDefects(fetchHtml: (url: string) => Promise<string> = browserFetch, delayMs = AUTOPLIUS_DELAY_MS) {
+  const started = new Date();
+  const res: CrawlResult & { marked: number; cleared: number; complete: boolean } = { mode: "full", pages: 0, rows: 0, created: 0, updated: 0, priceChanged: 0, duplicates: 0, removed: 0, errors: [], ms: 0, marked: 0, cleared: 0, complete: true };
+  const fullCtx = await loadCtx();
+  const ctx: Ctx = { makes: fullCtx.makes, models: fullCtx.models, findCity: fullCtx.findCity };
+  const found = new Map<string, string[]>();
+  for (const d of AP_DEFECTS) {
+    const target: ApTarget = { key: "autoplius:defects", url: `${AP_CARS_URL}?has_damaged_id[${d.id}]=${d.id}`, vc: "car", quickPages: 1, maxPages: 200, quickEveryMin: 0, fullEveryHours: 0 };
+    let last = 1;
+    let fails = 0;
+    for (let n = 1; n <= last; n++) {
+      try {
+        const { rows, total, lastPage } = parseListPage(await fetchHtml(pageUrl(target, n)));
+        fails = 0;
+        res.pages++;
+        res.rows += rows.length;
+        if (n === 1) last = Math.min(target.maxPages, total ? Math.ceil(total / 20) : lastPage);
+        for (const r of rows) found.set(r.externalId, [...(found.get(r.externalId) ?? []), d.label]);
+        await saveRows(rows, ctx, res, "full", "car");
+        if (!rows.length) break;
+      } catch (err) {
+        if (n >= last && res.pages > 0 && n > 1) break; // pēdējā lapa (kopskaits mēdz būt lielāks par redzamajiem)
+        if (++fails < 3) {
+          await resetSession();
+          await sleep(fails === 1 ? 10_000 : 40_000);
+          n--;
+          continue;
+        }
+        res.errors.push(`${d.label} lapa ${n}: ${(err instanceof Error ? err.message : String(err)).split("\n")[0].slice(0, 160)}`);
+        res.complete = false;
+        break; // šo defektu atstājam; pārējos turpinām
+      }
+      if (n < last) await sleep(delayMs);
+    }
+  }
+  // atzīmes: viena vērtība vai vairākas ar komatu (secība kā AP_DEFECTS)
+  const byLabel = new Map<string, string[]>();
+  for (const [id, labels] of found) {
+    const l = [...new Set(labels)].join(", ");
+    byLabel.set(l, [...(byLabel.get(l) ?? []), id]);
+  }
+  for (const [label, ids] of byLabel) {
+    for (let i = 0; i < ids.length; i += 1000) {
+      const r = await db
+        .update(listings)
+        .set({ defects: label })
+        .where(and(eq(listings.source, "autoplius.lt"), inArray(listings.externalId, ids.slice(i, i + 1000)), or(isNull(listings.defects), ne(listings.defects, label))))
+        .returning({ id: listings.id });
+      res.marked += r.length;
+    }
+  }
+  // noņemam atzīmi tikai pēc pilnīgas kārtas (citādi bloķēta lapa noņemtu atzīmes īstiem bojātajiem)
+  if (res.complete && found.size > 100) {
+    const r = await db
+      .update(listings)
+      .set({ defects: null })
+      .where(and(eq(listings.source, "autoplius.lt"), eq(listings.vehicleClass, "car"), isNotNull(listings.defects), notInArray(listings.externalId, [...found.keys()])))
+      .returning({ id: listings.id });
+    res.cleared = r.length;
+  }
+  res.ms = Date.now() - started.getTime();
+  const set = { ...(res.complete ? { lastFullAt: started } : {}), lastQuickAt: started, lastResult: res as unknown as Record<string, unknown> };
+  await db.insert(crawlState).values({ name: "autoplius:defects", ...set }).onConflictDoUpdate({ target: crawlState.name, set });
+  return res;
+}
+
 export function autopliusEnabled() {
   const v = process.env.AUTOPLIUS_CRAWL;
   return v === "on" || (process.env.NODE_ENV === "production" && v !== "off");
@@ -402,6 +474,21 @@ export async function tickAutoplius(): Promise<(ApResult & { key: string })[] | 
       if (fullDue && lr?.resumeFrom && resume === 1 && !quickDue) return; // gaidām atdzišanu
       try {
         out.push({ ...(await crawlAutoplius(fullDue && (resume > 1 || !lr?.resumeFrom) ? "full" : "quick", target, browserFetch, AUTOPLIUS_DELAY_MS, resume)), key: target.key });
+      } finally {
+        await closeBrowser().catch(() => {});
+      }
+    });
+  }
+  // bojāto saraksti: reizi diennaktī (nepabeigtu kārtu atkārto ne ātrāk kā pēc 3 h)
+  if (process.env.AP_DEFECTS !== "off") {
+    await withCrawlLock(async () => {
+      const st = await db.query.crawlState.findFirst({ where: eq(crawlState.name, "autoplius:defects") });
+      const now = Date.now();
+      const due = (!st?.lastFullAt || now - st.lastFullAt.getTime() > AP_DEFECTS_EVERY_HOURS * 3600_000) && (!st?.lastQuickAt || now - st.lastQuickAt.getTime() > 3 * 3600_000);
+      if (!due) return;
+      try {
+        const r = await crawlApDefects();
+        console.log("autoplius bojātie:", JSON.stringify({ pages: r.pages, rows: r.rows, marked: r.marked, cleared: r.cleared, complete: r.complete, errors: r.errors.length }));
       } finally {
         await closeBrowser().catch(() => {});
       }

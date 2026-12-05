@@ -226,7 +226,21 @@ export const EXTERNAL_TTL_DAYS = 7;
  */
 export const AUTOPLIUS_DELAY_MS = 2000;
 
-const AP_CARS_URL = "https://lv.autoplius.lt/sludinajumi/lietotas-automasinas";
+export const AP_CARS_URL = "https://lv.autoplius.lt/sludinajumi/lietotas-automasinas";
+
+/** autoplius.lt filtra „Defekti” vērtības (has_damaged_id[ID]=ID) → mūsu apzīmējums (listings.defects).
+ *  „Nesists” (10924) nav bojājums. 2026-12-04: ~2 350 bojāti no ~49 000 (Sists 1 393, Dzinēja defekts 436…). */
+export const AP_DEFECTS = [
+  { id: 10925, label: "Sists" },
+  { id: 18968, label: "Dzinēja defekts" },
+  { id: 18969, label: "Ātrumkārbas defekts" },
+  { id: 18970, label: "Ar defektiem" },
+  { id: 19062, label: "Krusas bojājumi" },
+  { id: 18966, label: "Pēc plūdiem" },
+  { id: 18967, label: "Pēc degšanas" },
+] as const;
+/** bojājumu saraksti tiek ievākti reizi tik stundās (crawl_state "autoplius:defects") */
+export const AP_DEFECTS_EVERY_HOURS = 24;
 const AP_MOTO_URL = "https://lv.autoplius.lt/sludinajumi/motocikli-motociklistu-apgerbs/motocikli";
 const AP_CAMPER_URL = "https://lv.autoplius.lt/sludinajumi/autobusi-mikroautobusi-turistu-majinas/turistu-automasinas-kemperi";
 

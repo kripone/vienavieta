@@ -107,6 +107,9 @@ main .fine { margin-top: 14px; }
 .lcard :is(h2, h3) a:hover { text-decoration: underline; }
 .lcard .body { min-width: 0; }
 .status { display: inline-block; margin-left: 8px; font-size: 11px; font-weight: 700; background: var(--surface-2); color: var(--muted); padding: 1px 7px; border-radius: 5px; }
+.dmg { display: inline-block; margin-left: 8px; font-size: 11px; font-weight: 700; background: #fdecea; color: #b3261e; padding: 1px 7px; border-radius: 5px; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .dmg { background: #4a1c1a; color: #ffb4ab; } }
+:root[data-theme="dark"] .dmg { background: #4a1c1a; color: #ffb4ab; }
 .owner { margin: 8px 0 12px; }
 @media (max-width: 560px) { .lcard { grid-template-columns: 88px minmax(0, 1fr); } .lcard .thumb { width: 88px; height: 66px; } .lcard .price-col { grid-column: 1 / -1; flex-direction: row; align-items: center; justify-content: space-between; } }
 

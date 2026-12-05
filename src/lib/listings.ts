@@ -21,6 +21,7 @@ export const cardFields = {
   mileageKm: listings.mileageKm,
   fuel: listings.fuel,
   gearbox: listings.gearbox,
+  defects: listings.defects,
   body: listings.body,
   vehicleClass: listings.vehicleClass,
   color: listings.color,

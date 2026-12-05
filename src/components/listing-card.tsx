@@ -79,6 +79,7 @@ export async function ListingCard({ l, showStatus, actions, favorite, oldPrice, 
       <div className="body">
         <span className={`kind ${l.kind}`}>{l.kind === "vehicle" ? t("Transports") : t("Īpašums")}</span>
         {showStatus && l.status !== "active" && <span className="status">{t(STATUS[l.status])}</span>}
+        {l.defects && <span className="dmg" title={l.defects.split(", ").map((x) => t(x)).join(", ")}>⚠ {t(l.defects.includes("Sists") ? "Sists" : "Ar defektiem")}</span>}
         <H>
           <a href={lp(`/sludinajumi/${l.id}`)} {...crawl}>{trTitle(l.title, t)}</a>
         </H>

@@ -189,6 +189,7 @@ export function SearchFilters({ initial, regions, sources = [] }: { initial: Fil
             {sel("fuel", "Degviela", FUELS, "Jebkura")}
             {sel("gear", "Ātrumkārba", GEARBOXES, "Jebkura")}
             {sel("body", "Virsbūve / tips", BODY_TYPES[vc], "Jebkura")}
+            {vc === "car" && sel("boj", "Bojājumi", [["0", "Bez bojājumiem"], ["1", "Tikai bojātie"]], "Visi")}
           </div>
           <div className="checks">{check("el", "⚡ Tikai elektriskie")}</div>
           {(v.el === "1" || v.fuel === "Elektro" || v.fuel === "Hibrīds" || v.batmin) && (

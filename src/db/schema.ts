@@ -234,6 +234,8 @@ export const listings = pgTable(
     powerKw: smallint("power_kw"),
     /** akumulatora ietilpība kWh (elektroauto, plug-in hibrīdi; src/lib/battery.ts) */
     batteryKwh: smallint("battery_kwh"),
+    /** bojājumi pēc portāla atzīmes (autoplius „Defekti”: „Sists”, „Dzinēja defekts”…; vairāki – ar komatu); null = nav norādīts */
+    defects: text("defects"),
     drive: text("drive"),
     color: text("color"),
     vin: text("vin"),

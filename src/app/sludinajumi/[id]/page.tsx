@@ -86,6 +86,7 @@ export default async function ListingPage(props: Props) {
           ["Piedziņa", l.drive],
           ["Krāsa", l.color],
           ["Vietu skaits", l.seats],
+          ["Bojājumi", l.defects ? l.defects.split(", ").map((x) => t(x)).join(", ") : null],
           ["Tehniskā apskate", l.inspectionUntil ? t("līdz {d}", { d: l.inspectionUntil }) : null],
         ]
       : [

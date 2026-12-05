@@ -91,6 +91,8 @@ export function parseSearch(raw: Raw) {
     kwmin: int(raw.kwmin, 1),
     /** akumulatora ietilpība no, kWh (src/lib/battery.ts) */
     batmin: int(raw.batmin, 1, 300),
+    /** bojājumi: "0" = bez atzīmētiem bojājumiem, "1" = tikai bojātie (listings.defects) */
+    boj: pick(raw.boj, ["0", "1"] as const),
     ccmin: dec(raw.ccmin),
     ccmax: dec(raw.ccmax),
     color: pick(raw.color, COLORS),
@@ -186,6 +188,8 @@ function conditions(s: SearchParams): SQL[] {
     if (s.drive) add(eq(listings.drive, s.drive));
     if (s.kwmin) add(gte(listings.powerKw, s.kwmin));
     if (s.batmin) add(gte(listings.batteryKwh, s.batmin));
+    if (s.boj === "0") add(isNull(listings.defects));
+    if (s.boj === "1") add(isNotNull(listings.defects));
     if (s.ccmin != null) add(gte(listings.engineL, String(s.ccmin)));
     if (s.ccmax != null) add(lte(listings.engineL, String(s.ccmax)));
     if (s.color) add(eq(listings.color, s.color));
@@ -249,7 +253,7 @@ async function searchListingsFresh(s: SearchParams) {
     db
       .select({
         id: listings.id, kind: listings.kind, status: listings.status, title: listings.title, price: listings.price, deal: listings.deal,
-        createdAt: listings.createdAt, year: listings.year, mileageKm: listings.mileageKm, fuel: listings.fuel, gearbox: listings.gearbox,
+        createdAt: listings.createdAt, year: listings.year, mileageKm: listings.mileageKm, fuel: listings.fuel, gearbox: listings.gearbox, defects: listings.defects,
         body: listings.body, vehicleClass: listings.vehicleClass, color: listings.color, groupKey: listings.groupKey, source: listings.source, externalUrl: listings.externalUrl, externalThumbUrl: listings.externalThumbUrl, makeId: listings.makeId, modelId: listings.modelId, placeId: listings.placeId, propertyType: listings.propertyType, rooms: listings.rooms, areaM2: listings.areaM2, landM2: listings.landM2,
         place: places.name, address: listings.address, region: regions.name, regionKind: regions.kind, thumbKey: coverThumb, photoCount, firstPrice: listings.firstPrice,
       })
@@ -453,6 +457,7 @@ export async function describeSearch(s: SearchParams, tr?: { t: T; locale: Local
     if (s.ccmax != null) parts.push(t("dzinējs līdz {v} l", { v: dec(s.ccmax) }));
     if (s.kmmax != null) parts.push(t("līdz {v} km", { v: nf.format(s.kmmax) }));
     if (s.batmin) parts.push(t("akumulators no {v} kWh", { v: s.batmin }));
+    if (s.boj) parts.push(t(s.boj === "0" ? "bez bojājumiem" : "bojātie"));
   }
   if (s.rmin && s.rmin === s.rmax) parts.push(t("{n} ist.", { n: s.rmin }));
   else if (s.rmin) parts.push(t("{n}+ ist.", { n: s.rmin }));
