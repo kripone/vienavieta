@@ -846,7 +846,8 @@ export function marketOverview(s: SearchParams): Promise<MarketOverview | null> 
             .orderBy(roomKey)).map((r) => ({ rooms: String(r.rooms), n: Number(r.n), median: r.median != null ? Math.round(Number(r.median)) : null, sqm: r.sqm != null ? (Number(r.sqm) < 50 ? Math.round(Number(r.sqm) * 10) / 10 : Math.round(Number(r.sqm))) : null, low: r.low != null ? Math.round(Number(r.low)) : null })).filter((r) => r.n >= 3)
         : [];
       // komerctelpām – platības grupas („100 m² noliktava”, „1000 m² warehouse for rent” vaicājumiem)
-      const band = sql<number>`case ${sql.join(AREA_BANDS.map(([a, b], i) => sql`when ${listings.areaM2} >= ${a} ${b != null ? sql`and ${listings.areaM2} < ${b}` : sql``} then ${i}`), sql` `)} end`;
+      // robežas kā SQL teksts (konstantes): ar parametriem select un group by izteiksmes Postgres uzskata par atšķirīgām
+      const band = sql<number>`case ${sql.raw(AREA_BANDS.map(([a, b], i) => `when listings.area_m2 >= ${Number(a)}${b != null ? ` and listings.area_m2 < ${Number(b)}` : ""} then ${i}`).join(" "))} end`;
       const sizes = s.ptype && (AREA_BAND_TYPES as readonly string[]).includes(s.ptype) && s.amin == null && s.amax == null
         ? (await db
             .select({ b: band, n: count(), median: med, sqm })
