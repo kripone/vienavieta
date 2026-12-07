@@ -34,14 +34,29 @@ export async function MarketOverview({ mo, title, rent, roomHref }: { mo: MO; ti
           {mo.rooms.length > 0 && (
             <table className="mo-table">
               <thead>
-                <tr><th>{t("Istabas")}</th><th>{t("Sludinājumi")}</th><th>{t("Cenas mediāna")}</th><th>{t("€/m² mediāna")}</th></tr>
+                <tr><th>{t("Istabas")}</th><th>{t("Sludinājumi")}</th><th>{t("Lētākie no")}</th><th>{t("Cenas mediāna")}</th><th>{t("€/m² mediāna")}</th></tr>
               </thead>
               <tbody>
                 {mo.rooms.map((r) => {
                   // istabu skaits – saite uz attiecīgo SEO lapu (iekšējās saites „vienistabas/divistabu … īre <pilsētā>” vaicājumiem)
                   const href = roomHref?.(r.rooms);
-                  return <tr key={r.rooms}><td>{href ? <a href={href}>{r.rooms}</a> : r.rooms}</td><td>{formatNumber(r.n)}</td><td>{r.median != null ? money(r.median) : "–"}</td><td>{r.sqm != null ? sqmTxt(r.sqm) : "–"}</td></tr>;
+                  return <tr key={r.rooms}><td>{href ? <a href={href}>{r.rooms}</a> : r.rooms}</td><td>{formatNumber(r.n)}</td><td>{r.low != null ? money(r.low) : "–"}</td><td>{r.median != null ? money(r.median) : "–"}</td><td>{r.sqm != null ? sqmTxt(r.sqm) : "–"}</td></tr>;
                 })}
+              </tbody>
+            </table>
+          )}
+          {mo.sizes && mo.sizes.length > 0 && (
+            <table className="mo-table">
+              <thead>
+                <tr><th>{t("Platība")}</th><th>{t("Sludinājumi")}</th><th>{t("Cenas mediāna")}</th><th>{t("€/m² mediāna")}</th></tr>
+              </thead>
+              <tbody>
+                {mo.sizes.map((r) => (
+                  <tr key={r.from}>
+                    <td>{r.from === 0 ? t("līdz {a} m²", { a: formatNumber(r.to ?? 0) }) : r.to == null ? t("virs {a} m²", { a: formatNumber(r.from) }) : `${formatNumber(r.from)}–${formatNumber(r.to)} m²`}</td>
+                    <td>{formatNumber(r.n)}</td><td>{r.median != null ? money(r.median) : "–"}</td><td>{r.sqm != null ? (rent ? `${sqmTxt(r.sqm)} ${t("mēnesī")}` : sqmTxt(r.sqm)) : "–"}</td>
+                  </tr>
+                ))}
               </tbody>
             </table>
           )}

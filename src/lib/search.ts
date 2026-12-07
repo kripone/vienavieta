@@ -12,6 +12,8 @@ import {
   SOURCE_LABEL,
   DROP_MAX,
   TOP_PLACE_MIN,
+  AREA_BANDS,
+  AREA_BAND_TYPES,
   PRICE_EVAL,
 } from "./constants";
 
@@ -551,7 +553,7 @@ const PERSIST_EVERY = 60 * 60_000;
 const persistedAt = new Map<string, number>();
 /** Datubāzē glabājam tikai meklēšanas skaitus bez lietotāja brīvā teksta vai zonas (citādi tabula augtu bez gala). */
 const persistable = (key: string) =>
-  /^(type|facet|src|sum\d|ins|seo|mo|movers\d):|^home-cats$|^today-stats$/.test(key) && !/"zone":\[/.test(key) && !/"q":"[^"]/.test(key);
+  /^(type|facet|src|sum\d|ins|seo|mo\d?|movers\d):|^home-cats$|^today-stats$/.test(key) && !/"zone":\[/.test(key) && !/"q":"[^"]/.test(key);
 /** Palielini, ja mainās skaitīšanas loģika (dublikāti, sliekšņi), lai `page_cache` vecās vērtības netiek rādītas. */
 const CACHE_VER = "3"; // 3: „tikai pilsēta” un apkaimes pēc robežām
 const storeKey = (key: string) => createHash("sha256").update(`${CACHE_VER}|${key}`).digest("hex");
@@ -778,11 +780,11 @@ export async function todayStats(): Promise<{ fresh: number; drops: number; riga
 // ---------- SEO lapu „Tirgus šobrīd” (unikāls, no datiem ģenerēts teksts) ----------
 export type MarketOverview =
   | { kind: "vehicle"; year: number | null; km: number | null; autoPct: number | null; fuel: { name: string; pct: number } | null; top: { name: string; n: number; median: number | null }[]; topBy: "make" | "model" | null }
-  | { kind: "property"; rooms: { rooms: string; n: number; median: number | null; sqm: number | null }[]; cheap: { name: string; sqm: number }[]; dear: { name: string; sqm: number }[] };
+  | { kind: "property"; rooms: { rooms: string; n: number; median: number | null; sqm: number | null; low: number | null }[]; sizes?: { from: number; to: number | null; n: number; median: number | null; sqm: number | null }[]; cheap: { name: string; sqm: number }[]; dear: { name: string; sqm: number }[] };
 
 export function marketOverview(s: SearchParams): Promise<MarketOverview | null> {
   const base = { ...s, page: 1, sort: "new" as const };
-  return cached(`mo:${JSON.stringify(base)}`, async () => {
+  return cached(`mo2:${JSON.stringify(base)}`, async () => {
     const where = and(...conditions(base));
     const med = sql<number | null>`percentile_cont(0.5) within group (order by ${listings.price}) filter (where ${listings.price} > 0)`;
     if (s.cat === "vehicle") {
@@ -835,13 +837,25 @@ export function marketOverview(s: SearchParams): Promise<MarketOverview | null> 
       const roomKey = sql<string>`case when ${listings.rooms} >= 4 then '4+' else ${listings.rooms}::text end`;
       const rooms = s.ptype === "Dzīvoklis" && !s.rmin && !s.rmax
         ? (await db
-            .select({ rooms: roomKey, n: count(), median: med, sqm })
+            .select({ rooms: roomKey, n: count(), median: med, sqm, low: sql<number | null>`percentile_disc(0.1) within group (order by ${listings.price}) filter (where ${listings.price} > 0)` })
             .from(listings)
             .leftJoin(places, eq(listings.placeId, places.id)).leftJoin(regions, eq(places.regionId, regions.id))
             .leftJoin(makes, eq(listings.makeId, makes.id)).leftJoin(models, eq(listings.modelId, models.id)).leftJoin(users, eq(listings.userId, users.id))
             .where(and(where, isNotNull(listings.rooms), gte(listings.rooms, 1)))
             .groupBy(roomKey)
-            .orderBy(roomKey)).map((r) => ({ rooms: String(r.rooms), n: Number(r.n), median: r.median != null ? Math.round(Number(r.median)) : null, sqm: r.sqm != null ? (Number(r.sqm) < 50 ? Math.round(Number(r.sqm) * 10) / 10 : Math.round(Number(r.sqm))) : null })).filter((r) => r.n >= 3)
+            .orderBy(roomKey)).map((r) => ({ rooms: String(r.rooms), n: Number(r.n), median: r.median != null ? Math.round(Number(r.median)) : null, sqm: r.sqm != null ? (Number(r.sqm) < 50 ? Math.round(Number(r.sqm) * 10) / 10 : Math.round(Number(r.sqm))) : null, low: r.low != null ? Math.round(Number(r.low)) : null })).filter((r) => r.n >= 3)
+        : [];
+      // komerctelpām – platības grupas („100 m² noliktava”, „1000 m² warehouse for rent” vaicājumiem)
+      const band = sql<number>`case ${sql.join(AREA_BANDS.map(([a, b], i) => sql`when ${listings.areaM2} >= ${a} ${b != null ? sql`and ${listings.areaM2} < ${b}` : sql``} then ${i}`), sql` `)} end`;
+      const sizes = s.ptype && (AREA_BAND_TYPES as readonly string[]).includes(s.ptype) && s.amin == null && s.amax == null
+        ? (await db
+            .select({ b: band, n: count(), median: med, sqm })
+            .from(listings)
+            .leftJoin(places, eq(listings.placeId, places.id)).leftJoin(regions, eq(places.regionId, regions.id))
+            .leftJoin(makes, eq(listings.makeId, makes.id)).leftJoin(models, eq(listings.modelId, models.id)).leftJoin(users, eq(listings.userId, users.id))
+            .where(and(where, sql`${listings.areaM2} > 0`))
+            .groupBy(band)
+            .orderBy(band)).map((r) => ({ from: AREA_BANDS[Number(r.b)][0], to: AREA_BANDS[Number(r.b)][1], n: Number(r.n), median: r.median != null ? Math.round(Number(r.median)) : null, sqm: r.sqm != null ? (Number(r.sqm) < 50 ? Math.round(Number(r.sqm) * 10) / 10 : Math.round(Number(r.sqm))) : null })).filter((r) => r.n >= 3)
         : [];
       const byPlace = (s.deal === "sell" || s.deal === "rent")
         ? (await db
@@ -856,8 +870,8 @@ export function marketOverview(s: SearchParams): Promise<MarketOverview | null> 
       byPlace.sort((x, y) => x.sqm - y.sqm);
       const cheap = byPlace.length >= 6 ? byPlace.slice(0, 3) : [];
       const dear = byPlace.length >= 6 ? byPlace.slice(-3).reverse() : [];
-      if (!rooms.length && !cheap.length) return null;
-      return { kind: "property" as const, rooms, cheap: cheap.map(({ name, sqm }) => ({ name, sqm })), dear: dear.map(({ name, sqm }) => ({ name, sqm })) };
+      if (!rooms.length && !cheap.length && sizes.length < 2) return null;
+      return { kind: "property" as const, rooms, sizes: sizes.length >= 2 ? sizes : [], cheap: cheap.map(({ name, sqm }) => ({ name, sqm })), dear: dear.map(({ name, sqm }) => ({ name, sqm })) };
     }
     return null;
   });
