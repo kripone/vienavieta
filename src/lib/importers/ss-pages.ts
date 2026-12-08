@@ -99,7 +99,7 @@ async function saveRows(section: Section, pageRows: PageRow[], ctx: Ctx, res: Cr
   const byId = new Map(mapped.map((m) => [m.externalId!, m]));
   if (!byId.size) return;
   const existing = await db
-    .select({ id: listings.id, externalId: listings.externalId, price: listings.price, status: listings.status, thumb: listings.externalThumbUrl, address: listings.address, makeId: listings.makeId, modelId: listings.modelId, body: listings.body, placeId: listings.placeId, propertyType: listings.propertyType, deal: listings.deal, trim: listings.trim, batteryKwh: listings.batteryKwh, geoPrecision: listings.geoPrecision })
+    .select({ id: listings.id, externalId: listings.externalId, price: listings.price, status: listings.status, thumb: listings.externalThumbUrl, address: listings.address, makeId: listings.makeId, modelId: listings.modelId, body: listings.body, placeId: listings.placeId, propertyType: listings.propertyType, deal: listings.deal, trim: listings.trim, batteryKwh: listings.batteryKwh, geoPrecision: listings.geoPrecision, title: listings.title })
     .from(listings)
     .where(and(eq(listings.source, "ss.com"), inArray(listings.externalId, [...byId.keys()])));
   const seen = new Set<string>();
@@ -122,7 +122,9 @@ async function saveRows(section: Section, pageRows: PageRow[], ctx: Ctx, res: Cr
     const newDeal = row.kind === "property" && row.deal && row.deal !== e.deal;
     const newTrim = row.trim && row.trim !== e.trim;
     const newBattery = row.batteryKwh != null && row.batteryKwh !== e.batteryKwh;
-    if (e.price !== row.price || e.status === "deleted" || e.thumb !== row.externalThumbUrl || newAddress || better || newPlace || newType || movedPlace || newDeal || newTrim || newBattery) {
+    // transporta virsrakstu veidojam paši no faktiem: mainot formātu (vehicleTitle), pilnā kārta atjauno arī esošos
+    const newTitle = row.kind === "vehicle" && !!row.title && row.title !== e.title && (!!row.trim || !e.trim);
+    if (e.price !== row.price || e.status === "deleted" || e.thumb !== row.externalThumbUrl || newAddress || better || newPlace || newType || movedPlace || newDeal || newTrim || newBattery || newTitle) {
       await db
         .update(listings)
         .set({
@@ -136,6 +138,7 @@ async function saveRows(section: Section, pageRows: PageRow[], ctx: Ctx, res: Cr
           ...(newDeal ? { deal: row.deal, firstPrice: null } : {}),
           ...(newTrim ? { trim: row.trim } : {}),
           ...(newBattery ? { batteryKwh: row.batteryKwh } : {}),
+          ...(newTitle ? { title: row.title } : {}),
         })
         .where(eq(listings.id, e.id));
       if (newDeal) {

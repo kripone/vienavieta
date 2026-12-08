@@ -9,7 +9,7 @@ import { db, schema } from "@/db";
 import { AP_CARS_URL, AP_DEFECTS, AP_DEFECTS_EVERY_HOURS, AUTOPLIUS_CAMPER, AUTOPLIUS_CAR_BANDS, AUTOPLIUS_DELAY_MS, AUTOPLIUS_MOTO_BANDS, EXTERNAL_TTL_DAYS } from "../constants";
 import { linkDuplicate } from "../dedupe";
 import { inferBody } from "../illustrations";
-import { findMake, matchModel, realName, slug, vehicleTitle, type ImportRow, type MakeRow, type ModelRow, type PlaceRow } from "./ss-rss";
+import { findMake, matchModel, realName, slug, variantOf, vehicleTitle, type ImportRow, type MakeRow, type ModelRow, type PlaceRow } from "./ss-rss";
 import { withCrawlLock } from "./crawl-lock";
 import { loadCtx } from "./ss-pages";
 import { detectTrim } from "../trims";
@@ -179,7 +179,8 @@ export function mapRow(r: ApRow, ctx: Ctx, createdAt: Date, vc: "car" | "moto" |
   const makeName = make?.name ?? r.titleRaw.trim().split(/\s+/)[0] ?? "";
   const modelName = model?.name ?? modelRaw;
   const fuel = mapFuel(r.fuelRaw);
-  const title = vehicleTitle(makeName, modelName, r.engineL, fuel, r.year, vc);
+  const trim = vc === "car" ? detectTrim(make?.name, r.titleRaw) : null;
+  const title = vehicleTitle(makeName, modelName, r.engineL, fuel, r.year, vc, { variant: model ? variantOf(model.name, modelRaw) : null, trim });
   if (!title) return null;
   const city = r.city ? ctx.findCity(r.city) : null;
   return {
@@ -195,7 +196,7 @@ export function mapRow(r: ApRow, ctx: Ctx, createdAt: Date, vc: "car" | "moto" |
     modelId: model?.id ?? null,
     makeText: make ? null : realName(makeName) || null,
     modelText: model ? null : realName(modelRaw) || null,
-    trim: vc === "car" ? detectTrim(make?.name, r.titleRaw) : null,
+    trim,
     batteryKwh: detectBatteryKwh(fuel, r.titleRaw),
     year: r.year,
     mileageKm: r.mileageKm,
@@ -225,7 +226,7 @@ async function saveRows(apRows: ApRow[], ctx: Ctx, res: CrawlResult, mode: "quic
   const byId = new Map(mapped.map((m) => [m.externalId!, m]));
   if (!byId.size) return;
   const existing = await db
-    .select({ id: listings.id, externalId: listings.externalId, price: listings.price, status: listings.status, thumb: listings.externalThumbUrl, makeId: listings.makeId, modelId: listings.modelId, placeId: listings.placeId, fuel: listings.fuel, powerKw: listings.powerKw, trim: listings.trim, batteryKwh: listings.batteryKwh })
+    .select({ id: listings.id, externalId: listings.externalId, price: listings.price, status: listings.status, thumb: listings.externalThumbUrl, makeId: listings.makeId, modelId: listings.modelId, placeId: listings.placeId, fuel: listings.fuel, powerKw: listings.powerKw, trim: listings.trim, batteryKwh: listings.batteryKwh, title: listings.title })
     .from(listings)
     .where(and(eq(listings.source, "autoplius.lt"), inArray(listings.externalId, [...byId.keys()])));
   const seen = new Set<string>();
@@ -239,7 +240,9 @@ async function saveRows(apRows: ApRow[], ctx: Ctx, res: CrawlResult, mode: "quic
     const newSpecs = (!e.fuel && row.fuel) || (!e.powerKw && row.powerKw); // piem., EV degviela/jauda, ko vecais parsētājs laida garām
     const newTrim = row.trim && row.trim !== e.trim;
     const newBattery = row.batteryKwh != null && row.batteryKwh !== e.batteryKwh;
-    if (e.price !== row.price || e.status === "deleted" || e.thumb !== row.externalThumbUrl || better || newPlace || newSpecs || newTrim || newBattery) {
+    // virsraksta formāts mainīts (vehicleTitle) → atjaunojam; ja komplektācija zināma tikai no agrāka avota, virsrakstu neaiztiekam
+    const newTitle = !!row.title && row.title !== e.title && (!!row.trim || !e.trim);
+    if (e.price !== row.price || e.status === "deleted" || e.thumb !== row.externalThumbUrl || better || newPlace || newSpecs || newTrim || newBattery || newTitle) {
       await db
         .update(listings)
         .set({
@@ -253,6 +256,7 @@ async function saveRows(apRows: ApRow[], ctx: Ctx, res: CrawlResult, mode: "quic
           ...(newSpecs ? { fuel: row.fuel, powerKw: row.powerKw, title: row.title } : {}),
           ...(newTrim ? { trim: row.trim } : {}),
           ...(newBattery ? { batteryKwh: row.batteryKwh } : {}),
+          ...(newTitle ? { title: row.title } : {}),
         })
         .where(eq(listings.id, e.id));
       if (e.price !== row.price) {

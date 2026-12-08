@@ -1,6 +1,7 @@
 // Brīvā teksta meklēšana ("ekonomisks dīzeļa universālis līdz 6000 eiro ar automātu", "3 istabu dzīvoklis Rīgas centrā"):
 // teikumu pārvērš par parastajiem meklēšanas filtriem (src/lib/search.ts). Bez ārējiem AI pakalpojumiem: vārdu saknes
 // latviski, krieviski un angliski + mūsu marku/modeļu un vietu katalogs. Ko nesaprot vai nevar pārbaudīt, atgriež `notes`.
+import { TRIMS } from "./trims";
 import { matchModel } from "./importers/ss-rss";
 
 export type TqCatalog = {
@@ -146,6 +147,18 @@ export function parseTextQuery(text: string, cat: TqCatalog): TqResult {
     for (const [key, val] of Object.entries(set)) p[key] ??= val;
     if (k) kind ??= k;
     s = s.replace(rx(re.source + String.raw`\S*`, "g"), " ");
+  }
+  // pārējās kataloga komplektācijas (src/lib/trims.ts): „elegance”, „highline”, „long range”, „ev6 air”…
+  if (!p.trim) {
+    for (const tr of Object.values(TRIMS).flat()) {
+      const m = s.match(tr.re);
+      if (!m) continue;
+      p.trim = tr.name;
+      kind ??= "vehicle";
+      // „ev6 air”: modeli atstājam marku/modeļu atpazīšanai, izņemam tikai komplektācijas vārdu
+      s = s.replace(m[0], tr.name === "Air" || tr.name === "Earth" ? m[0].replace(new RegExp(`${tr.name.toLowerCase()}$`), " ") : " ");
+      break;
+    }
   }
   if (rx(/\b(ekonomisk|taupig|economical|экономич)/).test(s)) {
     s = s.replace(rx(/\b(ekonomisk|taupig|economical|экономич)\S*/, "g"), " ");

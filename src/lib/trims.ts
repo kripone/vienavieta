@@ -11,26 +11,33 @@ const r = (src: string) => new RegExp(`${B}(?:${src})${E}`, "iu");
 
 export const TRIMS: Record<string, Trim[]> = {
   BMW: [
+    { name: "M Sport Pro", re: r("m[\\s-]?sport[\\s-]?pro") },
     { name: "M Sport", re: r("m[\\s-]?(?:sport\\w*|pak\\w*|pac\\w*)|m[\\s-]?spor") },
     { name: "Luxury Line", re: r("luxury[\\s-]?line") },
     { name: "Sport Line", re: r("sport[\\s-]?line") },
     { name: "Modern Line", re: r("modern[\\s-]?line") },
     { name: "xLine", re: r("x[\\s-]?line") },
+    { name: "Individual", re: r("individual") },
   ],
   "Mercedes-Benz": [
-    { name: "AMG Line", re: r("amg[\\s-]?(?:line|pak\\w*|pac\\w*|stil\\w*|styl\\w*|sport\\w*)") },
+    { name: "AMG Line", re: r("amg[\\s-]?(?:line|pak\\w*|pac\\w*|stil\\w*|styl\\w*|sport\\w*|look)") },
     { name: "Avantgarde", re: r("avantgard\\w*") },
     { name: "Elegance", re: r("elegance") },
     { name: "Exclusive", re: r("exclusive") },
+    { name: "Night Edition", re: r("night[\\s-]?(?:edition|pak\\w*|pac\\w*)") },
   ],
   Audi: [
     { name: "S line", re: r("s[\\s-]?line") },
+    { name: "Black Edition", re: r("black[\\s-]?edition") },
+    { name: "Competition", re: r("competition") },
   ],
   Volkswagen: [
     { name: "R-Line", re: r("r[\\s-]?line") },
     { name: "Highline", re: r("high[\\s-]?line") },
     { name: "Comfortline", re: r("comfort[\\s-]?line") },
     { name: "Trendline", re: r("trend[\\s-]?line") },
+    { name: "Elegance", re: r("elegance") },
+    { name: "Carat", re: r("carat") },
   ],
   Škoda: [
     { name: "Laurin & Klement", re: r("l\\s?&\\s?k|laurin(?:\\s?&\\s?|\\s+)klement") },
@@ -38,10 +45,15 @@ export const TRIMS: Record<string, Trim[]> = {
     { name: "Scout", re: r("scout") },
     { name: "RS", re: r("v?rs") },
     { name: "Ambition", re: r("ambition") },
+    { name: "Elegance", re: r("elegance") },
   ],
   Kia: [
     { name: "GT Line S", re: r("gt[\\s-]?line[\\s-]?s") },
     { name: "GT Line", re: r("gt[\\s-]?line") },
+    // EV6/EV9/Niro EV: "Air", "Earth" (vārds viens pats bieži nozīmē ko citu, tāpēc tikai aiz modeļa)
+    { name: "Earth", re: r("(?:ev\\s?\\d|niro)[\\s\\w.,-]{0,20}?earth") },
+    { name: "Air", re: r("(?:ev\\s?\\d|niro)[\\s\\w.,-]{0,20}?air") },
+    { name: "Spirit", re: r("spirit") },
   ],
   Volvo: [
     { name: "R-Design", re: r("r[\\s-]?design") },
@@ -49,6 +61,8 @@ export const TRIMS: Record<string, Trim[]> = {
     { name: "Summum", re: r("summum") },
     { name: "Momentum", re: r("momentum") },
     { name: "Kinetic", re: r("kinetic") },
+    { name: "Ultimate", re: r("ultimate") },
+    { name: "Polestar", re: r("polestar(?:[\\s-]?engineered)?") },
   ],
   Toyota: [
     { name: "GR Sport", re: r("gr[\\s-]?sport") },
@@ -56,37 +70,74 @@ export const TRIMS: Record<string, Trim[]> = {
     { name: "Prestige", re: r("prestige") },
     { name: "Luna", re: r("luna") },
     { name: "Sol", re: r("sol") },
+    { name: "Lounge", re: r("lounge") },
+    { name: "Premium", re: r("premium") },
   ],
   Ford: [
     { name: "ST-Line", re: r("st[\\s-]?line") },
     { name: "Vignale", re: r("vignale") },
     { name: "Titanium", re: new RegExp(`${B}titanium${E}(?!\\s*(?:grey|gray|pelēk|сер))`, "iu") },
     { name: "Ghia", re: r("ghia") },
+    { name: "Wildtrak", re: r("wild[\\s-]?trak") },
   ],
   Peugeot: [
     { name: "GT Line", re: r("gt[\\s-]?line") },
     { name: "Allure", re: r("allure") },
   ],
+  Citroën: [
+    { name: "Shine", re: r("shine") },
+    { name: "Exclusive", re: r("exclusive") },
+  ],
   Opel: [
     { name: "OPC Line", re: r("opc[\\s-]?line") },
     { name: "GS Line", re: r("gs[\\s-]?line") },
     { name: "Cosmo", re: r("cosmo") },
+    { name: "Innovation", re: r("innovation") },
+    { name: "Ultimate", re: r("ultimate") },
   ],
-  Hyundai: [{ name: "N Line", re: r("n[\\s-]?line") }],
+  Hyundai: [
+    { name: "N Line", re: r("n[\\s-]?line") },
+    { name: "Premium", re: r("premium") },
+  ],
   Nissan: [
     { name: "Tekna", re: r("tekna") },
     { name: "N-Connecta", re: r("n[\\s-]?connecta") },
     { name: "Acenta", re: r("acenta") },
   ],
-  Lexus: [{ name: "F Sport", re: r("f[\\s-]?sport") }],
+  Lexus: [
+    { name: "F Sport", re: r("f[\\s-]?sport") },
+    { name: "Luxury", re: r("luxury") },
+    { name: "Executive", re: r("executive") },
+  ],
   Renault: [
     { name: "RS Line", re: r("r\\.?s\\.?[\\s-]?line") },
     { name: "Initiale Paris", re: r("initiale") },
+    { name: "Intens", re: r("intens") },
   ],
-  Seat: [{ name: "FR", re: r("fr") }],
+  Seat: [
+    { name: "FR", re: r("fr") },
+    { name: "Xcellence", re: r("xcellence") },
+  ],
+  Cupra: [{ name: "VZ", re: r("vz\\d?") }],
+  Mazda: [
+    { name: "Takumi", re: r("takumi") },
+    { name: "Homura", re: r("homura") },
+    { name: "Revolution", re: r("revolution") },
+  ],
+  Mitsubishi: [{ name: "Instyle", re: r("instyle") }],
+  Honda: [{ name: "Executive", re: r("executive") }],
+  Jaguar: [{ name: "R Sport", re: r("r[\\s-]?sport") }, { name: "R-Dynamic", re: r("r[\\s-]?dynamic") }],
+  Mini: [{ name: "John Cooper Works", re: r("jcw|john[\\s-]?cooper[\\s-]?works") }],
+  Tesla: [
+    { name: "Long Range", re: r("long[\\s-]?range|lr\\s?awd") },
+    { name: "Performance", re: r("performance") },
+  ],
+  Dacia: [{ name: "Prestige", re: r("prestige") }],
   "Land Rover": [
+    { name: "Autobiography", re: r("autobiography") },
     { name: "R-Dynamic", re: r("r[\\s-]?dynamic") },
     { name: "HSE", re: r("hse") },
+    { name: "Vogue", re: r("vogue") },
   ],
 };
 

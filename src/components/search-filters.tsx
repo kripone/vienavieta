@@ -11,6 +11,8 @@ import {
 import type { RegionOption } from "./listing-form";
 import { TRIMS } from "@/lib/trims";
 
+const ALL_TRIMS = [...new Set(Object.values(TRIMS).flat().map((x) => x.name))].sort((a, b) => a.localeCompare(b));
+
 type Make = { id: number; name: string; popular: boolean; models: { id: number; name: string }[]; trims?: string[] };
 export type FilterValues = Record<string, string>;
 
@@ -183,6 +185,8 @@ export function SearchFilters({ initial, regions, sources = [] }: { initial: Fil
               </select>
             </label>
             {make && (make.trims ?? TRIMS[make.name]?.map((x) => x.name) ?? []).length > 0 && sel("trim", "Komplektācija", make.trims ?? TRIMS[make.name].map((x) => x.name), "Jebkura")}
+            {/* bez markas: visas zināmās komplektācijas (piem. „GT Line” – Kia un Peugeot kopā) */}
+            {!make && vc === "car" && sel("trim", "Komplektācija", ALL_TRIMS, "Jebkura")}
             {sel("ymin", "Gads no", YEARS)}
             {sel("ymax", "Gads līdz", YEARS)}
             {sel("kmmax", "Nobraukums līdz", KM.map((k) => [k, `${Number(k).toLocaleString("lv-LV")} km`] as const), "Jebkāds")}
