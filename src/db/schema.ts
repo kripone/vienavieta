@@ -194,6 +194,8 @@ export const listings = pgTable(
     /** Tehniskā apskate līdz, piem. "09.2027" */
     inspectionUntil: text("inspection_until"),
     remotePhotos: text("remote_photos").array().notNull().default(sql`'{}'::text[]`),
+    /** fakti no pārdevēja apraksta (src/lib/seller-facts.ts atslēgas, piem. "one_owner", "imported:DE"); aprakstu neglabājam */
+    sellerFacts: text("seller_facts").array().notNull().default(sql`'{}'::text[]`),
     feedId: integer("feed_id"),
     /** Vienāda vērtība sludinājumiem, kas apraksta to pašu objektu dažādos portālos */
     groupKey: text("group_key"),

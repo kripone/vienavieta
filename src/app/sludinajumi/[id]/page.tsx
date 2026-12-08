@@ -1,6 +1,7 @@
 import { safeHref } from "@/lib/safe-url";
 import { seriesAnchor } from "@/content/series";
 import { listingSummary } from "@/lib/listing-summary";
+import { sellerFactLabel } from "@/lib/seller-facts";
 import { ModelInfo } from "@/components/model-info";
 import { areaInfo } from "@/content/areas";
 import { trTitle } from "@/i18n/content";
@@ -112,6 +113,8 @@ export default async function ListingPage(props: Props) {
   const isFav = user && !isOwner ? (await favoriteIds(user.id, [l.id])).has(l.id) : false;
   const similar = l.status === "active" ? await similarListings(l).catch(soft("sludinajumi/[id]", [])) : [];
   const simEvals = similar.length ? await priceEvals(similar.map((x) => x.id)).catch(soft("sludinajumi/[id]", new Map())) : new Map();
+  // fakti no pārdevēja apraksta (mūsu teikumi; „nav bijis avārijās” nerādām, ja portāls atzīmējis bojājumus)
+  const sellerFacts = (l.sellerFacts ?? []).filter((k) => !(k === "no_accidents" && l.defects)).map(sellerFactLabel).filter((x): x is string => Boolean(x));
   const summary = listingSummary(l, { make: d.make ?? null, model: d.model ?? null, place: d.place ?? null }, evaluation, vzd, t, tp);
   const seller = (d.sellerType === "dealer" || d.sellerType === "agency") && d.companyName ? d.companyName : d.sellerName || t("Privātpersona");
   const unit = priceUnit(l.deal, t);
@@ -235,6 +238,13 @@ export default async function ListingPage(props: Props) {
           <section>
             <h2>{t("Īsumā")}</h2>
             <p className="desc">{summary.join(" ")}</p>
+          </section>
+        )}
+        {sellerFacts.length > 0 && (
+          <section>
+            <h2>{t("Pārdevējs norāda")}</h2>
+            <ul className="seller-facts">{sellerFacts.map((f) => <li key={f}>{t(f)}</li>)}</ul>
+            {l.source !== "own" && <p className="fine">{t("Fakti no pārdevēja apraksta {src}; aprakstu skatiet oriģinālajā sludinājumā.", { src: SOURCE_LABEL[l.source] ?? l.source })}</p>}
           </section>
         )}
         {l.features.length > 0 && (

@@ -1,14 +1,17 @@
 // autoplius.lt sarakstu kartītēs nav aprīkojuma, krāsas un daļas fakto, tāpēc katru sludinājuma lapu
 // atveram vienu reizi un nolasām TIKAI strukturētos laukus: parametru rindas (Ātrumkārba, Krāsa,
-// Virsbūves tips, Tehniskā apskate) un aprīkojuma grupas (feature-row). Pārdevēja tekstu neņemam.
+// Virsbūves tips, Tehniskā apskate) un aprīkojuma grupas (feature-row). Pārdevēja aprakstu neglabājam – no tā
+// nolasām tikai konkrētus faktus (seller-facts.ts) un komplektāciju (lietotājs atļāva 2026-12-08).
 // Izslēdz ar AP_DETAILS=off.
-import { and, desc, eq, isNull, sql } from "drizzle-orm";
+import { and, desc, eq, isNull, lt, or, sql } from "drizzle-orm";
 import { chromium, type Browser } from "playwright";
 import { db, schema } from "@/db";
-import { AP_DEFECTS, BODY_TYPES } from "../constants";
+import { AP_DEFECTS, BODY_TYPES, SELLER_FACTS_AT } from "../constants";
+import { detectSellerFacts } from "../seller-facts";
+import { detectTrim } from "../trims";
 import { mapBody } from "./autoplius-pages";
 
-const { listings } = schema;
+const { listings, makes } = schema;
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 const AP_DETAILS_PER_TICK = 25;
@@ -58,7 +61,12 @@ export function parseApDetails(html: string) {
   // bojājumi: „Defekti” (LV) / „Defektai” (LT); „Nesists” / „Nedaužtas” = nav bojājumu
   const defRaw = opts["Defekti"] ?? opts["Defektai"] ?? "";
   const defects = defRaw ? apDefects(defRaw) : null;
-  return { gearbox, color, body, inspectionUntil, defects, features: [...new Set(features)].slice(0, 150), photos: [...new Set(photos)].slice(0, 30) };
+  // apraksts: autoplius latviskais tulkojums un oriģināls (LT/RU) – tikai faktu nolasīšanai
+  const desc = [
+    html.match(/class="announcement-description[^"]*"[^>]*>([\s\S]*?)<\/div>/)?.[1],
+    html.match(/<template class="js-comment-original-html">([\s\S]*?)<\/template>/)?.[1],
+  ].filter(Boolean).map((x) => decode(x!.replace(/<br\s*\/?>/gi, " "))).join(" \n ").slice(0, 6000);
+  return { desc, gearbox, color, body, inspectionUntil, defects, features: [...new Set(features)].slice(0, 150), photos: [...new Set(photos)].slice(0, 30) };
 }
 
 /** „Sists, Dzinēja defekts” → mūsu apzīmējumi (AP_DEFECTS); nezināms bojājums → „Ar defektiem”; nebojāts → null. */
@@ -128,10 +136,12 @@ export async function fillAutopliusDetails(limit = AP_DETAILS_PER_TICK, fetchHtm
   // Bezbilžu sludinājumi rindas sākumā (galerijas nolasīšana tiem dod arī pirmo bildi),
   // tad jaunākie vispirms.
   const todo = await db
-    .select({ id: listings.id, url: listings.externalUrl, thumb: listings.externalThumbUrl })
+    .select({ id: listings.id, url: listings.externalUrl, thumb: listings.externalThumbUrl, trim: listings.trim, make: makes.name, kind: listings.vehicleClass })
     .from(listings)
-    .where(and(eq(listings.source, "autoplius.lt"), eq(listings.status, "active"), isNull(listings.detailCheckedAt)))
-    .orderBy(sql`${listings.externalThumbUrl} is null desc`, desc(listings.createdAt))
+    .leftJoin(makes, eq(makes.id, listings.makeId))
+    // vēl neatvērtie vispirms; tad agrāk atvērtie, kam vēl nav nolasīti apraksta fakti (SELLER_FACTS_AT)
+    .where(and(eq(listings.source, "autoplius.lt"), eq(listings.status, "active"), or(isNull(listings.detailCheckedAt), lt(listings.detailCheckedAt, SELLER_FACTS_AT))))
+    .orderBy(sql`${listings.detailCheckedAt} is null desc`, sql`${listings.externalThumbUrl} is null desc`, desc(listings.createdAt))
     .limit(limit);
   if (!todo.length) return null;
   const res = { checked: 0, features: 0, errors: 0, gone: 0 };
@@ -148,6 +158,8 @@ export async function fillAutopliusDetails(limit = AP_DETAILS_PER_TICK, fetchHtm
       consecutiveErrors = 0;
       const d = parseApDetails(html);
       if (d.features.length) res.features++;
+      const facts = detectSellerFacts("vehicle", d.desc);
+      const trim = !t.trim && t.kind === "car" ? detectTrim(t.make, d.desc) : null;
       await db
         .update(listings)
         .set({
@@ -160,6 +172,8 @@ export async function fillAutopliusDetails(limit = AP_DETAILS_PER_TICK, fetchHtm
           ...(d.photos.length ? { remotePhotos: d.photos } : {}),
           ...(!t.thumb && d.photos.length ? { externalThumbUrl: d.photos[0] } : {}),
           features: d.features,
+          sellerFacts: facts,
+          ...(trim ? { trim } : {}),
         })
         .where(eq(listings.id, t.id));
     } catch (e) {

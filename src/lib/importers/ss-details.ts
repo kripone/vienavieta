@@ -5,12 +5,14 @@ import { normalizeSeries } from "@/lib/constants";
 // Lietotājs to apstiprināja 2026-11-07. Izslēdz ar SS_DETAILS=off.
 import { and, desc, eq, isNull, lt, or, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
-import { BODY_TYPES, COLORS, SS_DETAIL_DELAY_MS, SS_DETAIL_PER_MIN, SS_COORDS_AT, SS_COORDS_MIN_ZOOM, SS_LOOSE_ADDR_AT, SS_PHOTOS_AT, SS_PHOTOS_MAX } from "../constants";
+import { BODY_TYPES, COLORS, SS_DETAIL_DELAY_MS, SS_DETAIL_PER_MIN, SS_COORDS_AT, SS_COORDS_MIN_ZOOM, SS_LOOSE_ADDR_AT, SS_PHOTOS_AT, SS_PHOTOS_MAX, SELLER_FACTS_AT } from "../constants";
+import { detectSellerFacts } from "../seller-facts";
+import { detectTrim } from "../trims";
 import { attachNearestPlace } from "../geocode";
 import { defaultFetch, loadCtx } from "./ss-pages";
 import { SS_AREA } from "./ss-rss";
 
-const { listings } = schema;
+const { listings, makes } = schema;
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /**
@@ -44,6 +46,12 @@ export function parseLocation(html: string): string | null {
 const decode = (s: string) => s.replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/\s+/g, " ").trim();
 
 /** Faktu lauki un aprīkojums no transporta sludinājuma lapas. */
+/** Pārdevēja apraksta teksts (tikai faktu nolasīšanai ar detectSellerFacts; neglabājam). */
+export function ssDescription(html: string): string {
+  const m = html.match(/id="msg_div_msg"[^>]*>([\s\S]*?)(?:<table|<div[^>]+id="msg_div_spec"|$)/);
+  return m ? decode(m[1].replace(/<br\s*\/?>/gi, " ").replace(/<[^>]+>/g, " ")).replace(/\s+/g, " ").trim().slice(0, 6000) : "";
+}
+
 export function parseAdDetails(html: string) {
   const opts: Record<string, string> = {};
   for (const m of html.matchAll(/class="ads_opt_name"[^>]*>\s*([^<:]{2,40}):?\s*<\/td>\s*<td[^>]*class="ads_opt"[^>]*>([\s\S]{0,200}?)<\/td>/g)) {
@@ -148,7 +156,7 @@ export async function fillPropertyDetails(limit = SS_DETAIL_PER_MIN, fetchHtml =
     .from(listings)
     .where(and(eq(listings.source, "ss.com"), eq(listings.kind, "property"), eq(listings.status, "active"),
       // vēl neatvērtie un tie, kam nav adreses un kas atvērti pirms adreses nolasīšanas
-      or(isNull(listings.detailCheckedAt), lt(listings.detailCheckedAt, SS_COORDS_AT),
+      or(isNull(listings.detailCheckedAt), lt(listings.detailCheckedAt, SS_COORDS_AT), lt(listings.detailCheckedAt, SELLER_FACTS_AT),
         // ss.com „Cits” bez vietas un adreses – vēlreiz pēc ielas nolasīšanas ieviešanas
         and(isNull(listings.placeId), isNull(listings.address), lt(listings.detailCheckedAt, SS_LOOSE_ADDR_AT)))))
     .orderBy(desc(listings.createdAt))
@@ -166,6 +174,7 @@ export async function fillPropertyDetails(limit = SS_DETAIL_PER_MIN, fetchHtml =
       res.checked++;
       const d = parseAdPropertyDetails(html);
       const photos = parseGallery(html);
+      const facts = detectSellerFacts("property", ssDescription(html));
       // precīzas koordinātas no ss.com kartes saites – Google ģeokodēšana vairs nav vajadzīga (esošu ielas precizitāti neaiztiekam)
       const coords = t.geoPrecision !== "street" ? parseMapCoords(html) : null;
       if (coords) res.coords++;
@@ -191,6 +200,7 @@ export async function fillPropertyDetails(limit = SS_DETAIL_PER_MIN, fetchHtml =
           ...(d.floor ? { floor: d.floor } : {}),
           ...(d.floors ? { floors: d.floors } : {}),
           amenities: d.amenities,
+          sellerFacts: facts,
           ...(photos.length ? { remotePhotos: photos } : {}),
           ...(addr ? { address: addr.address } : looseAddr ? { address: looseAddr } : {}),
           // ciems ir šī pagasta ciems mūsu vietu sarakstā → precīzāka vieta (un virsraksta beigas)
@@ -219,9 +229,10 @@ export async function fillPropertyDetails(limit = SS_DETAIL_PER_MIN, fetchHtml =
 /** Apstrādā nākamos vēl neatvērtos (vai pirms aprīkojuma nolasīšanas atvērtos) sludinājumus, jaunākos vispirms. */
 export async function fillVehicleCities(limit = SS_DETAIL_PER_MIN, fetchHtml = defaultFetch, delayMs = SS_DETAIL_DELAY_MS) {
   const todo = await db
-    .select({ id: listings.id, url: listings.externalUrl, placeId: listings.placeId, body: listings.body })
+    .select({ id: listings.id, url: listings.externalUrl, placeId: listings.placeId, body: listings.body, trim: listings.trim, make: makes.name })
     .from(listings)
-    .where(and(eq(listings.source, "ss.com"), eq(listings.kind, "vehicle"), eq(listings.status, "active"), or(isNull(listings.detailCheckedAt), lt(listings.detailCheckedAt, SS_PHOTOS_AT))))
+    .leftJoin(makes, eq(makes.id, listings.makeId))
+    .where(and(eq(listings.source, "ss.com"), eq(listings.kind, "vehicle"), eq(listings.status, "active"), or(isNull(listings.detailCheckedAt), lt(listings.detailCheckedAt, SS_PHOTOS_AT), lt(listings.detailCheckedAt, SELLER_FACTS_AT))))
     .orderBy(desc(listings.createdAt))
     .limit(limit);
   if (!todo.length) return null;
@@ -238,6 +249,9 @@ export async function fillVehicleCities(limit = SS_DETAIL_PER_MIN, fetchHtml = d
       res.checked++;
       const d = parseAdDetails(html);
       const photos = parseGallery(html);
+      const desc = ssDescription(html);
+      const facts = detectSellerFacts("vehicle", desc);
+      const trim = !t.trim ? detectTrim(t.make, desc) : null;
       const city = !t.placeId && d.location ? ctx.findCity(d.location) : null;
       if (city) res.found++;
       if (d.features.length) res.features++;
@@ -253,6 +267,8 @@ export async function fillVehicleCities(limit = SS_DETAIL_PER_MIN, fetchHtml = d
           ...(d.inspectionUntil ? { inspectionUntil: d.inspectionUntil } : {}),
           features: d.features,
           ...(photos.length ? { remotePhotos: photos } : {}),
+          sellerFacts: facts,
+          ...(trim ? { trim } : {}),
         })
         .where(eq(listings.id, t.id));
     } catch (e) {

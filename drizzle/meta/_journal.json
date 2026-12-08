@@ -281,6 +281,13 @@
       "when": 1796428882915,
       "tag": "0039_previous_bloodaxe",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1796764543047,
+      "tag": "0040_conscious_kang",
+      "breakpoints": true
     }
   ]
 }

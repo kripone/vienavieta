@@ -359,6 +359,8 @@ export const SS_LOOSE_ADDR_AT = new Date("2026-12-04T17:30:00Z");
  * (18 – māja, 16 – iela, 13 – ciems); agrāk atvērtos īpašumus atver vēlreiz.
  */
 export const SS_COORDS_AT = new Date("2026-12-04T22:00:00Z");
+/** Fakti no pārdevēja apraksta (seller-facts.ts, lietotājs 2026-12-08): agrāk atvērtās ss.com un autoplius lapas atver vēlreiz. */
+export const SELLER_FACTS_AT = new Date("2026-12-08T22:00:00Z");
 export const SS_COORDS_MIN_ZOOM = 15;
 
 /** Salonu sludinājumu plūsmas (src/lib/importers/dealer-feed.ts). */
