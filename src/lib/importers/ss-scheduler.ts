@@ -19,6 +19,7 @@ import { porscheEnabled, tickPorsche } from "./porsche-pages";
 import { fillCity24Details } from "./city24-details";
 import { backfillBodies, backfillHouseTail, backfillMakeModel, backfillPlaceholderTitles, ensureMotoModels, forceModelRecrawl, forcePlacesRecrawl } from "./backfill";
 import { crawlSection } from "./ss-pages";
+import { detailRecheckPauseMs } from "../constants";
 import { detailsEnabled, fillPropertyDetails, fillVehicleCities } from "./ss-details";
 import { importVzdIfChanged } from "./vzd";
 import { runDueFeed } from "./dealer-feed";
@@ -119,7 +120,9 @@ export function startSsCrawler() {
         if (r && (r.found || r.errors)) console.log("ss.com pilsētas:", JSON.stringify(r));
         const rp = await fillPropertyDetails().catch((e) => (console.error("ss.com ērtības:", e instanceof Error ? e.message : e), null));
         if (rp && (rp.filled || rp.errors)) console.log("ss.com ērtības:", JSON.stringify(rp));
-        await new Promise((res) => setTimeout(res, r || rp ? 15_000 : 600_000));
+        // tikai atkārtota atvēršana (nav jaunu sludinājumu) → garāka pauze
+        const fresh = (r && !r.recheck) || (rp && !rp.recheck);
+        await new Promise((res) => setTimeout(res, fresh ? 15_000 : r || rp ? detailRecheckPauseMs() : 600_000));
       }
     })();
   }
@@ -146,7 +149,7 @@ export function startSsCrawler() {
       for (;;) {
         const r = await fillAutopliusDetails().catch((e) => (console.error("autoplius.lt detaļas:", e instanceof Error ? e.message : e), null));
         if (r && (r.features || r.errors)) console.log("autoplius.lt detaļas:", JSON.stringify(r));
-        await new Promise((res) => setTimeout(res, r ? 30_000 : 600_000));
+        await new Promise((res) => setTimeout(res, r ? (r.recheck ? detailRecheckPauseMs() : 30_000) : 600_000));
       }
     })();
   }

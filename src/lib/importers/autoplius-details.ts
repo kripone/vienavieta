@@ -6,7 +6,7 @@
 import { and, desc, eq, isNull, lt, or, sql } from "drizzle-orm";
 import { chromium, type Browser } from "playwright";
 import { db, schema } from "@/db";
-import { AP_DEFECTS, BODY_TYPES, SELLER_FACTS_AT } from "../constants";
+import { AP_DEFECTS, BODY_TYPES, SELLER_FACTS_AT, DETAIL_RECHECK_BATCH } from "../constants";
 import { detectSellerFacts } from "../seller-facts";
 import { detectTrim } from "../trims";
 import { mapBody } from "./autoplius-pages";
@@ -136,7 +136,7 @@ export async function fillAutopliusDetails(limit = AP_DETAILS_PER_TICK, fetchHtm
   // Bezbilžu sludinājumi rindas sākumā (galerijas nolasīšana tiem dod arī pirmo bildi),
   // tad jaunākie vispirms.
   const todo = await db
-    .select({ id: listings.id, url: listings.externalUrl, thumb: listings.externalThumbUrl, trim: listings.trim, make: makes.name, kind: listings.vehicleClass })
+    .select({ id: listings.id, url: listings.externalUrl, thumb: listings.externalThumbUrl, trim: listings.trim, make: makes.name, kind: listings.vehicleClass, checkedAt: listings.detailCheckedAt })
     .from(listings)
     .leftJoin(makes, eq(makes.id, listings.makeId))
     // vēl neatvērtie vispirms; tad agrāk atvērtie, kam vēl nav nolasīti apraksta fakti (SELLER_FACTS_AT)
@@ -144,7 +144,10 @@ export async function fillAutopliusDetails(limit = AP_DETAILS_PER_TICK, fetchHtm
     .orderBy(sql`${listings.detailCheckedAt} is null desc`, sql`${listings.externalThumbUrl} is null desc`, desc(listings.createdAt))
     .limit(limit);
   if (!todo.length) return null;
-  const res = { checked: 0, features: 0, errors: 0, gone: 0 };
+  // tikai atkārtota atvēršana (nav jaunu): maza porcija, lai fona darbs nebremzē vietni (2026-12-09)
+  const recheck = todo[0].checkedAt != null;
+  if (recheck) todo.splice(DETAIL_RECHECK_BATCH);
+  const res = { recheck, checked: 0, features: 0, errors: 0, gone: 0 };
   let consecutiveErrors = 0;
   for (const [i, t] of todo.entries()) {
     if (i) await sleep(delayMs);

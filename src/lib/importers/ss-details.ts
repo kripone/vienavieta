@@ -5,7 +5,7 @@ import { normalizeSeries } from "@/lib/constants";
 // Lietotājs to apstiprināja 2026-11-07. Izslēdz ar SS_DETAILS=off.
 import { and, desc, eq, isNull, lt, or, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
-import { BODY_TYPES, COLORS, SS_DETAIL_DELAY_MS, SS_DETAIL_PER_MIN, SS_COORDS_AT, SS_COORDS_MIN_ZOOM, SS_LOOSE_ADDR_AT, SS_PHOTOS_AT, SS_PHOTOS_MAX, SELLER_FACTS_AT } from "../constants";
+import { BODY_TYPES, COLORS, SS_DETAIL_DELAY_MS, SS_DETAIL_PER_MIN, SS_COORDS_AT, SS_COORDS_MIN_ZOOM, SS_LOOSE_ADDR_AT, SS_PHOTOS_AT, SS_PHOTOS_MAX, SELLER_FACTS_AT, DETAIL_RECHECK_BATCH } from "../constants";
 import { detectSellerFacts } from "../seller-facts";
 import { detectTrim } from "../trims";
 import { attachNearestPlace } from "../geocode";
@@ -152,17 +152,21 @@ async function addressFor(placeId: number, street: string | null, ciems: string 
 /** Apstrādā nākamos vēl neatvērtos ss.com īpašuma sludinājumus, jaunākos vispirms. */
 export async function fillPropertyDetails(limit = SS_DETAIL_PER_MIN, fetchHtml = defaultFetch, delayMs = SS_DETAIL_DELAY_MS) {
   const todo = await db
-    .select({ id: listings.id, url: listings.externalUrl, address: listings.address, placeId: listings.placeId, title: listings.title, geoPrecision: listings.geoPrecision })
+    .select({ id: listings.id, url: listings.externalUrl, address: listings.address, placeId: listings.placeId, title: listings.title, geoPrecision: listings.geoPrecision, checkedAt: listings.detailCheckedAt })
     .from(listings)
     .where(and(eq(listings.source, "ss.com"), eq(listings.kind, "property"), eq(listings.status, "active"),
       // vēl neatvērtie un tie, kam nav adreses un kas atvērti pirms adreses nolasīšanas
       or(isNull(listings.detailCheckedAt), lt(listings.detailCheckedAt, SS_COORDS_AT), lt(listings.detailCheckedAt, SELLER_FACTS_AT),
         // ss.com „Cits” bez vietas un adreses – vēlreiz pēc ielas nolasīšanas ieviešanas
         and(isNull(listings.placeId), isNull(listings.address), lt(listings.detailCheckedAt, SS_LOOSE_ADDR_AT)))))
-    .orderBy(desc(listings.createdAt))
+    // jaunie (vēl neatvērtie) vispirms; atkārtotā atvēršana (fakti u.c.) – mazās porcijās (sk. recheckOnly)
+    .orderBy(sql`${listings.detailCheckedAt} is null desc`, desc(listings.createdAt))
     .limit(limit);
   if (!todo.length) return null;
-  const res = { checked: 0, filled: 0, addresses: 0, villages: 0, coords: 0, errors: 0 };
+  // tikai atkārtota atvēršana (nav jaunu): maza porcija, lai fona darbs nebremzē vietni (2026-12-09)
+  const recheck = todo[0].checkedAt != null;
+  if (recheck) todo.splice(DETAIL_RECHECK_BATCH);
+  const res = { recheck, checked: 0, filled: 0, addresses: 0, villages: 0, coords: 0, errors: 0 };
   for (const [i, t] of todo.entries()) {
     if (i) await sleep(delayMs);
     if (!t.url?.startsWith("https://www.ss.com/msg/")) {
@@ -229,15 +233,19 @@ export async function fillPropertyDetails(limit = SS_DETAIL_PER_MIN, fetchHtml =
 /** Apstrādā nākamos vēl neatvērtos (vai pirms aprīkojuma nolasīšanas atvērtos) sludinājumus, jaunākos vispirms. */
 export async function fillVehicleCities(limit = SS_DETAIL_PER_MIN, fetchHtml = defaultFetch, delayMs = SS_DETAIL_DELAY_MS) {
   const todo = await db
-    .select({ id: listings.id, url: listings.externalUrl, placeId: listings.placeId, body: listings.body, trim: listings.trim, make: makes.name })
+    .select({ id: listings.id, url: listings.externalUrl, placeId: listings.placeId, body: listings.body, trim: listings.trim, make: makes.name, checkedAt: listings.detailCheckedAt })
     .from(listings)
     .leftJoin(makes, eq(makes.id, listings.makeId))
     .where(and(eq(listings.source, "ss.com"), eq(listings.kind, "vehicle"), eq(listings.status, "active"), or(isNull(listings.detailCheckedAt), lt(listings.detailCheckedAt, SS_PHOTOS_AT), lt(listings.detailCheckedAt, SELLER_FACTS_AT))))
-    .orderBy(desc(listings.createdAt))
+    // jaunie (vēl neatvērtie) vispirms; atkārtotā atvēršana (fakti u.c.) – mazās porcijās (sk. recheckOnly)
+    .orderBy(sql`${listings.detailCheckedAt} is null desc`, desc(listings.createdAt))
     .limit(limit);
   if (!todo.length) return null;
+  // tikai atkārtota atvēršana (nav jaunu): maza porcija, lai fona darbs nebremzē vietni (2026-12-09)
+  const recheck = todo[0].checkedAt != null;
+  if (recheck) todo.splice(DETAIL_RECHECK_BATCH);
   const ctx = await loadCtx();
-  const res = { checked: 0, found: 0, features: 0, gone: 0, errors: 0 };
+  const res = { recheck, checked: 0, found: 0, features: 0, gone: 0, errors: 0 };
   for (const [i, t] of todo.entries()) {
     if (i) await sleep(delayMs);
     if (!t.url?.startsWith("https://www.ss.com/msg/")) {
