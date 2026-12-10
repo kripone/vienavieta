@@ -1200,6 +1200,7 @@ export const ru: Dict = {
   "Ievests no Lielbritānijas": "Пригнан из Великобритании",
   "Ievests no Somijas": "Пригнан из Финляндии",
   "Ievests no Japānas": "Пригнан из Японии",
+  "Lielās kartītes": "Большие карточки",
   "Akumulators no": "Батарея от",
   "Akumulators": "Батарея",
   "Akumulators, kWh": "Батарея, кВт·ч",

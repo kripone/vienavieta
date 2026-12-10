@@ -1192,6 +1192,7 @@ export const en: Dict = {
   "Ievests no Lielbritānijas": "Imported from the UK",
   "Ievests no Somijas": "Imported from Finland",
   "Ievests no Japānas": "Imported from Japan",
+  "Lielās kartītes": "Large cards",
   "Akumulators no": "Battery from",
   "Akumulators": "Battery",
   "Akumulators, kWh": "Battery, kWh",

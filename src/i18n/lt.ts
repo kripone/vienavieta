@@ -1200,6 +1200,7 @@ export const lt: Dict = {
   "Ievests no Lielbritānijas": "Atvežtas iš Didžiosios Britanijos",
   "Ievests no Somijas": "Atvežtas iš Suomijos",
   "Ievests no Japānas": "Atvežtas iš Japonijos",
+  "Lielās kartītes": "Didelės kortelės",
   "Akumulators no": "Baterija nuo",
   "Akumulators": "Baterija",
   "Akumulators, kWh": "Baterija, kWh",

@@ -526,6 +526,9 @@ export const INDEXNOW_RESEND_DAYS = 30;
 /** Rezultātu skats datorā: režģis vai saraksts (sīkdatne, `src/components/view-toggle.tsx`). */
 export type ListView = "grid" | "list";
 export const VIEW_COOKIE = "lv_view";
+/** Telefona skats (lietotājs 2026-12-10): „big” = lielās kartītes vienā kolonnā (noklusējums), „grid” = režģis 2 kolonnās */
+export const VIEW_COOKIE_M = "lv_view_m";
+export type MobileView = "big" | "grid";
 
 /** Sākumlapas rinda „Ko meklē?”: atslēga (`homeCategoryCounts`), nosaukums, saite. Rāda, ja ≥ HOME_CAT_MIN sludinājumu. */
 export const HOME_CATEGORIES = [

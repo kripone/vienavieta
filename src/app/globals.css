@@ -823,7 +823,12 @@ table.cmp tr.best td.best { background: color-mix(in srgb, #2f8a64 14%, transpar
 .view-toggle button { display: inline-flex; align-items: center; gap: 6px; border: 0; background: transparent; color: var(--muted); font: inherit; font-size: 14px; font-weight: 600; padding: 6px 11px; border-radius: 7px; cursor: pointer; }
 .view-toggle button svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .view-toggle button[aria-pressed="true"] { background: var(--fg); color: var(--bg); }
-@media (max-width: 560px) { .view-toggle { display: none; } }
+.m-toggle { display: none; }
+@media (max-width: 560px) {
+  .view-toggle:not(.m-toggle) { display: none; }
+  .m-toggle { display: inline-flex; }
+  .m-toggle button { padding: 7px 10px; }
+}
 @media (min-width: 561px) {
   .list.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 16px; }
   .list.grid > .lcard { position: relative; display: flex; flex-direction: column; gap: 0; padding: 0; overflow: hidden; align-items: stretch; }
@@ -1092,3 +1097,19 @@ body:has(.det-bar) .ai-pill { bottom: 90px; }
 .fav-demo-row { margin: 6px 0; }
 .fav-demo .chip { display: inline-block; padding: 3px 10px; border-radius: 999px; background: var(--surface-2); font-size: 13px; }
 .fav-demo-note { padding: 8px 10px; border-radius: 8px; background: var(--surface-2); font-size: 14px; }
+
+/* telefonā režģis 2 kolonnās (izvēle .m-toggle, sīkdatne lv_view_m) */
+@media (max-width: 560px) {
+  .list.results-list.m2 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .list.results-list.m2 .lcard .body { padding: 8px 9px 0; }
+  .list.results-list.m2 .lcard .kind, .list.results-list.m2 .lcard .ext-row, .list.results-list.m2 .lcard .vzd-badge, .list.results-list.m2 .lcard .pc { display: none; }
+  .list.results-list.m2 .lcard :is(h2, h3) { font-size: 13.5px; line-height: 1.25; margin: 0 0 3px; min-height: 2.5em; }
+  .list.results-list.m2 .lcard .meta { font-size: 11.5px; line-height: 1.35; max-height: 2.7em; }
+  .list.results-list.m2 .lcard .dmg { margin: 0 0 3px; font-size: 10.5px; }
+  .list.results-list.m2 .lcard .price-col { grid-template-columns: minmax(0, 1fr); gap: 3px; padding: 6px 9px 10px; }
+  .list.results-list.m2 .lcard .price-col .price { font-size: 16px; }
+  .list.results-list.m2 .lcard .price-col .eb { justify-self: start; font-size: 11px; }
+  .list.results-list.m2 .lcard .price-col .drop { grid-row: auto; font-size: 11.5px; }
+  .list.results-list.m2 .lcard .card-tools > :not(.fav) { display: none; }
+  .list.results-list.m2 .lcard .card-tools .fav { width: 36px; height: 36px; top: 6px; right: 6px; }
+}
