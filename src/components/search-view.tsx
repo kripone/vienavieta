@@ -48,7 +48,7 @@ export async function SearchView({ raw, landing }: { raw: SP; landing?: Landing 
   const { t, tp, lp, locale } = await getT();
   const jar = await cookies();
   const view: ListView = jar.get(VIEW_COOKIE)?.value === "list" ? "list" : "grid";
-  const mView: MobileView = jar.get(VIEW_COOKIE_M)?.value === "grid" ? "grid" : "big";
+  const mView: MobileView = jar.get(VIEW_COOKIE_M)?.value === "big" ? "big" : "grid"; // telefonā noklusējumā režģis (lietotājs 2026-12-10)
   const s = parseSearch(raw);
   const flat: Record<string, string> = {};
   for (const [k, v] of Object.entries(raw)) if (typeof v === "string" && v) flat[k] = v;
