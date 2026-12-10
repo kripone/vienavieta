@@ -266,3 +266,16 @@ export async function textQueryCatalog(): Promise<TqCatalog> {
   cache = { at: Date.now(), cat };
   return cat;
 }
+
+/**
+ * Ielas nosaukums no brīvā teksta („dzīvoklis Zeltrītu iela Mārupē” → „Zeltrītu”, „ул. Бривибас” → „Бривибас”),
+ * lai meklētu pēc adreses (q). null, ja ielas nav.
+ */
+export function streetFromText(text: string): string | null {
+  const m = text.match(/(?<![\p{L}])([\p{L}][\p{L}-]{2,}(?:\s+[\p{L}][\p{L}-]{2,})?)\s+(?:iela|ielā|ielu|gatve|gatvē|gatvi|prospekts|prospektā|bulvāris|bulvārī|šoseja|šosejā|laukums|laukumā|gatvė|g\.)(?![\p{L}])/iu)
+    ?? text.match(/(?<![\p{L}])(?:ул\.?|улица|улице|улицу|проспект|бульвар)\s+([\p{L}][\p{L}-]{2,})/iu);
+  if (!m) return null;
+  // vārdi pirms ielas, kas nav tās daļa („dzīvoklis Zeltrītu iela” → tikai „Zeltrītu”)
+  const words = m[1].split(/\s+/);
+  return words[words.length - 1] ?? null;
+}

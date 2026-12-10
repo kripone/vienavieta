@@ -2,7 +2,7 @@
 // neveiksmes gadījumā — lokālais noteikumu parsētājs (src/lib/text-query.ts) → pāradresē uz "/" ar filtriem.
 // tq = lietotāja teksts (rādām virs rezultātiem), tn = piezīmes, tu = nesaprastie vārdi.
 import { NextResponse, type NextRequest } from "next/server";
-import { parseTextQuery, textQueryCatalog } from "@/lib/text-query";
+import { parseTextQuery, streetFromText, textQueryCatalog } from "@/lib/text-query";
 import { aiTextToQuery } from "@/lib/ai-chat";
 
 export async function GET(req: NextRequest) {
@@ -18,6 +18,9 @@ export async function GET(req: NextRequest) {
       if (ai?.redirect) return NextResponse.redirect(`${base}${prefix}${ai.redirect}`, 303);
       if (ai?.params && Object.keys(ai.params).length) {
         const p = new URLSearchParams(ai.params);
+        // iela tekstā („Zeltrītu iela”) → meklējam arī pēc adreses (AI to mēdz izlaist)
+        const street = streetFromText(q);
+        if (street && !p.get("q")) p.set("q", street);
         p.set("tq", q);
         return NextResponse.redirect(`${base}${prefix}/?${p}`, 303);
       }
@@ -34,7 +37,9 @@ export async function GET(req: NextRequest) {
     if (r.notes.length) p.set("tn", r.notes.join(","));
     if (r.unknown.length) p.set("tu", r.unknown.slice(0, 6).join(" ").slice(0, 80));
     // neko nesapratām: parastā meklēšana pēc vārda virsrakstā
-    if (!Object.keys(r.params).length) p.set("q", q.slice(0, 80));
+    const street = streetFromText(q);
+    if (street) p.set("q", street);
+    else if (!Object.keys(r.params).length) p.set("q", q.slice(0, 80));
   } catch (err) {
     console.error("Teksta meklēšana neizdevās:", err);
     p.set("q", q.slice(0, 80));

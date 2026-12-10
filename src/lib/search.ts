@@ -165,8 +165,17 @@ function conditions(s: SearchParams): SQL[] {
   else if (s.seller === "dealer") add(inArray(users.sellerType, ["dealer", "agency"]));
   else if (s.seller) add(eq(users.sellerType, s.seller));
   if (s.q) {
-    const like = `%${s.q.replace(/[%_\\]/g, (m) => "\\" + m)}%`;
-    add(or(ilike(listings.title, like), ilike(listings.description, like), ilike(makes.name, like), ilike(models.name, like), ilike(places.name, like), ilike(listings.address, like)));
+    const esc = (x: string) => x.replace(/[%_\\]/g, (m) => "\\" + m);
+    const like = `%${esc(s.q)}%`;
+    // adresei: bez garumzīmēm un bez „iela/gatve/ул.” („Zeltrītu iela” atrod „Zeltrītu 4” un „Zeltritu 18”)
+    const plain = s.q.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "")
+      .replace(/(?<![\p{L}])(iela|ielu|gatve|prospekts|prospekta|bulvaris|bulvari|soseja|laukums|ул\.?|улица|улице|проспект|g\.)(?![\p{L}])/gu, " ")
+      .replace(/\s+/g, " ").trim();
+    const fold = (col: unknown) => sql`translate(lower(${col}), 'āčēģīķļņšūžõ', 'acegiklnsuzo')`;
+    add(or(
+      ilike(listings.title, like), ilike(listings.description, like), ilike(makes.name, like), ilike(models.name, like), ilike(places.name, like), ilike(listings.address, like),
+      ...(plain.length >= 3 ? [sql`${fold(listings.address)} like ${`%${esc(plain)}%`}`, sql`${fold(listings.title)} like ${`%${esc(plain)}%`}`] : []),
+    ));
   }
   if (s.zone) {
     const poly = s.zone.map(([la, lo]) => `(${lo},${la})`).join(",");
