@@ -103,9 +103,22 @@ export default async function VinReportPage(props: { params: Promise<{ token: st
         </section>
       )}
 
+      {(r.sourcesRead?.length ?? 0) > 0 && (
+        <section className="vin-sources">
+          <h2>{t("Nolasītās lapas")}</h2>
+          <ul>
+            {r.sourcesRead!.map((s) => (
+              <li key={s.url + s.status}>
+                <a href={safeHref(s.url)} rel="nofollow noopener noreferrer">{s.url}</a> – {s.ok ? t("nolasīta") : `${t("nepieejama")} (${s.status})`}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       {r.sourcesChecked.length > 0 && (
         <details className="vin-sources">
-          <summary>{t("Pārbaudītās saites")} ({r.sourcesChecked.length})</summary>
+          <summary>{t("Google meklēšanas avoti")} ({r.sourcesChecked.length})</summary>
           <ul>
             {r.sourcesChecked.map((s) => (
               <li key={s.url}><a href={safeHref(s.url)} rel="nofollow noopener noreferrer">{s.domain}</a>{s.vinInUrl ? " ✓ VIN" : ""}</li>

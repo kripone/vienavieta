@@ -598,7 +598,7 @@ export const LISTING_ASSIST_PER_HOUR = 15;
 export const VIN_CHECK = {
   CACHE_DAYS: 30,
   /** pārbaudes vienam IP diennaktī */
-  PER_IP_DAY: 5,
+  PER_IP_DAY: 3,
   /** jaunas (ne kešotas) pārbaudes visai vietnei diennaktī */
   DAILY_MAX: 100,
 } as const;
