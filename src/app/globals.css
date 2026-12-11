@@ -1206,7 +1206,7 @@ html { scroll-padding-top: 84px; }
 .bottom-nav { display: none; }
 @media (max-width: 900px) {
   .m-tools { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 4px 0 2px; }
-  .m-tools.stuck { position: fixed; top: calc(58px + env(safe-area-inset-top, 0px)); left: 10px; right: 10px; z-index: 80; margin: 0; padding: 8px 14px; border: 1px solid var(--line); border-radius: 999px; background: color-mix(in srgb, var(--surface) 92%, transparent); box-shadow: 0 8px 28px rgba(0,0,0,.22); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); transform: translateY(-140%); opacity: 0; pointer-events: none; transition: transform .22s ease, opacity .22s ease; }
+  .m-tools.stuck { position: fixed; top: calc(58px + env(safe-area-inset-top, 0px)); left: 10px; right: 10px; z-index: 80; margin: 0; padding: 8px 14px; border: 1px solid color-mix(in srgb, var(--fg) 16%, transparent); border-radius: 999px; background: color-mix(in srgb, var(--surface) 52%, transparent); box-shadow: 0 8px 28px rgba(0,0,0,.18), inset 0 1px 0 color-mix(in srgb, #fff 28%, transparent); backdrop-filter: blur(22px) saturate(1.7); -webkit-backdrop-filter: blur(22px) saturate(1.7); transform: translateY(-140%); opacity: 0; pointer-events: none; transition: transform .22s ease, opacity .22s ease; }
   .m-tools.stuck.visible { transform: translateY(0); opacity: 1; pointer-events: auto; }
   .m-sort { display: inline-flex; align-items: center; gap: 6px; color: var(--accent); font-weight: 600; }
   .m-sort select { border: 0; background: transparent; color: var(--accent); font: inherit; font-weight: 600; padding: 6px 2px; -webkit-appearance: none; appearance: none; max-width: 46vw; }
@@ -1215,10 +1215,10 @@ html { scroll-padding-top: 84px; }
   .d-sort { display: none; }
 
   /* apakšā peldoša galvenā navigācija kā lietotnē */
-  .bottom-nav { position: fixed; left: 10px; right: 10px; bottom: max(10px, env(safe-area-inset-bottom, 0px)); z-index: 85; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 2px; padding: 6px; border: 1px solid var(--line); border-radius: 999px; background: color-mix(in srgb, var(--surface) 92%, transparent); box-shadow: 0 10px 34px rgba(0,0,0,.26); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); }
+  .bottom-nav { position: fixed; left: 10px; right: 10px; bottom: max(10px, env(safe-area-inset-bottom, 0px)); z-index: 85; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 2px; padding: 6px; border: 1px solid color-mix(in srgb, var(--fg) 16%, transparent); border-radius: 999px; background: color-mix(in srgb, var(--surface) 48%, transparent); box-shadow: 0 10px 34px rgba(0,0,0,.22), inset 0 1px 0 color-mix(in srgb, #fff 30%, transparent); backdrop-filter: blur(24px) saturate(1.8); -webkit-backdrop-filter: blur(24px) saturate(1.8); }
   .bottom-nav a, .bottom-nav button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 52px; padding: 5px 2px; border: 0; border-radius: 999px; background: transparent; color: var(--fg); font: inherit; font-size: 11px; font-weight: 600; line-height: 1.1; text-decoration: none; cursor: pointer; }
-  .bottom-nav a.on { background: var(--surface-2); }
-  .bottom-nav a:active, .bottom-nav button:active { background: var(--surface-2); }
+  .bottom-nav a.on { background: color-mix(in srgb, var(--fg) 13%, transparent); box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 22%, transparent); }
+  .bottom-nav a:active, .bottom-nav button:active { background: color-mix(in srgb, var(--fg) 13%, transparent); }
   body { padding-bottom: calc(86px + env(safe-area-inset-bottom, 0px)); }
   body:has(.det-bar) { padding-bottom: calc(150px + env(safe-area-inset-bottom, 0px)); }
   .det-bar { bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
@@ -1237,3 +1237,10 @@ html { scroll-padding-top: 84px; }
 .inf-spin { width: 26px; height: 26px; border-radius: 50%; border: 3px solid var(--line); border-top-color: var(--accent); animation: inf-spin .8s linear infinite; }
 @keyframes inf-spin { to { transform: rotate(360deg); } }
 .inf-on .pager { display: none; }
+
+/* datorā rezultātu josla (virsraksts, režģis/saraksts, kārtošana) paliek redzama ritinot; stikla efekts kā telefonā */
+@media (min-width: 901px) {
+  .results-head { position: sticky; top: 68px; z-index: 70; align-items: center; padding: 9px 14px; border: 1px solid color-mix(in srgb, var(--fg) 14%, transparent); border-radius: 999px; background: color-mix(in srgb, var(--surface) 52%, transparent); box-shadow: 0 8px 28px rgba(0,0,0,.16), inset 0 1px 0 color-mix(in srgb, #fff 28%, transparent); backdrop-filter: blur(22px) saturate(1.7); -webkit-backdrop-filter: blur(22px) saturate(1.7); }
+  .results-head h1 { font-size: 20px; line-height: 1.15; }
+  .results-head select { background: color-mix(in srgb, var(--surface) 55%, transparent); border-color: color-mix(in srgb, var(--fg) 16%, transparent); border-radius: 999px; }
+}
