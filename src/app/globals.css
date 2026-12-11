@@ -1152,3 +1152,54 @@ body:has(.det-bar) .ai-pill { bottom: 90px; }
 .vin-link-grid a { display: block; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); text-decoration: none; }
 .vin-link-grid a span { display: block; font-weight: 600; }
 .vin-link-grid a small { color: var(--muted); }
+
+/* ---------- galvene: peldoša stikla kapsula (variants A, 2026-12-11) ---------- */
+html { scroll-padding-top: 84px; }
+.top { position: sticky; top: 0; z-index: 60; background: transparent; border-bottom: 0; padding-top: 10px; pointer-events: none; }
+.top .wrap {
+  pointer-events: auto; max-width: 1288px; width: calc(100% - 32px); box-sizing: border-box; flex-wrap: nowrap; gap: 14px;
+  padding: 6px 6px 6px 20px; border-radius: 999px;
+  background: color-mix(in srgb, var(--surface) 62%, transparent);
+  -webkit-backdrop-filter: blur(20px) saturate(180%); backdrop-filter: blur(20px) saturate(180%);
+  border: 1px solid color-mix(in srgb, var(--surface) 75%, transparent);
+  box-shadow: 0 10px 30px rgba(15, 20, 40, .10), inset 0 1px 0 rgba(255, 255, 255, .55);
+}
+:root[data-theme="dark"] .top .wrap { box-shadow: 0 10px 30px rgba(0, 0, 0, .45), inset 0 1px 0 rgba(255, 255, 255, .06); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .top .wrap { box-shadow: 0 10px 30px rgba(0, 0, 0, .45), inset 0 1px 0 rgba(255, 255, 255, .06); } }
+.top .logo { font-size: 22px; white-space: nowrap; }
+.top .tag { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+@media (max-width: 1180px) { .top .tag { display: none; } }
+.top .nav { gap: 2px; align-items: center; }
+.top .nav .btn { height: 40px; border-color: transparent; background: transparent; border-radius: 999px; padding: 0 13px; font-weight: 600; font-size: 14px; gap: 7px; transition: background .15s; }
+.top .nav .btn:hover { background: color-mix(in srgb, var(--surface) 85%, transparent); }
+.top .nav .btn.primary { background: var(--accent); color: var(--accent-fg); padding: 0 18px; margin-left: 4px; box-shadow: 0 6px 16px color-mix(in srgb, var(--accent) 35%, transparent); }
+.top .nav .btn.primary:hover { filter: brightness(1.08); }
+.top .nav .mm-ico { display: inline-flex; }
+.top .nav .icon-btn { width: 40px; padding: 0; }
+.mm-ico svg { width: 18px; height: 18px; }
+.acct { position: relative; }
+.acct-btn .badge { margin-left: 2px; }
+.acct-name { max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.acct-pop {
+  position: absolute; right: 0; top: calc(100% + 10px); min-width: 230px; padding: 6px; border-radius: 18px; z-index: 70;
+  background: color-mix(in srgb, var(--surface) 82%, transparent);
+  -webkit-backdrop-filter: blur(24px) saturate(180%); backdrop-filter: blur(24px) saturate(180%);
+  border: 1px solid var(--line); box-shadow: 0 18px 40px rgba(15, 20, 40, .18);
+  display: flex; flex-direction: column; gap: 2px;
+}
+.acct-item { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 12px; color: var(--fg); text-decoration: none; font-weight: 600; font-size: 14px; }
+.acct-item:hover { background: color-mix(in srgb, var(--fg) 7%, transparent); }
+.acct-item .badge { margin-left: auto; }
+.acct-settings { display: flex; gap: 6px; padding: 6px 4px 2px; margin-top: 4px; border-top: 1px solid var(--line); }
+.acct-settings .lang, .acct-settings .theme-btn { flex: 1; height: 38px; border-radius: 10px; }
+@media (min-width: 561px) { .top .mm-settings { display: none; } }
+@media (min-width: 561px) { .side { top: 84px; max-height: calc(100dvh - 96px); } }
+@media (max-width: 860px) and (min-width: 561px) { .top .nav .hide-sm { display: none; } .top .nav .btn { padding: 0 11px; } }
+@media (max-width: 560px) {
+  .top { padding-top: 0; }
+  .top .wrap { width: 100%; border-radius: 0 0 20px 20px; padding: 8px 10px 8px 16px; border-top: 0; border-inline: 0; }
+  .top .nav { margin-left: auto; flex-wrap: nowrap; }
+  .top .nav .btn { height: 38px; }
+  .acct-name { display: none; }
+  .acct-pop { position: fixed; right: 10px; top: 60px; }
+}

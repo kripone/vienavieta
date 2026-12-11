@@ -17,6 +17,7 @@ import { InstallBanner, PwaRegister } from "@/components/pwa";
 import { ErrorReporter } from "@/components/error-reporter";
 import { AiChat } from "@/components/ai-chat";
 import { MobileMenu } from "@/components/mobile-menu";
+import { IcoDeals, IcoDrops, IcoHeart, IcoList, IcoMarket, IcoValue } from "@/components/nav-icons";
 import { I18nProvider } from "@/i18n/client";
 import { getLocale, getT } from "@/i18n/server";
 import { DICTS } from "@/i18n/dicts";
@@ -67,14 +68,14 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             <nav className="nav">
               <MobileMenu>
                 <div className="mm-group">
-                  <a href={lp("/tirgus")} className="btn" title={t("Tirgus tendences")}><span className="mm-ico">📈</span> <span className="hide-sm">{t("Tirgus")}</span></a>
-                  <a href={lp("/cenu-kritumi")} className="btn" title={t("Cenu kritumi")}><span className="mm-ico">▼</span> <span className="hide-sm">{t("Kritumi")}</span></a>
-                  <a href={lp("/darijumi")} className="btn" title={t("Reālās dzīvokļu darījumu cenas (VZD)")}><span className="mm-ico">🏠</span> <span className="hide-sm">{t("Darījumi")}</span></a>
-                  <a href={lp("/novertejums")} className="btn" title={t("Cik vērts mans auto vai dzīvoklis?")}><span className="mm-ico">💶</span> <span className="hide-sm">{t("Cik vērts?")}</span></a>
+                  <a href={lp("/tirgus")} className="btn" title={t("Tirgus tendences")}><span className="mm-ico"><IcoMarket /></span> <span className="hide-sm">{t("Tirgus")}</span></a>
+                  <a href={lp("/cenu-kritumi")} className="btn" title={t("Cenu kritumi")}><span className="mm-ico"><IcoDrops /></span> <span className="hide-sm">{t("Kritumi")}</span></a>
+                  <a href={lp("/darijumi")} className="btn" title={t("Reālās dzīvokļu darījumu cenas (VZD)")}><span className="mm-ico"><IcoDeals /></span> <span className="hide-sm">{t("Darījumi")}</span></a>
+                  <a href={lp("/novertejums")} className="btn" title={t("Cik vērts mans auto vai dzīvoklis?")}><span className="mm-ico"><IcoValue /></span> <span className="hide-sm">{t("Cik vērts?")}</span></a>
                 </div>
                 <div className="mm-group mm-drawer">
-                  <a href={lp("/favoriti")} className="btn"><span className="mm-ico">♥</span> {t("Favorīti")}</a>
-                  <a href={lp("/mani-sludinajumi")} className="btn"><span className="mm-ico">📋</span> {t("Mani sludinājumi")}</a>
+                  <a href={lp("/favoriti")} className="btn"><span className="mm-ico"><IcoHeart /></span> {t("Favorīti")}</a>
+                  <a href={lp("/mani-sludinajumi")} className="btn"><span className="mm-ico"><IcoList /></span> {t("Mani sludinājumi")}</a>
                 </div>
                 <div className="mm-group mm-settings">
                   <LangSwitch />
@@ -82,7 +83,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                 </div>
               </MobileMenu>
               <UserMenu />
-              <a href="/pievienot" className="btn primary">+ {t("Pievienot")}</a>
+              <a href="/pievienot" className="btn primary add-btn">+ {t("Pievienot")}</a>
             </nav>
           </div>
         </header>
