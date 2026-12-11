@@ -22,7 +22,7 @@ const CONF_LABEL: Record<Confidence, string> = {
 };
 
 export default async function VinReportPage(props: { params: Promise<{ token: string }> }) {
-  if (process.env.VIN_CHECK === "off") notFound();
+  if (process.env.VIN_CHECK !== "on") notFound();
   const { token } = await props.params;
   const r = await vinReportByToken(token);
   if (!r) notFound();

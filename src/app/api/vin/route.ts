@@ -7,7 +7,7 @@ export const maxDuration = 150;
 
 /** POST /api/vin { vin, lang } → { token } (atskaite /vin-parbaude/atskaite/<token>). Kešs pēc VIN jaucējvērtības. */
 export async function POST(req: Request) {
-  if (process.env.VIN_CHECK === "off") return Response.json({ error: "off" }, { status: 503 });
+  if (process.env.VIN_CHECK !== "on") return Response.json({ error: "off" }, { status: 503 });
   const body = (await req.json().catch(() => ({}))) as { vin?: string; lang?: string };
   const vin = normalizeVin(String(body.vin ?? ""));
   const lang = ["lv", "en", "ru", "lt"].includes(String(body.lang)) ? String(body.lang) : "lv";

@@ -13,7 +13,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function VinPage(props: { searchParams: Promise<{ vin?: string }> }) {
-  if (process.env.VIN_CHECK === "off") notFound();
+  if (process.env.VIN_CHECK !== "on") notFound();
   const { t } = await getT();
   const sp = await props.searchParams;
   return (
