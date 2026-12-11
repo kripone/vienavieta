@@ -26,6 +26,7 @@ import { CompareToggle } from "@/components/compare";
 import { EvalBadge } from "@/components/eval-badge";
 import { alsoAt } from "@/lib/dedupe";
 import { listingHistory } from "@/lib/history";
+import { sellSpeed } from "@/lib/sell-speed";
 import { ListingMapLazy } from "@/components/listing-map-lazy";
 import { JsonLd } from "@/components/json-ld";
 import { appBase, langAlternates, propertyHref, regionName, vehicleHref, type Crumb } from "@/lib/seo";
@@ -109,6 +110,7 @@ export default async function ListingPage(props: Props) {
   const evaluation = (await priceEvals([l.id]).catch(soft("sludinajumi/[id]", new Map()))).get(l.id);
   const elsewhere = (await alsoAt([{ id: l.id, groupKey: l.groupKey }]).catch(soft("sludinajumi/[id]", new Map()))).get(l.id) ?? [];
   const history = await listingHistory({ id: l.id, price: l.price, createdAt: l.createdAt }).catch(soft("sludinajumi/[id]", null));
+  const speed = l.kind === "vehicle" && l.makeId && l.modelId ? await sellSpeed(l.makeId, l.modelId).catch(soft("sludinajumi/[id]", null)) : null;
   const vzd = l.kind === "property" && l.propertyType === "Dzīvoklis" && l.deal === "sell" ? await dealsForListing(l).catch(soft("sludinajumi/[id]", null)) : null;
   const isFav = user && !isOwner ? (await favoriteIds(user.id, [l.id])).has(l.id) : false;
   const similar = l.status === "active" ? await similarListings(l).catch(soft("sludinajumi/[id]", [])) : [];
@@ -282,7 +284,7 @@ export default async function ListingPage(props: Props) {
         )}
         {l.kind === "property" && l.lat != null && l.lon != null && <ListingMapLazy lat={l.lat} lon={l.lon} exact={l.geoPrecision === "street"} />}
         {vzd && <VzdDeals data={vzd} perM2={l.areaM2 ? Math.round(l.price / Number(l.areaM2)) : null} />}
-        {history && <PriceHistory h={history} external={l.source !== "own"} />}
+        {history && <PriceHistory h={history} external={l.source !== "own"} speed={speed} />}
         {calcEl && <div className="calc-body">{calcEl}</div>}
         <div className="calc-body"><FavBanner kind="h" loggedIn={Boolean(user)} /></div>
         {ext && (

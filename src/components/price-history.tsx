@@ -2,11 +2,12 @@ import { getT } from "@/i18n/server";
 import { formatPrice } from "@/lib/format";
 import { INTL_LOCALE, type Locale } from "@/i18n/core";
 import type { HistoryPoint } from "@/lib/history";
+import type { SellSpeed } from "@/lib/sell-speed";
 
 const fmtDate = (d: Date, loc: Locale = "lv") => d.toLocaleDateString(INTL_LOCALE[loc], { day: "numeric", month: "short", year: "numeric", timeZone: "Europe/Riga" });
 
 /** Sludinājuma vēsture: kopsavilkums, pakāpju grafiks un izmaiņu saraksts. */
-export async function PriceHistory({ h, external }: { h: { points: HistoryPoint[]; first: number; changes: number; days: number; min: number; max: number }; external: boolean }) {
+export async function PriceHistory({ h, external, speed }: { h: { points: HistoryPoint[]; first: number; changes: number; days: number; min: number; max: number }; external: boolean; speed?: SellSpeed | null }) {
   const { t, tp, locale } = await getT();
   const now = h.points[h.points.length - 1].price;
   const diff = now - h.first;
@@ -23,6 +24,12 @@ export async function PriceHistory({ h, external }: { h: { points: HistoryPoint[
           <span>{diff === 0 ? t("cena nav mainīta") : t("{p}% no sākuma", { p: `${pct > 0 ? "+" : pct < 0 ? "−" : ""}${Math.abs(pct)}` })}</span>
         </div>
       </div>
+      {speed && (
+        <p className="sell-speed-note">
+          {t("Šim modelim puse ss.com sludinājumu tiek noņemti {d} dienu laikā; {c}% cena tikusi samazināta.", { d: speed.medianDays, c: speed.cutPct })}
+          {h.days >= speed.medianDays * 2 && h.days >= 14 ? ` ${t("Šis sludinājums tirgū ir ilgāk nekā vairums līdzīgo – cenu var mēģināt runāt.")}` : ""}
+        </p>
+      )}
       {h.changes > 0 && <Steps points={h.points} min={h.min} max={h.max} />}
       {h.changes > 0 && (
         <ol className="hist-list">

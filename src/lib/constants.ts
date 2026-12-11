@@ -361,6 +361,9 @@ export const SS_LOOSE_ADDR_AT = new Date("2026-12-04T17:30:00Z");
 export const SS_COORDS_AT = new Date("2026-12-04T22:00:00Z");
 /** Fakti no pārdevēja apraksta (seller-facts.ts, lietotājs 2026-12-08): agrāk atvērtās ss.com un autoplius lapas atver vēlreiz. */
 /** Agrāk atvērto sludinājumu lapu atkārtota atvēršana (fakti u.c.): porcija un pauze starp porcijām – lai fona darbs nebremzē vietni. */
+/** „Cik ātri pārdodas” (src/lib/sell-speed.ts): ss.com sludinājumi, kas parādījušies pēc FROM (pirmās ievākšanas
+ *  sludinājumu īstais sākums nav zināms); vajag ≥MIN_N sludinājumu, no tiem ≥MIN_REMOVED noņemtu. */
+export const SELL_SPEED = { FROM: new Date("2026-11-12T00:00:00Z"), MIN_N: 40, MIN_REMOVED: 20 };
 export const DETAIL_RECHECK_BATCH = 10;
 /** dienā lēni, naktī (Rīgas laikā 1–7) – ātrāk, kad apmeklētāju maz */
 export function detailRecheckPauseMs(now = new Date()) {

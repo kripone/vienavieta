@@ -13,6 +13,7 @@ import { AiCard } from "./ai-card";
 import { TodayStats } from "./today-stats";
 import { MarketOverview } from "./market-overview";
 import { ModelInfo } from "./model-info";
+import { sellSpeed } from "@/lib/sell-speed";
 import { areaInfo } from "@/content/areas";
 import { VIEW_COOKIE, VIEW_COOKIE_M, type ListView, type MobileView } from "@/lib/constants";
 import { cookies } from "next/headers";
@@ -57,6 +58,8 @@ export async function SearchView({ raw, landing }: { raw: SP; landing?: Landing 
   const wantInsights = s.page === 1 && (s.cat === "vehicle" || (s.cat === "property" && (s.deal === "sell" || s.deal === "rent")));
   const facetBy = landing?.facet === "make" || landing?.facet === "model" || landing?.facet === "region" ? landing.facet : null;
   // Visi no rezultātu rindām neatkarīgie vaicājumi iet paralēli (agrāk tie gāja pēc kārtas un krājās lēnās lapās)
+  const speedP = landing?.model && s.page === 1 && s.make && s.model
+    ? sellSpeed(s.make, s.model ?? null).catch(soft("search-view", null)) : Promise.resolve(null);
   const [user, searched, counts, srcCounts0, insights0, summary, facets, overview] = await Promise.all([
     getCurrentUser(),
     Promise.all([searchListings(s), regionOptions()]).catch((err) => {
@@ -70,6 +73,7 @@ export async function SearchView({ raw, landing }: { raw: SP; landing?: Landing 
     facetBy ? facetCounts(s, facetBy).catch(soft("search-view", [])) : Promise.resolve([]),
     landing && s.page === 1 ? marketOverview(s).catch(soft("search-view", null)) : Promise.resolve(null),
   ]);
+  const speed = await speedP;
   const result: Awaited<ReturnType<typeof searchListings>> | null = searched ? searched[0] : null;
   const regions: Awaited<ReturnType<typeof regionOptions>> = searched ? searched[1] : [];
   const srcCounts = result ? srcCounts0 : [];
@@ -233,6 +237,13 @@ export async function SearchView({ raw, landing }: { raw: SP; landing?: Landing 
               {t("Salīdzini cenas, skaties cenu vēsturi un saņem paziņojumus par jauniem sludinājumiem.")}
             </p>
             {landing.model && s.page === 1 && <ModelInfo make={landing.model.make} model={landing.model.model} />}
+            {speed && (
+              <section className="model-info sell-speed">
+                <h2>{t("Cik ātri pārdodas")}</h2>
+                <p>{t("Puse ss.com sludinājumu par {name} tiek noņemti {d} dienu laikā; {c}% no tiem cena tikusi samazināta.", { name: `${landing.model?.make} ${trTitle(landing.model?.model ?? "", t)}`, d: speed.medianDays, c: speed.cutPct })}</p>
+                <p className="fine">{t("Pēc {n} sludinājumiem, kas parādījušies kopš 12.11.2026. Noņemts sludinājums ne vienmēr nozīmē pārdotu.", { n: formatNumber(speed.n) })}</p>
+              </section>
+            )}
             {landing.area && s.page === 1 && areaInfo(landing.area.city, landing.area.name, locale) && (
               <section className="model-info">
                 <h2>{t("Par apkaimi: {name}", { name: landing.area.name })}</h2>
