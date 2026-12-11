@@ -30,6 +30,7 @@ export function InfiniteMore({ flat, page, pages }: { flat: Record<string, strin
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
+  const restoring = useRef(false); // kamēr atjauno pēc „Atpakaļ”, automātiskā ielāde un saglabāšana apturēta
   const nextRef = useRef(next);
   nextRef.current = next;
   const auto = next - page <= 10; // pēc 10 automātiskām lapām – ar pogu (lai var tikt līdz lapas apakšai)
@@ -58,12 +59,18 @@ export function InfiniteMore({ flat, page, pages }: { flat: Record<string, strin
     const back = Date.now() - lastPop < 4000 || nav?.type === "back_forward";
     const saved = back ? readSaved() : null;
     if (!saved || saved.next <= page + 1) return;
+    restoring.current = true;
+    try { history.scrollRestoration = "manual"; } catch {}
     let cancelled = false;
     (async () => {
       const ok = await fetchPages(page + 1, Math.min(10, saved.next - page - 1));
-      if (ok && !cancelled) requestAnimationFrame(() => requestAnimationFrame(() => window.scrollTo(0, saved.y)));
+      if (cancelled) return;
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        if (ok) window.scrollTo(0, saved.y);
+        setTimeout(() => { restoring.current = false; }, 400);
+      }));
     })();
-    return () => { cancelled = true; };
+    return () => { cancelled = true; restoring.current = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -71,6 +78,7 @@ export function InfiniteMore({ flat, page, pages }: { flat: Record<string, strin
   useEffect(() => {
     let tm: ReturnType<typeof setTimeout> | null = null;
     const save = () => {
+      if (restoring.current) return;
       try { sessionStorage.setItem(key(), JSON.stringify({ next: nextRef.current, y: Math.round(window.scrollY) })); } catch {}
     };
     const onScroll = () => { if (!tm) tm = setTimeout(() => { tm = null; save(); }, 250); };
@@ -93,7 +101,7 @@ export function InfiniteMore({ flat, page, pages }: { flat: Record<string, strin
   useEffect(() => {
     if (!auto || !more || err || busy || !ref.current) return;
     // arī tad, ja ātri aizritināts garām (sentinel jau virs ekrāna)
-    const io = new IntersectionObserver((e) => { if (e[0].isIntersecting || e[0].boundingClientRect.bottom < 0) load(); }, { rootMargin: "800px 0px" });
+    const io = new IntersectionObserver((e) => { if (!restoring.current && (e[0].isIntersecting || e[0].boundingClientRect.bottom < 0)) load(); }, { rootMargin: "800px 0px" });
     io.observe(ref.current);
     return () => io.disconnect();
   }, [auto, more, err, busy, load]);
