@@ -7,6 +7,7 @@ import { SaveSearchButton } from "./save-search-button";
 import { SearchFilters } from "./search-filters";
 import { SearchMapLazy } from "./search-map-lazy";
 import { SortSelect } from "./sort-select";
+import { MobileTools } from "./mobile-tools";
 import { MobileViewToggle, ViewToggle } from "./view-toggle";
 import { HomeCategories } from "./home-categories";
 import { AiCard } from "./ai-card";
@@ -122,6 +123,7 @@ export async function SearchView({ raw, landing }: { raw: SP; landing?: Landing 
             </div>
           )}
         </nav>
+        <MobileTools active={Object.keys(flat).filter((k) => !["cat", "vc", "sort", "page"].includes(k)).length} sort={<Suspense><SortSelect value={s.sort} base={flat} /></Suspense>} />
         <FiltersBox active={Object.keys(flat).filter((k) => !["cat", "vc", "sort", "page"].includes(k)).length}>
           <SearchFilters initial={flat} regions={regions} sources={srcCounts} />
         </FiltersBox>
@@ -164,9 +166,11 @@ export async function SearchView({ raw, landing }: { raw: SP; landing?: Landing 
           <span className="grow" />
           <ViewToggle initial={view} />
           <MobileViewToggle initial={mView} />
-          <Suspense>
-            <SortSelect value={s.sort} base={flat} />
-          </Suspense>
+          <span className="d-sort">
+            <Suspense>
+              <SortSelect value={s.sort} base={flat} />
+            </Suspense>
+          </span>
         </div>
         {landing && summary && summary.n > 0 && (
           // īss, datēts fakts: meklētāji un AI asistenti to var citēt kā atbildi

@@ -1196,3 +1196,18 @@ html { scroll-padding-top: 84px; }
   .top .nav .btn { height: 38px; }
   .acct-name { display: none; }
 }
+
+/* kartīšu parametri ar ikonām (2026-12-11) */
+.meta .mi { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.meta .mi svg { flex: none; color: var(--muted); opacity: .85; }
+
+/* telefonā: „Kārtot” pa kreisi, „Filtri” pa labi (2026-12-11) */
+.m-tools { display: none; }
+@media (max-width: 900px) {
+  .m-tools { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 4px 0 2px; }
+  .m-sort { display: inline-flex; align-items: center; gap: 6px; color: var(--accent); font-weight: 600; }
+  .m-sort select { border: 0; background: transparent; color: var(--accent); font: inherit; font-weight: 600; padding: 6px 2px; -webkit-appearance: none; appearance: none; }
+  .m-filters { display: inline-flex; align-items: center; gap: 7px; border: 0; background: transparent; color: var(--accent); font: inherit; font-weight: 600; padding: 6px 2px; cursor: pointer; }
+  .filters-box:not([open]) { display: none; }
+  .d-sort { display: none; }
+}

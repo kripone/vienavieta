@@ -14,6 +14,7 @@ import { fullLocation, locationLabel, type ListingCard as Card } from "@/lib/lis
 import { mediaUrl } from "@/lib/storage";
 import { getT } from "@/i18n/server";
 import { trTitle } from "@/i18n/content";
+import { MI } from "@/components/nav-icons";
 
 const STATUS: Record<string, string> = { active: "Aktīvs", pending: "Gaida pārbaudi", hidden: "Paslēpts", sold: "Pārdots", deleted: "Dzēsts" };
 
@@ -48,10 +49,11 @@ export async function ListingCard({ l, showStatus, actions, favorite, oldPrice, 
   const { t, lp } = await getT();
   // platība zem PRICE_EVAL.AREA_MIN (portālos „1 m²”) nozīmē, ka tās nav – nerādām un €/m² nerēķinām
   const area = l.areaM2 && Number(l.areaM2) >= PRICE_EVAL.AREA_MIN ? Number(l.areaM2) : null;
-  const meta =
+  const meta: [keyof typeof MI, React.ReactNode][] = (
     l.kind === "vehicle"
-      ? [l.year, l.mileageKm != null ? `${formatNumber(l.mileageKm)} km` : null, l.fuel && t(l.fuel), l.gearbox && t(l.gearbox), l.body && t(l.body)]
-      : [l.propertyType && t(l.propertyType), area ? `${area} m²` : null, l.rooms ? t("{n} ist.", { n: l.rooms }) : null, l.landM2 && !area ? landLabel(l.landM2) : null, l.deal ? t(DEAL_LABEL[l.deal]) : null];
+      ? [["year", l.year], ["km", l.mileageKm != null ? `${formatNumber(l.mileageKm)} km` : null], ["fuel", l.fuel && t(l.fuel)], ["gear", l.gearbox && t(l.gearbox)], ["body", l.body && t(l.body)]]
+      : [["type", l.propertyType && t(l.propertyType)], ["area", area ? `${area} m²` : null], ["rooms", l.rooms ? t("{n} ist.", { n: l.rooms }) : null], ["land", l.landM2 && !area ? landLabel(l.landM2) : null], ["deal", l.deal ? t(DEAL_LABEL[l.deal]) : null]]
+  ) as [keyof typeof MI, React.ReactNode][];
   const unit = priceUnit(l.deal, t);
   const ext = l.source !== "own" && l.externalUrl ? l.externalUrl : null;
   const src = SOURCE_LABEL[l.source] ?? l.source;
@@ -84,11 +86,11 @@ export async function ListingCard({ l, showStatus, actions, favorite, oldPrice, 
           <a href={lp(`/sludinajumi/${l.id}`)} {...crawl}>{trTitle(l.title, t)}</a>
         </H>
         <div className="meta">
-          {meta.filter(Boolean).map((m, i) => (
-            <span key={i}>{m}</span>
+          {meta.filter(([, v]) => v).map(([k, v]) => (
+            <span key={k} className="mi">{MI[k]}{v}</span>
           ))}
-          {where && <span>📍 {where}</span>}
-          <span>{timeAgo(l.createdAt, t)}</span>
+          {where && <span className="mi">{MI.pin}{where}</span>}
+          <span className="mi">{MI.time}{timeAgo(l.createdAt, t)}</span>
         </div>
         {ext && (
           <div className="ext-row">
