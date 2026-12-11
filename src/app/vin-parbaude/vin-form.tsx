@@ -3,6 +3,18 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useT } from "@/i18n/client";
 
+/** Avoti, kurus lietotājs atver pats savā pārlūkā ar jau ievadītu VIN (lietotāja saraksts 2026-12-11). */
+const SOURCES: { name: string; note: string; url: (v: string) => string }[] = [
+  { name: "stat.vin", note: "Copart / IAAI arhīvs", url: (v) => `https://stat.vin/cars/${v}` },
+  { name: "bid.cars", note: "Copart / IAAI arhīvs", url: (v) => `https://www.google.com/search?q=site%3Abid.cars+${v}` },
+  { name: "bidfax.info", note: "izsoļu foto arhīvs", url: (v) => `https://www.google.com/search?q=site%3Abidfax.info+${v}` },
+  { name: "AutoAstat", note: "izsoļu vēsture", url: (v) => `https://www.google.com/search?q=site%3Aautoastat.com+${v}` },
+  { name: "autoauctionhistory", note: "izsoļu vēsture", url: (v) => `https://www.google.com/search?q=site%3Aautoauctionhistory.com+${v}` },
+  { name: "Copart", note: "aktīvās izsoles", url: (v) => `https://www.copart.com/lotSearchResults?query=${v}` },
+  { name: "IAAI", note: "aktīvās izsoles", url: (v) => `https://www.iaai.com/Search?Keyword=${v}` },
+  { name: "Google", note: "precīzs VIN visur", url: (v) => `https://www.google.com/search?q=%22${v}%22` },
+];
+
 const STEPS = ["Pārbaudām VienāVietā sludinājumus", "Meklējam publiskajā internetā", "Meklējam izsoļu arhīvos", "Veidojam atskaiti"];
 
 /** VIN ievade → POST /api/vin → atskaites lapa. */
@@ -57,6 +69,18 @@ export function VinForm({ initial = "" }: { initial?: string }) {
       <small className={`vin-count${vin.length === 17 && !valid ? " err" : ""}`}>
         {vin.length}/17{bad ? ` · ${t("VIN nesatur burtus I, O un Q")}` : ""}
       </small>
+      {valid && (
+        <div className="vin-links">
+          <b>{t("Atver avotos ar šo VIN")}</b>
+          <div className="vin-link-grid">
+            {SOURCES.map((x) => (
+              <a key={x.name} href={x.url(vin)} target="_blank" rel="nofollow noopener noreferrer">
+                <span>{x.name} ↗</span><small>{t(x.note)}</small>
+              </a>
+            ))}
+          </div>
+        </div>
+      )}
       {busy && (
         <ol className="vin-steps" aria-live="polite">
           {STEPS.map((s, i) => <li key={s} className={i < step ? "done" : i === step ? "now" : ""}>{t(s)}</li>)}

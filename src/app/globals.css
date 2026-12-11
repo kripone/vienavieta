@@ -1147,3 +1147,8 @@ body:has(.det-bar) .ai-pill { bottom: 90px; }
 .vin-sources { margin: 18px 0; }
 .vin-sources ul { padding-left: 20px; word-break: break-all; }
 .vin-summary.conflict { border-color: #c98a00; } .vin-summary ul { margin: 6px 0 0; padding-left: 20px; }
+.vin-links { margin: 14px 0 0; }
+.vin-link-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 8px; margin-top: 8px; }
+.vin-link-grid a { display: block; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); text-decoration: none; }
+.vin-link-grid a span { display: block; font-weight: 600; }
+.vin-link-grid a small { color: var(--muted); }
