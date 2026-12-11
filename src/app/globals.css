@@ -1155,7 +1155,7 @@ body:has(.det-bar) .ai-pill { bottom: 90px; }
 
 /* ---------- galvene: peldoša stikla kapsula (variants A, 2026-12-11) ---------- */
 html { scroll-padding-top: 84px; }
-.top { position: sticky; top: 0; z-index: 60; background: transparent; border-bottom: 0; padding-top: 10px; pointer-events: none; }
+.top { position: sticky; top: 0; z-index: 1000; background: transparent; border-bottom: 0; padding-top: 10px; pointer-events: none; }
 .top .wrap {
   pointer-events: auto; max-width: 1288px; width: calc(100% - 32px); box-sizing: border-box; flex-wrap: nowrap; gap: 14px;
   padding: 6px 6px 6px 20px; border-radius: 999px;
@@ -1181,8 +1181,8 @@ html { scroll-padding-top: 84px; }
 .acct-btn .badge { margin-left: 2px; }
 .acct-name { max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .acct-pop {
-  position: absolute; right: 0; top: calc(100% + 10px); min-width: 230px; padding: 6px; border-radius: 18px; z-index: 70;
-  background: color-mix(in srgb, var(--surface) 82%, transparent);
+  position: absolute; right: 0; top: calc(100% + 10px); min-width: 230px; padding: 6px; border-radius: 18px; z-index: 1001;
+  background: color-mix(in srgb, var(--surface) 95%, transparent);
   -webkit-backdrop-filter: blur(24px) saturate(180%); backdrop-filter: blur(24px) saturate(180%);
   border: 1px solid var(--line); box-shadow: 0 18px 40px rgba(15, 20, 40, .18);
   display: flex; flex-direction: column; gap: 2px;
@@ -1191,7 +1191,7 @@ html { scroll-padding-top: 84px; }
 .acct-item:hover { background: color-mix(in srgb, var(--fg) 7%, transparent); }
 .acct-item .badge { margin-left: auto; }
 .acct-settings { display: flex; gap: 6px; padding: 6px 4px 2px; margin-top: 4px; border-top: 1px solid var(--line); }
-.acct-settings .lang, .acct-settings .theme-btn { flex: 1; height: 38px; border-radius: 10px; }
+.acct-settings .lang, .acct-settings .theme-btn { flex: 1; height: 38px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); }
 @media (min-width: 561px) { .top .mm-settings { display: none; } }
 @media (min-width: 561px) { .side { top: 84px; max-height: calc(100dvh - 96px); } }
 @media (max-width: 860px) and (min-width: 561px) { .top .nav .hide-sm { display: none; } .top .nav .btn { padding: 0 11px; } }
