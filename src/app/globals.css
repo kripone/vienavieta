@@ -1158,14 +1158,20 @@ html { scroll-padding-top: 84px; }
 .top { position: sticky; top: 0; z-index: 1000; background: transparent; border-bottom: 0; padding-top: 10px; pointer-events: none; }
 .top .wrap {
   pointer-events: auto; max-width: 1288px; width: calc(100% - 32px); box-sizing: border-box; flex-wrap: nowrap; gap: 14px;
-  padding: 6px 6px 6px 20px; border-radius: 999px;
-  background: color-mix(in srgb, var(--surface) 62%, transparent);
-  -webkit-backdrop-filter: blur(20px) saturate(180%); backdrop-filter: blur(20px) saturate(180%);
+  padding: 6px 6px 6px 20px; border-radius: 999px; position: relative; isolation: isolate;
+  background: transparent;
   border: 1px solid color-mix(in srgb, var(--surface) 75%, transparent);
   box-shadow: 0 10px 30px rgba(15, 20, 40, .10), inset 0 1px 0 rgba(255, 255, 255, .55);
 }
 :root[data-theme="dark"] .top .wrap { box-shadow: 0 10px 30px rgba(0, 0, 0, .45), inset 0 1px 0 rgba(255, 255, 255, .06); }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .top .wrap { box-shadow: 0 10px 30px rgba(0, 0, 0, .45), inset 0 1px 0 rgba(255, 255, 255, .06); } }
+/* stikls pseidoelementā: backdrop-filter uz pašas joslas padarītu to par „fixed” elementu konteineru,
+   un telefona izvēlne (.mm-panel, position: fixed) atvērtos joslas iekšā, nevis pa visu ekrānu */
+.top .wrap::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
+  background: color-mix(in srgb, var(--surface) 62%, transparent);
+  -webkit-backdrop-filter: blur(20px) saturate(180%); backdrop-filter: blur(20px) saturate(180%);
+}
 .top .logo { font-size: 22px; white-space: nowrap; }
 .top .tag { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 @media (max-width: 1180px) { .top .tag { display: none; } }
