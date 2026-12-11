@@ -1191,7 +1191,7 @@ html { scroll-padding-top: 84px; }
 .acct-item:hover { background: color-mix(in srgb, var(--fg) 7%, transparent); }
 .acct-item .badge { margin-left: auto; }
 .acct-settings { display: flex; gap: 6px; padding: 6px 4px 2px; margin-top: 4px; border-top: 1px solid var(--line); }
-.acct-settings .lang, .acct-settings .theme-btn { flex: 1; height: 38px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); }
+.top .nav .acct-settings .lang, .top .nav .acct-settings .theme-btn { flex: 1; height: 38px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); }
 @media (min-width: 561px) { .top .mm-settings { display: none; } }
 @media (min-width: 561px) { .side { top: 84px; max-height: calc(100dvh - 96px); } }
 @media (max-width: 860px) and (min-width: 561px) { .top .nav .hide-sm { display: none; } .top .nav .btn { padding: 0 11px; } }
