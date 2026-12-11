@@ -1,28 +1,17 @@
 import { getT } from "@/i18n/server";
 import { moderationCounts } from "@/lib/moderation";
 import { getCurrentUser, isModerator } from "@/lib/session";
-import { AcctMenu } from "@/components/acct-menu";
-import { LangSwitch } from "@/components/lang-switch";
-import { ThemeToggle } from "@/components/theme-toggle";
 import { IcoFlag, IcoHeart, IcoList, IcoUser } from "@/components/nav-icons";
 
-/** Galvenes konta daļa: favorīti (ikona) + konta izvēlne (profils, mani sludinājumi, moderācija, valoda, tēma). */
+/** Galvenes konta daļa: moderācija, favorīti, mani sludinājumi, profils (telefonā favorīti un mani sludinājumi ir ☰ izvēlnē). */
 export async function UserMenu() {
-  const { t, lp } = await getT();
+  const { t } = await getT();
   const user = await getCurrentUser();
-  const settings = (
-    <div className="acct-settings">
-      <LangSwitch />
-      <ThemeToggle />
-    </div>
-  );
   if (!user) {
     return (
-      <AcctMenu title={t("Ielogoties")} label={<><IcoUser /><span className="acct-name">{t("Ielogoties")}</span></>}>
-        <a href="/ielogoties" className="acct-item"><IcoUser />{t("Ielogoties")}</a>
-        <a href={lp("/favoriti")} className="acct-item"><IcoHeart />{t("Favorīti")}</a>
-        {settings}
-      </AcctMenu>
+      <a href="/ielogoties" className="btn">
+        <IcoUser /><span className="hide-sm">{t("Ielogoties")}</span>
+      </a>
     );
   }
   // Saloniem rāda uzņēmuma nosaukumu, privātpersonām vārdu
@@ -31,16 +20,17 @@ export async function UserMenu() {
   const mod = isModerator(user) ? await moderationCounts().catch(() => null) : null;
   return (
     <>
+      {mod && (
+        <a href="/moderacija" className="btn hide-sm" title={t("Moderācija")}>
+          <IcoFlag /><span className="nav-lbl">{t("Moderācija")}</span>
+          {mod.open > 0 && <span className="badge">{mod.open}</span>}
+        </a>
+      )}
       <a href="/favoriti" className="btn icon-btn hide-sm" title={t("Favorīti")} aria-label={t("Favorīti")}><IcoHeart /></a>
-      <AcctMenu title={t("Mans profils")} label={<><IcoUser /><span className="acct-name">{label}</span>{mod && mod.open > 0 && <span className="badge">{mod.open}</span>}</>}>
-        <a href="/profils" className="acct-item"><IcoUser />{t("Mans profils")}</a>
-        <a href="/mani-sludinajumi" className="acct-item"><IcoList />{t("Mani sludinājumi")}</a>
-        <a href="/favoriti" className="acct-item"><IcoHeart />{t("Favorīti")}</a>
-        {mod && (
-          <a href="/moderacija" className="acct-item"><IcoFlag />{t("Moderācija")}{mod.open > 0 && <span className="badge">{mod.open}</span>}</a>
-        )}
-        {settings}
-      </AcctMenu>
+      <a href="/mani-sludinajumi" className="btn hide-sm" title={t("Mani sludinājumi")}><IcoList /><span className="nav-lbl">{t("Mani sludinājumi")}</span></a>
+      <a href="/profils" className="btn user-btn" title={t("Mans profils")}>
+        <IcoUser /><span className="acct-name">{label}</span>
+      </a>
     </>
   );
 }
