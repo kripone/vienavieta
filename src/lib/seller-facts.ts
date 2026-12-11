@@ -129,3 +129,11 @@ export function detectSellerFacts(kind: "vehicle" | "property", ...texts: (strin
 
 /** Atslēga → latviešu teikums (t() atslēga). */
 export const sellerFactLabel = (key: string) => key.startsWith("imported:") ? IMPORT_COUNTRY[key.slice(9)] ?? null : SELLER_FACT_LABEL[key] ?? null;
+
+/** Filtrā rādāmie fakti (meklēšanas parametrs `ff`, lietotājs 2026-12-11). Valstis – `imported:XX` ar IMPORT_COUNTRY. */
+export const FACT_FILTERS = {
+  vehicle: ["one_owner", "service_history", "dealer_service", "no_accidents", "no_rust", "genuine_mileage", "two_keys", "two_tire_sets", "garage_kept", "non_smoker", "bought_lv", "warranty", "leasing", "exchange"],
+  property: ["no_agents", "renovated", "house_renovated", "furnished", "new_windows", "pets_allowed", "ready_to_move", "declaration", "negotiable"],
+} as const;
+
+export const isFactKey = (k: string) => k in SELLER_FACT_LABEL || (k.startsWith("imported:") && k.slice(9) in IMPORT_COUNTRY);

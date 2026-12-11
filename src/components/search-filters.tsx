@@ -10,6 +10,7 @@ import {
 } from "@/lib/constants";
 import type { RegionOption } from "./listing-form";
 import { TRIMS } from "@/lib/trims";
+import { FACT_FILTERS, IMPORT_COUNTRY, SELLER_FACT_LABEL } from "@/lib/seller-facts";
 
 const ALL_TRIMS = [...new Set(Object.values(TRIMS).flat().map((x) => x.name))].sort((a, b) => a.localeCompare(b));
 
@@ -88,6 +89,37 @@ export function SearchFilters({ initial, regions, sources = [] }: { initial: Fil
   const make = makes.find((m) => String(m.id) === v.make);
   const pkeys = propertyKeys(v.ptype ?? "");
   const amen = useMemo(() => (v.amen ? v.amen.split(",") : []), [v.amen]);
+  // fakti no pārdevēja apraksta (ff): rūtiņas + „Ievests no” (imported:XX)
+  const ff = useMemo(() => (v.ff ? v.ff.split(",") : []), [v.ff]);
+  const factBox = (kind: "vehicle" | "property") => {
+    const imp = ff.find((x) => x.startsWith("imported:")) ?? "";
+    const setFf = (next: string[]) => update({ ff: next.join(",") });
+    return (
+      <details className="more src-more" open={ff.length > 0}>
+        <summary>
+          {t("Pārdevējs norāda")}
+          {ff.length > 0 ? <span className="fine"> ({ff.length})</span> : null}
+        </summary>
+        <div className="checks" style={{ marginTop: 10 }}>
+          {FACT_FILTERS[kind].map((k) => (
+            <label key={k}>
+              <input type="checkbox" checked={ff.includes(k)} onChange={(e) => setFf(e.target.checked ? [...ff, k] : ff.filter((x) => x !== k))} /> {t(SELLER_FACT_LABEL[k])}
+            </label>
+          ))}
+        </div>
+        {kind === "vehicle" && (
+          <label className="field" style={{ marginTop: 10 }}>
+            <span>{t("Ievests no")}</span>
+            <select value={imp} onChange={(e) => setFf([...ff.filter((x) => !x.startsWith("imported:")), ...(e.target.value ? [e.target.value] : [])])}>
+              <option value="">{t("Jebkura valsts")}</option>
+              {Object.entries(IMPORT_COUNTRY).map(([c, l]) => <option key={c} value={`imported:${c}`}>{t(l)}</option>)}
+            </select>
+          </label>
+        )}
+        <p className="fine">{t("Pēc pārdevēja apraksta – ne visi to raksta, tāpēc filtrs atrod tikai daļu sludinājumu.")}</p>
+      </details>
+    );
+  };
   // vieta: vairākas atķeksētas vērtības ("p:12,r:34,g:pieriga")
   const locSel = useMemo(() => (v.loc ? v.loc.split(",").filter(Boolean) : []), [v.loc]);
   const toggleLoc = (tok: string) => update({ loc: (locSel.includes(tok) ? locSel.filter((x) => x !== tok) : [...locSel, tok]).join(",") });
@@ -196,6 +228,7 @@ export function SearchFilters({ initial, regions, sources = [] }: { initial: Fil
             {vc === "car" && sel("boj", "Bojājumi", [["0", "Bez bojājumiem"], ["1", "Tikai bojātie"]], "Visi")}
           </div>
           <div className="checks">{check("el", "⚡ Tikai elektriskie")}</div>
+          {vc === "car" && factBox("vehicle")}
           {(v.el === "1" || v.fuel === "Elektro" || v.fuel === "Hibrīds" || v.batmin) && (
             <div className="grid2">{sel("batmin", "Akumulators no", BATTERY.map((k) => [k, `${k} kWh`] as const), "Jebkāds")}</div>
           )}
@@ -272,6 +305,7 @@ export function SearchFilters({ initial, regions, sources = [] }: { initial: Fil
               </div>
             </details>
           )}
+          {factBox("property")}
           {pkeys.includes("amenities") && (
             <details className="more src-more" open={amen.length > 0}>
               <summary>

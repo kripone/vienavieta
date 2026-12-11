@@ -4,6 +4,17 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { parseTextQuery, streetFromText, textQueryCatalog } from "@/lib/text-query";
 import { aiTextToQuery } from "@/lib/ai-chat";
+import { detectSellerFacts, FACT_FILTERS } from "@/lib/seller-facts";
+
+/** „viens īpašnieks”, „servisa vēsture”, „ievests no Vācijas”, „bez starpniekiem” → ff (pārdevēja apraksta fakti) */
+function factsFromText(q: string, p: URLSearchParams) {
+  if (p.get("ff")) return;
+  const kind = p.get("cat") === "property" ? "property" : p.get("cat") === "vehicle" || p.get("make") || p.get("vc") ? "vehicle" : null;
+  if (!kind) return;
+  const allowed = new Set<string>(FACT_FILTERS[kind]);
+  const ff = detectSellerFacts(kind, q).filter((k) => allowed.has(k) || k.startsWith("imported:"));
+  if (ff.length) p.set("ff", ff.join(","));
+}
 
 export async function GET(req: NextRequest) {
   const q = (req.nextUrl.searchParams.get("q") ?? "").trim().slice(0, 200);
@@ -21,6 +32,7 @@ export async function GET(req: NextRequest) {
         // iela tekstā („Zeltrītu iela”) → meklējam arī pēc adreses (AI to mēdz izlaist)
         const street = streetFromText(q);
         if (street && !p.get("q")) p.set("q", street);
+        factsFromText(q, p);
         p.set("tq", q);
         return NextResponse.redirect(`${base}${prefix}/?${p}`, 303);
       }
@@ -40,6 +52,7 @@ export async function GET(req: NextRequest) {
     const street = streetFromText(q);
     if (street) p.set("q", street);
     else if (!Object.keys(r.params).length) p.set("q", q.slice(0, 80));
+    factsFromText(q, p);
   } catch (err) {
     console.error("Teksta meklēšana neizdevās:", err);
     p.set("q", q.slice(0, 80));

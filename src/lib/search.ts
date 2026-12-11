@@ -4,6 +4,7 @@ import { db, schema } from "@/db";
 import { groupPrimaryAs, groupPrimaryOnly } from "./dedupe";
 import { INTL_LOCALE, type Locale, type T } from "@/i18n/core";
 import { trTitle } from "@/i18n/content";
+import { isFactKey, sellerFactLabel } from "./seller-facts";
 import {
   AMENITIES, BODY_TYPES, COLORS, CONDITIONS, DEALS, DRIVES, FUELS, GEARBOXES, HEATING, MATERIALS, PROPERTY_GROUPS, PROPERTY_TYPES,
   PURPOSES, SERIES, VEHICLE_CLASSES, VEHICLE_CLASS_LABEL, DEAL_LABEL, type VehicleClass,
@@ -119,6 +120,8 @@ export function parseSearch(raw: Raw) {
     builtmin: int(raw.builtmin, 1500, 2100),
     purpose: pick(raw.purpose, PURPOSES),
     amen: many(raw.amen).filter((a) => (AMENITIES as readonly string[]).includes(a)),
+    /** fakti no pārdevēja apraksta (listings.seller_facts, src/lib/seller-facts.ts), piem. "one_owner,imported:DE" */
+    ff: many(raw.ff).filter(isFactKey).slice(0, 8),
   };
 }
 export type SearchParams = ReturnType<typeof parseSearch>;
@@ -228,6 +231,7 @@ function conditions(s: SearchParams): SQL[] {
     if (s.builtmin) add(gte(listings.builtYear, s.builtmin));
     if (s.purpose) add(eq(listings.purpose, s.purpose));
     if (s.amen.length) add(sql`${listings.amenities} @> array[${sql.join(s.amen.map((a) => sql`${a}`), sql`, `)}]::text[]`);
+    if (s.ff.length) add(sql`${listings.sellerFacts} @> array[${sql.join(s.ff.map((a) => sql`${a}`), sql`, `)}]::text[]`);
   }
   return c;
 }
@@ -469,6 +473,7 @@ export async function describeSearch(s: SearchParams, tr?: { t: T; locale: Local
     if (s.kmmax != null) parts.push(t("līdz {v} km", { v: nf.format(s.kmmax) }));
     if (s.batmin) parts.push(t("akumulators no {v} kWh", { v: s.batmin }));
     if (s.boj) parts.push(t(s.boj === "0" ? "bez bojājumiem" : "bojātie"));
+    for (const f of s.ff) { const l = sellerFactLabel(f); if (l) parts.push(t(l).toLocaleLowerCase(tr?.locale ?? "lv")); }
   }
   if (s.rmin && s.rmin === s.rmax) parts.push(t("{n} ist.", { n: s.rmin }));
   else if (s.rmin) parts.push(t("{n}+ ist.", { n: s.rmin }));
