@@ -92,7 +92,8 @@ export function InfiniteMore({ flat, page, pages }: { flat: Record<string, strin
   }, [page]);
   useEffect(() => {
     if (!auto || !more || err || busy || !ref.current) return;
-    const io = new IntersectionObserver((e) => { if (e[0].isIntersecting) load(); }, { rootMargin: "800px 0px" });
+    // arī tad, ja ātri aizritināts garām (sentinel jau virs ekrāna)
+    const io = new IntersectionObserver((e) => { if (e[0].isIntersecting || e[0].boundingClientRect.bottom < 0) load(); }, { rootMargin: "800px 0px" });
     io.observe(ref.current);
     return () => io.disconnect();
   }, [auto, more, err, busy, load]);
