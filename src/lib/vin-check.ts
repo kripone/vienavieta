@@ -45,6 +45,10 @@ export type VinReport = {
   own: OwnListing[];
   findings: VinFinding[];
   sourcesChecked: { domain: string; url: string; vinInUrl: boolean }[];
+  /** tieši vaicātie avoti, kas neatbildēja vai rādīja robotu pārbaudi (to neapejam) */
+  sourcesUnavailable?: { domain: string; reason: string }[];
+  /** pretrunas starp avotiem (piem., viens raksta „pārdots”, cits „nepārdots”) – rādām, nesapludinām */
+  conflicts?: string[];
   queries: string[];
   warnings: string[];
   error?: string;
@@ -128,22 +132,33 @@ async function resolveRedirect(uri: string): Promise<string> {
   }
 }
 
-async function geminiSearch(vin: string, lang: string): Promise<{ out: GeminiOut | null; chunks: { url: string; title: string }[]; queries: string[] }> {
+/** Modeļi pēc kārtas: ja viens atbild 429/404 (kvota, nav pieejams), mēģina nākamo. */
+const vinModels = () =>
+  (process.env.GEMINI_VIN_MODELS || [process.env.GEMINI_VIN_MODEL, process.env.GEMINI_MODEL || "gemini-3.5-flash-lite", "gemini-2.5-flash"].filter(Boolean).join(","))
+    .split(",").map((m) => m.trim()).filter((m, i, a) => m && a.indexOf(m) === i);
+
+async function geminiCall(body: Record<string, unknown>, timeoutMs: number): Promise<Record<string, unknown>> {
   const key = process.env.GEMINI_API_KEY;
   if (!key) throw new Error("GEMINI_API_KEY nav iestatīta");
-  const model = process.env.GEMINI_VIN_MODEL || process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
-  const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${key}`, {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({
-      contents: [{ role: "user", parts: [{ text: PROMPT(vin, lang) }] }],
-      tools: [{ google_search: {} }],
-      generationConfig: { temperature: 0, maxOutputTokens: 2500 },
-    }),
-    signal: AbortSignal.timeout(60_000),
-  });
-  if (!res.ok) throw new Error(`Gemini ${res.status}: ${(await res.text().catch(() => "")).slice(0, 200)}`);
-  const data = (await res.json()) as {
+  let last = "";
+  for (const model of vinModels()) {
+    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${key}`, {
+      method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body), signal: AbortSignal.timeout(timeoutMs),
+    });
+    if (res.ok) return (await res.json()) as Record<string, unknown>;
+    last = `Gemini ${model} ${res.status}: ${(await res.text().catch(() => "")).replace(/\s+/g, " ").slice(0, 300)}`;
+    if (res.status !== 429 && res.status !== 404 && res.status !== 400) break;
+  }
+  throw new Error(last);
+}
+
+async function geminiSearch(vin: string, lang: string): Promise<{ out: GeminiOut | null; chunks: { url: string; title: string }[]; queries: string[] }> {
+  const json = await geminiCall({
+    contents: [{ role: "user", parts: [{ text: PROMPT(vin, lang) }] }],
+    tools: [{ google_search: {} }],
+    generationConfig: { temperature: 0, maxOutputTokens: 2500 },
+  }, 60_000);
+  const data = json as {
     candidates?: {
       content?: { parts?: { text?: string }[] };
       groundingMetadata?: { groundingChunks?: { web?: { uri?: string; title?: string } }[]; webSearchQueries?: string[] };
@@ -198,6 +213,138 @@ function verifyFindings(vin: string, out: GeminiOut | null, chunks: { url: strin
   return res.slice(0, 15);
 }
 
+
+// ---------- Tiešie avoti ----------
+// Vaicājam tikai lapas, ko avota robots.txt atļauj (pārbaudīts 2026-12-11: stat.vin atļauj /cars/,
+// bid.cars – /en/lot/). Godīgs User-Agent; ja avots rāda robotu pārbaudi (Cloudflare u.c.) vai 403/429 –
+// avots „nepieejams”, to NEAPEJAM. Lapu saturu neglabājam – tikai mūsu atskaites faktus un saiti.
+const UA = "Mozilla/5.0 (compatible; VienaVietaBot/1.0; +https://vienavieta.lv/dati)";
+
+type Page = { url: string; domain: string; text: string };
+
+function htmlToText(html: string): string {
+  return html
+    .replace(/<script[\s\S]*?<\/script>/gi, " ")
+    .replace(/<style[\s\S]*?<\/style>/gi, " ")
+    .replace(/<(br|\/p|\/div|\/tr|\/li|\/h\d)[^>]*>/gi, "\n")
+    .replace(/<\/t[dh]>/gi, " | ")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">")
+    .replace(/[ \t]+/g, " ")
+    .replace(/\n\s*\n+/g, "\n")
+    .trim();
+}
+
+async function fetchPage(url: string): Promise<{ page?: Page; html?: string; unavailable?: string }> {
+  const domain = host(url);
+  try {
+    const r = await fetch(url, { headers: { "user-agent": UA, accept: "text/html", "accept-language": "en" }, redirect: "follow", signal: AbortSignal.timeout(15_000) });
+    const html = await r.text();
+    if (/cf-chl|challenge-platform|Just a moment\.\.\.|captcha/i.test(html.slice(0, 20_000)) && r.status >= 400) return { unavailable: "robot_check" };
+    if (r.status === 404 || r.status === 410) return {};
+    if (!r.ok) return { unavailable: `http_${r.status}` };
+    return { page: { url: r.url || url, domain, text: htmlToText(html) }, html };
+  } catch {
+    return { unavailable: "timeout" };
+  }
+}
+
+/** stat.vin + bid.cars (lotu numuri no stat.vin un Google saitēm). Lapa der tikai, ja tajā ir precīzais VIN. */
+async function directSources(vin: string, extraUrls: string[]): Promise<{ pages: Page[]; unavailable: { domain: string; reason: string }[] }> {
+  const pages: Page[] = [];
+  const unavailable: { domain: string; reason: string }[] = [];
+  const add = (r: { page?: Page; unavailable?: string }, domain: string) => {
+    if (r.unavailable) unavailable.push({ domain, reason: r.unavailable });
+    else if (r.page && r.page.text.toUpperCase().includes(vin)) pages.push(r.page);
+  };
+
+  const stat = await fetchPage(`https://stat.vin/cars/${vin}`);
+  add(stat, "stat.vin");
+
+  // bid.cars loti: no Google saitēm un no stat.vin teksta (IAAI → "0-", Copart → "1-")
+  const lots = new Set<string>();
+  for (const u of extraUrls) {
+    const m = u.match(/bid\.cars\/\w+\/lot\/(\d-\d{6,10})/);
+    if (m) lots.add(m[1]);
+  }
+  const st = stat.html ?? "";
+  for (const m of st.matchAll(/bid\.cars\/\w+\/lot\/(\d-\d{6,10})/g)) lots.add(m[1]);
+  const sText = stat.page?.text ?? "";
+  for (const m of sText.matchAll(/(?:lot|лот)\s*(?:#|№|no\.?|number)?\s*[:\-]?\s*(\d{7,10})/gi)) {
+    const around = sText.slice(Math.max(0, (m.index ?? 0) - 300), (m.index ?? 0) + 300);
+    if (/iaai|insurance auto/i.test(around)) lots.add(`0-${m[1]}`);
+    if (/copart/i.test(around)) lots.add(`1-${m[1]}`);
+    if (!/iaai|insurance auto|copart/i.test(around)) { lots.add(`0-${m[1]}`); lots.add(`1-${m[1]}`); }
+  }
+  for (const lot of [...lots].slice(0, 4)) {
+    const r = await fetchPage(`https://bid.cars/en/lot/${lot}/${vin}`);
+    add(r, "bid.cars");
+    if (r.unavailable) break;
+  }
+  return { pages: pages.filter((p, i, a) => a.findIndex((x) => x.domain === p.domain && x.text === p.text) === i), unavailable: unavailable.filter((u, i, a) => a.findIndex((x) => x.domain === u.domain) === i && !pages.some((p) => p.domain === u.domain)) };
+}
+
+const EXTRACT_PROMPT = (vin: string, lang: string, pages: Page[]) => `No dotajām lapām izvelc faktus par automašīnu ar VIN ${vin}. Izmanto TIKAI šo lapu tekstu, neko neizdomā.
+Katrs izsoles mēģinājums / sludinājums = atsevišķs ieraksts ar avota numuru. NESAPLUDINI avotus: ja avoti atšķiras (pārdots/nepārdots, cena, datums, nobraukums), ieraksti abas versijas un pretrunu pievieno "conflicts".
+Nobraukumu jūdzēs pārrēķini km (1 mi = 1.609 km) un saglabā oriģinālu aprakstā. Cenu ASV dolāros raksti price_text (piem. "$11,000"), price_eur atstāj null.
+Nerādi personu vārdus, adreses, tālruņus (apdrošinātāja vai uzņēmuma nosaukums drīkst).
+Teksta lauki valodā: ${LANG_NAME[lang] ?? "latviešu"}.
+Atbildi TIKAI ar JSON:
+{"vehicle":{"make":null,"model":null,"year":null,"fuel":null,"engine":null},
+ "summary":"1–3 teikumi tikai par atrasto",
+ "findings":[{"source":1,"type":"auction|damage|listing|mileage|recall|other","date":"YYYY-MM-DD vai null","title":"piem. IAAI Pittsburgh-North, lots 32636002","description":"bojājumi, gaisa spilveni, dokuments, statuss","mileage_km":null,"price_text":null,"sale_status":"sold|not_sold|unknown","country":null}],
+ "conflicts":["..."]}
+
+${pages.map((p, i) => `=== AVOTS ${i + 1}: ${p.url} ===\n${p.text.slice(0, 12_000)}`).join("\n\n")}`;
+
+async function extractFromPages(vin: string, lang: string, pages: Page[]): Promise<{ findings: VinFinding[]; conflicts: string[]; vehicle: GeminiOut["vehicle"]; summary: string | null }> {
+  const types = new Set(["listing", "auction", "damage", "mileage", "recall", "other"]);
+  // rezerve bez AI: avots ar precīzu VIN, bez detaļām
+  const fallback = () => ({
+    findings: pages.map((p): VinFinding => ({
+      type: "other", date: null, title: p.domain, description: "", mileageKm: null, priceEur: null, priceText: null, country: null,
+      sourceName: p.domain, sourceUrl: p.url, confidence: "high",
+    })),
+    conflicts: [], vehicle: undefined, summary: null,
+  });
+  if (!pages.length) return { findings: [], conflicts: [], vehicle: undefined, summary: null };
+  try {
+    const json = await geminiCall({
+      contents: [{ role: "user", parts: [{ text: EXTRACT_PROMPT(vin, lang, pages) }] }],
+      generationConfig: { temperature: 0, maxOutputTokens: 3000, responseMimeType: "application/json" },
+    }, 45_000);
+    const text = ((json.candidates as { content?: { parts?: { text?: string }[] } }[] | undefined)?.[0]?.content?.parts ?? []).map((p) => p.text ?? "").join("");
+    const out = JSON.parse(text.match(/\{[\s\S]*\}/)?.[0] ?? "{}") as GeminiOut & { conflicts?: unknown[]; findings?: Record<string, unknown>[] };
+    const findings: VinFinding[] = [];
+    for (const f of out.findings ?? []) {
+      const page = pages[Number(f.source) - 1];
+      if (!page) continue;
+      const type = String(f.type ?? "other");
+      const status = String(f.sale_status ?? "");
+      const desc = str(f.description, 600) ?? "";
+      findings.push({
+        type: (types.has(type) ? type : "other") as VinFinding["type"],
+        date: str(f.date, 10)?.match(/^\d{4}(-\d{2}(-\d{2})?)?$/) ? str(f.date, 10) : null,
+        title: str(f.title, 160) ?? page.domain,
+        description: [desc, status === "sold" ? "✓ sold" : status === "not_sold" ? "✗ not sold" : ""].filter(Boolean).join(" · "),
+        mileageKm: int(f.mileage_km, 0, 2_000_000),
+        priceEur: null,
+        priceText: str(f.price_text, 40),
+        country: str(f.country, 40),
+        sourceName: page.domain,
+        sourceUrl: page.url,
+        confidence: "high", // lapa vaicāta tieši pēc VIN un tajā ir precīzais VIN
+      });
+    }
+    // katram avotam vismaz viens ieraksts
+    for (const p of pages) if (!findings.some((f) => f.sourceUrl === p.url)) findings.push(fallback().findings.find((f) => f.sourceUrl === p.url)!);
+    return { findings, conflicts: (out.conflicts ?? []).map((c) => str(c, 300)).filter((c): c is string => Boolean(c)).slice(0, 6), vehicle: out.vehicle, summary: str(out.summary, 600) };
+  } catch (e) {
+    console.error("vin-check extract:", e instanceof Error ? e.message.slice(0, 300) : e);
+    return fallback();
+  }
+}
+
 /** Pilna pārbaude (bez keša). */
 export async function runVinCheck(vin: string, lang: string): Promise<VinReport> {
   const warnings: string[] = [];
@@ -209,26 +356,42 @@ export async function runVinCheck(vin: string, lang: string): Promise<VinReport>
   let summary = "";
   let vehicle: VinReport["vehicle"] = { make: null, model: null, year: null, fuel: null, engine: null };
   let error: string | undefined;
+  let sourcesUnavailable: { domain: string; reason: string }[] = [];
+  let conflicts: string[] = [];
+  // 1) Google caur Gemini (var neizdoties – kvota); 2) tiešie avoti pēc VIN
+  let grounded: { out: GeminiOut | null; chunks: { url: string; title: string }[] } = { out: null, chunks: [] };
   try {
-    const { out, chunks, queries: q } = await geminiSearch(vin, lang);
-    queries = q;
-    findings = verifyFindings(vin, out, chunks);
-    sourcesChecked = chunks
-      .filter((c) => !/grounding-api-redirect/.test(c.url))
-      .map((c) => ({ domain: host(c.url) || c.title, url: c.url, vinInUrl: c.url.toUpperCase().includes(vin) }))
-      .filter((s, i, a) => a.findIndex((x) => x.url === s.url) === i);
-    summary = findings.length ? str(out?.summary, 600) ?? "" : "";
-    if (findings.length) {
-      vehicle = {
-        make: str(out?.vehicle?.make, 40), model: str(out?.vehicle?.model, 60), year: int(out?.vehicle?.year, 1950, 2030),
-        fuel: str(out?.vehicle?.fuel, 30), engine: str(out?.vehicle?.engine, 40),
-      };
-    }
-    if ((out?.findings?.length ?? 0) > findings.length) warnings.push("dropped_unverified");
+    const g = await geminiSearch(vin, lang);
+    grounded = g;
+    queries = g.queries;
   } catch (e) {
-    error = e instanceof Error ? e.message.slice(0, 200) : String(e);
+    error = e instanceof Error ? e.message.slice(0, 300) : String(e);
     console.error("vin-check:", error);
   }
+  const direct = await directSources(vin, grounded.chunks.map((c) => c.url));
+  sourcesUnavailable = direct.unavailable;
+  const ex = await extractFromPages(vin, lang, direct.pages);
+  conflicts = ex.conflicts;
+  const googleFindings = verifyFindings(vin, grounded.out, grounded.chunks)
+    .filter((f) => !direct.pages.some((p) => p.domain === host(f.sourceUrl ?? "") || p.domain === f.sourceName));
+  findings = [...ex.findings, ...googleFindings];
+  sourcesChecked = [
+    ...direct.pages.map((p) => ({ domain: p.domain, url: p.url, vinInUrl: p.url.toUpperCase().includes(vin) })),
+    ...grounded.chunks
+      .filter((c) => !/grounding-api-redirect/.test(c.url))
+      .map((c) => ({ domain: host(c.url) || c.title, url: c.url, vinInUrl: c.url.toUpperCase().includes(vin) })),
+  ].filter((s, i, a) => a.findIndex((x) => x.url === s.url) === i);
+  if ((grounded.out?.findings?.length ?? 0) > googleFindings.length && !direct.pages.length) warnings.push("dropped_unverified");
+  if (findings.length) {
+    summary = ex.summary ?? str(grounded.out?.summary, 600) ?? "";
+    const v = ex.vehicle ?? grounded.out?.vehicle;
+    vehicle = {
+      make: str(v?.make, 40), model: str(v?.model, 60), year: int(v?.year, 1950, 2030),
+      fuel: str(v?.fuel, 30), engine: str(v?.engine, 40),
+    };
+  }
+  // Google kļūda nav kritiska, ja tiešie avoti strādāja
+  if (error && (direct.pages.length || !sourcesUnavailable.length)) error = undefined;
   // marka/modelis no mūsu sludinājumiem, ja Google nedeva
   if (!vehicle.make && own.length) {
     const r = await db
@@ -241,7 +404,7 @@ export async function runVinCheck(vin: string, lang: string): Promise<VinReport>
     if (r[0]) vehicle = { ...vehicle, make: r[0].make ?? null, model: r[0].model ?? null, year: r[0].year ?? null };
   }
   return {
-    vinMasked: maskVin(vin), checkedAt: new Date().toISOString(), lang, summary, vehicle, own, findings, sourcesChecked, queries, warnings, error,
+    vinMasked: maskVin(vin), checkedAt: new Date().toISOString(), lang, summary, vehicle, own, findings, sourcesChecked, sourcesUnavailable, conflicts, queries, warnings, error,
   };
 }
 
