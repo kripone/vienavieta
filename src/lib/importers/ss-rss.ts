@@ -405,6 +405,18 @@ export function isSummerHouse(snippet?: string) {
   return /vasarn[iī]c|d[aā]rza\s*m[aā]j|d[aā]rzkop[iī]bas|d[aā]rzi[nņ][aā]\s*m[aā]j|br[iī]vdienu\s*m[aā]j|vasaras\s*m[aā]j|(^|[^а-яё])дач|садов\S*\s*(дом|участ)|дачн/.test(s);
 }
 
+/**
+ * „Mainu savu Audi Q7 uz dzīvokli ar piemaksu” – sludinājums ielikts sadaļā „Pārdod”, bet pārdevējs piedāvā
+ * NE īpašumu (auto u.c.), lai iegūtu īpašumu: tas ir pieprasījums, nevis piedāvājums → darījums „Pērk”, lai
+ * nesabojā cenu statistiku. Pēc saraksta teksta sākuma (neglabājam). Maiņa īpašums pret īpašumu paliek „Pārdod”.
+ */
+export function isSwapForProperty(snippet?: string) {
+  if (!snippet) return false;
+  const m = snippet.slice(0, 300).match(/^\s*(?:mainu|apmainu|maināms|меняю|обменяю|поменяю|keičiu)\s+(?:savu|manu|mana|savo|свой|свою|своё|мой|мою)?\s*([^.!?]{1,100}?)\s+(?:uz|pret|на|į)\s+(?:[^\s.,;:!?]+\s+)?(?:dzīvokl|māj|квартир|дом|but|nam)/iu);
+  if (!m) return false;
+  return !/dzīvokl|māj|zem|īpašum|квартир|дом|участ|недвиж|but|nam|sklyp/iu.test(m[1]);
+}
+
 /** Kempera veids pēc saraksta teksta sākuma (neglabājam) vai markas, kas ražo tikai dzīvojamās piekabes. */
 const CARAVAN_ONLY = new Set(["Hobby", "Tabbert", "Fendt", "LMC", "Wilk", "Eriba", "Kabe", "Solifer", "Caravelair", "Sterckeman", "Cabby", "Nomad", "Swift", "Bailey", "Elddis"].map((m) => slug(m)));
 export function camperBody(snippet: string | undefined, make: string): string | null {
@@ -510,7 +522,7 @@ export function mapItem(
     address: street && place ? `${street}, ${slug(place.name) === "centrs" ? place.region : `${place.name}, ${place.region}`}` : null,
     geoPrecision: place ? "place" : null,
     propertyType: ptype,
-    deal: priced.deal,
+    deal: priced.deal === "sell" && isSwapForProperty(item.snippet) ? "buy" : priced.deal,
     rooms: rooms && rooms > 0 && rooms < 50 ? rooms : null,
     areaM2: area && area > 0 ? String(area) : null,
     landM2: land,
