@@ -1215,3 +1215,9 @@ html { scroll-padding-top: 84px; }
   .top .nav .mm-panel .mm-group .btn { border-radius: 0; height: auto; background: transparent; padding: 10px 14px; font-size: 16px; }
   .top .nav .mm-panel .mm-settings .lang, .top .nav .mm-panel .mm-settings .theme-btn { width: auto; height: 50px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); padding: 0 12px; }
 }
+
+/* bezgalīgā ritināšana (infinite-more.tsx) */
+.inf-more { grid-column: 1 / -1; display: flex; justify-content: center; padding: 18px 0; min-height: 40px; }
+.inf-spin { width: 26px; height: 26px; border-radius: 50%; border: 3px solid var(--line); border-top-color: var(--accent); animation: inf-spin .8s linear infinite; }
+@keyframes inf-spin { to { transform: rotate(360deg); } }
+.inf-on .pager { display: none; }

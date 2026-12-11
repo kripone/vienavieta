@@ -1273,6 +1273,8 @@ export const lt: Dict = {
   "nepieejama": "nepasiekiamas",
   "Google meklēšanas avoti": "Google paieškos šaltiniai",
   "Pārbaudīt VIN": "Patikrinti VIN",
+  "Neizdevās ielādēt – mēģināt vēlreiz": "Nepavyko įkelti – bandyti dar kartą",
+  "Rādīt vairāk": "Rodyti daugiau",
   "Akumulators no": "Baterija nuo",
   "Akumulators": "Baterija",
   "Akumulators, kWh": "Baterija, kWh",

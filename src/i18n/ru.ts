@@ -1273,6 +1273,8 @@ export const ru: Dict = {
   "nepieejama": "недоступна",
   "Google meklēšanas avoti": "Источники поиска Google",
   "Pārbaudīt VIN": "Проверить VIN",
+  "Neizdevās ielādēt – mēģināt vēlreiz": "Не удалось загрузить – повторить",
+  "Rādīt vairāk": "Показать ещё",
   "Akumulators no": "Батарея от",
   "Akumulators": "Батарея",
   "Akumulators, kWh": "Батарея, кВт·ч",

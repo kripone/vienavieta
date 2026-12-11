@@ -8,6 +8,7 @@ import { SearchFilters } from "./search-filters";
 import { SearchMapLazy } from "./search-map-lazy";
 import { SortSelect } from "./sort-select";
 import { MobileTools } from "./mobile-tools";
+import { InfiniteMore } from "./infinite-more";
 import { MobileViewToggle, ViewToggle } from "./view-toggle";
 import { HomeCategories } from "./home-categories";
 import { AiCard } from "./ai-card";
@@ -211,6 +212,7 @@ export async function SearchView({ raw, landing }: { raw: SP; landing?: Landing 
               {result.rows.map((l, i) => (
                 <ListingCard key={l.id} l={l} priority={i === 0} favorite={{ on: favs.has(l.id), loggedIn: Boolean(user) }} also={also.get(l.id)} evaluation={evals.get(l.id)} oldPrice={l.firstPrice} vzd={vzd.get(l.id)} compare />
               ))}
+              {result.pages > s.page && <InfiniteMore flat={flat} page={s.page} pages={result.pages} />}
             </div>
             {/* pamācība zem rezultātiem (nenobīda sarakstu pēc ielādes) */}
             <Tip id="search-v1" steps={[

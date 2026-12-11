@@ -1265,6 +1265,8 @@ export const en: Dict = {
   "nepieejama": "unavailable",
   "Google meklēšanas avoti": "Google search sources",
   "Pārbaudīt VIN": "Check VIN",
+  "Neizdevās ielādēt – mēģināt vēlreiz": "Couldn't load – try again",
+  "Rādīt vairāk": "Show more",
   "Akumulators no": "Battery from",
   "Akumulators": "Battery",
   "Akumulators, kWh": "Battery, kWh",
