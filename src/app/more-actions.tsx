@@ -10,7 +10,7 @@ import { vzdBadges } from "@/lib/vzd";
 import { soft } from "@/lib/errors";
 
 /** Lapas no `page` līdz `page + count - 1` (count ≤ 10 – atgriežoties ar „Atpakaļ”, ielādē visas reizē). */
-export async function loadMoreListings(flat: Record<string, string>, page: number, count = 1) {
+export async function loadMoreListings(flat: Record<string, string>, page: number, count = 1, exclude: string[] = []) {
   const p = Math.max(2, Math.min(500, Math.floor(Number(page) || 2)));
   const n = Math.max(1, Math.min(10, Math.floor(Number(count) || 1)));
   const raw: Record<string, string> = {};
@@ -19,7 +19,8 @@ export async function loadMoreListings(flat: Record<string, string>, page: numbe
     getCurrentUser(),
     Promise.all(Array.from({ length: n }, (_, i) => searchListings(parseSearch({ ...raw, page: String(p + i) })))),
   ]);
-  const rows = results.flatMap((r) => r.rows);
+  const excluded = new Set((Array.isArray(exclude) ? exclude : []).filter((id) => typeof id === "string").slice(0, 500));
+  const rows = results.flatMap((r) => r.rows).filter((r) => !excluded.has(r.id));
   const pages = results[0]?.pages ?? 0;
   const ids = rows.map((r) => r.id);
   const [also, evals, vzd, favs] = await Promise.all([
@@ -32,6 +33,7 @@ export async function loadMoreListings(flat: Record<string, string>, page: numbe
   return {
     hasMore: p + n - 1 < pages,
     next: p + n,
+    ids: [...new Set(rows.map((r) => r.id))],
     cards: (
       <>
         {rows.filter((l) => !seen.has(l.id) && seen.add(l.id)).map((l) => (

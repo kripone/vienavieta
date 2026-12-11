@@ -22,7 +22,7 @@ function readSaved(): { next: number; y: number } | null {
  * Ielādēto lapu skaitu un ritināšanas vietu glabā sessionStorage: atgriežoties ar „Atpakaļ”, ielādē tās pašas
  * lapas vienā pieprasījumā un aizritina uz to pašu vietu.
  */
-export function InfiniteMore({ flat, page, pages }: { flat: Record<string, string>; page: number; pages: number }) {
+export function InfiniteMore({ flat, page, pages, initialIds = [] }: { flat: Record<string, string>; page: number; pages: number; initialIds?: string[] }) {
   const { t } = useT();
   const [chunks, setChunks] = useState<React.ReactNode[]>([]);
   const [next, setNext] = useState(page + 1);
@@ -33,12 +33,14 @@ export function InfiniteMore({ flat, page, pages }: { flat: Record<string, strin
   const restoring = useRef(false); // kamēr atjauno pēc „Atpakaļ”, automātiskā ielāde un saglabāšana apturēta
   const nextRef = useRef(next);
   nextRef.current = next;
+  const seenIds = useRef(new Set(initialIds));
   const auto = next - page <= 10; // pēc 10 automātiskām lapām – ar pogu (lai var tikt līdz lapas apakšai)
 
   const fetchPages = useCallback(async (from: number, count: number) => {
     setBusy(true); setErr(false);
     try {
-      const r = await loadMoreListings(flat, from, count);
+      const r = await loadMoreListings(flat, from, count, [...seenIds.current]);
+      for (const id of r.ids) seenIds.current.add(id);
       setChunks((c) => [...c, <div key={from} style={{ display: "contents" }}>{r.cards}</div>]);
       setNext(r.next);
       setMore(r.hasMore);

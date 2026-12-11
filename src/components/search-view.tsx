@@ -212,7 +212,7 @@ export async function SearchView({ raw, landing }: { raw: SP; landing?: Landing 
               {result.rows.map((l, i) => (
                 <ListingCard key={l.id} l={l} priority={i === 0} favorite={{ on: favs.has(l.id), loggedIn: Boolean(user) }} also={also.get(l.id)} evaluation={evals.get(l.id)} oldPrice={l.firstPrice} vzd={vzd.get(l.id)} compare />
               ))}
-              {result.pages > s.page && <InfiniteMore key={JSON.stringify(flat)} flat={flat} page={s.page} pages={result.pages} />}
+              {result.pages > s.page && <InfiniteMore key={JSON.stringify(flat)} flat={flat} page={s.page} pages={result.pages} initialIds={result.rows.map((l) => l.id)} />}
             </div>
             {/* pamācība zem rezultātiem (nenobīda sarakstu pēc ielādes) */}
             <Tip id="search-v1" steps={[
