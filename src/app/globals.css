@@ -1201,15 +1201,31 @@ html { scroll-padding-top: 84px; }
 .meta .mi { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
 .meta .mi svg { flex: none; color: var(--muted); opacity: .85; }
 
-/* telefonā: „Kārtot” pa kreisi, „Filtri” pa labi (2026-12-11) */
+/* telefonā: „Kārtot” pa kreisi, „Filtri” pa labi; ritinot uz augšu josla parādās zem galvenes (2026-12-11) */
 .m-tools { display: none; }
+.bottom-nav { display: none; }
 @media (max-width: 900px) {
   .m-tools { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 4px 0 2px; }
+  .m-tools.stuck { position: fixed; top: calc(58px + env(safe-area-inset-top, 0px)); left: 10px; right: 10px; z-index: 80; margin: 0; padding: 8px 14px; border: 1px solid var(--line); border-radius: 999px; background: color-mix(in srgb, var(--surface) 92%, transparent); box-shadow: 0 8px 28px rgba(0,0,0,.22); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); transform: translateY(-140%); opacity: 0; pointer-events: none; transition: transform .22s ease, opacity .22s ease; }
+  .m-tools.stuck.visible { transform: translateY(0); opacity: 1; pointer-events: auto; }
   .m-sort { display: inline-flex; align-items: center; gap: 6px; color: var(--accent); font-weight: 600; }
-  .m-sort select { border: 0; background: transparent; color: var(--accent); font: inherit; font-weight: 600; padding: 6px 2px; -webkit-appearance: none; appearance: none; }
+  .m-sort select { border: 0; background: transparent; color: var(--accent); font: inherit; font-weight: 600; padding: 6px 2px; -webkit-appearance: none; appearance: none; max-width: 46vw; }
   .m-filters { display: inline-flex; align-items: center; gap: 7px; border: 0; background: transparent; color: var(--accent); font: inherit; font-weight: 600; padding: 6px 2px; cursor: pointer; }
   .filters-box:not([open]) { display: none; }
   .d-sort { display: none; }
+
+  /* apakšā peldoša galvenā navigācija kā lietotnē */
+  .bottom-nav { position: fixed; left: 10px; right: 10px; bottom: max(10px, env(safe-area-inset-bottom, 0px)); z-index: 85; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 2px; padding: 6px; border: 1px solid var(--line); border-radius: 999px; background: color-mix(in srgb, var(--surface) 92%, transparent); box-shadow: 0 10px 34px rgba(0,0,0,.26); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); }
+  .bottom-nav a, .bottom-nav button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 52px; padding: 5px 2px; border: 0; border-radius: 999px; background: transparent; color: var(--fg); font: inherit; font-size: 11px; font-weight: 600; line-height: 1.1; text-decoration: none; cursor: pointer; }
+  .bottom-nav a.on { background: var(--surface-2); }
+  .bottom-nav a:active, .bottom-nav button:active { background: var(--surface-2); }
+  body { padding-bottom: calc(86px + env(safe-area-inset-bottom, 0px)); }
+  body:has(.det-bar) { padding-bottom: calc(150px + env(safe-area-inset-bottom, 0px)); }
+  .det-bar { bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
+  .cmp-bar { bottom: calc(84px + env(safe-area-inset-bottom, 0px)); }
+  .ai-fab, .ai-pill { bottom: calc(86px + env(safe-area-inset-bottom, 0px)); }
+  body:has(.det-bar) .ai-fab, body:has(.det-bar) .ai-pill { bottom: calc(150px + env(safe-area-inset-bottom, 0px)); }
+  .pwa-banner { bottom: calc(86px + env(safe-area-inset-bottom, 0px)); }
 }
 @media (max-width: 560px) {
   .top .nav .mm-panel .mm-group .btn { border-radius: 0; height: auto; background: transparent; padding: 10px 14px; font-size: 16px; }

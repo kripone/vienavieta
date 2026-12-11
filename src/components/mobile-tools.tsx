@@ -1,11 +1,41 @@
 "use client";
+import { useEffect, useRef, useState } from "react";
 import { useT } from "@/i18n/client";
 
-/** Telefonā: rinda virs rezultātiem – pa kreisi „Kārtot”, pa labi „Filtri” (atver filtru bloku). Datorā paslēpta. */
+/**
+ * Telefonā: „Kārtot” pa kreisi, „Filtri” pa labi.
+ * Ritinot uz leju josla paslēpjas, ritinot uz augšu parādās zem galvenes (kā AutoTrader).
+ */
 export function MobileTools({ active, sort }: { active: number; sort: React.ReactNode }) {
   const { t } = useT();
+  const ref = useRef<HTMLDivElement>(null);
+  const [stuck, setStuck] = useState(false);
+  const [visible, setVisible] = useState(true);
+
+  useEffect(() => {
+    let lastY = window.scrollY;
+    let ticking = false;
+    const onScroll = () => {
+      if (ticking) return;
+      ticking = true;
+      requestAnimationFrame(() => {
+        const y = window.scrollY;
+        const top = ref.current?.offsetTop ?? 0;
+        const isStuck = y > top + 80;
+        setStuck(isStuck);
+        if (!isStuck || y < lastY - 4) setVisible(true);
+        else if (y > lastY + 4) setVisible(false);
+        lastY = y;
+        ticking = false;
+      });
+    };
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
   return (
-    <div className="m-tools">
+    <div ref={ref} className={`m-tools${stuck ? " stuck" : ""}${visible ? " visible" : ""}`}>
       <label className="m-sort">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <path d="M7 4v16M3 8l4-4 4 4M17 20V4M13 16l4 4 4-4" />

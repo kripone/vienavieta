@@ -10,6 +10,12 @@ export function MobileMenu({ children }: { children: React.ReactNode }) {
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
+    const onOpen = () => setOpen(true);
+    window.addEventListener("vv-open-menu", onOpen);
+    return () => window.removeEventListener("vv-open-menu", onOpen);
+  }, []);
+
+  useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
     document.addEventListener("keydown", onKey);
