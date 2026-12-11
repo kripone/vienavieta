@@ -1188,7 +1188,7 @@ html { scroll-padding-top: 84px; }
 .mm-ico svg { width: 18px; height: 18px; }
 .acct-name { max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (min-width: 561px) { .side { top: 84px; max-height: calc(100dvh - 96px); } }
-@media (max-width: 860px) and (min-width: 561px) { .top .nav .hide-sm { display: none; } .top .nav .btn { padding: 0 11px; } }
+@media (max-width: 860px) and (min-width: 561px) { .top .nav span.hide-sm { display: none; } .top .nav .btn { padding: 0 11px; } }
 @media (max-width: 560px) {
   .top { padding-top: 0; }
   .top .wrap { width: 100%; border-radius: 0 0 20px 20px; padding: 8px 10px 8px 16px; border-top: 0; border-inline: 0; }
