@@ -650,3 +650,21 @@ export const trimNames = pgTable(
   },
   (t) => [uniqueIndex("trim_names_make_name_uq").on(t.make, t.name)],
 );
+
+/**
+ * VIN pārbaudes atskaites (`src/lib/vin-check.ts`, lapa `/vin-parbaude`). VIN glabājam tikai kā jaucējvērtību
+ * (`vin_hash`, sha256) un maskētu (`vin_masked`); atskaiti kešojam `VIN_CHECK.CACHE_DAYS`. `token` – privātā saite.
+ */
+export const vinReports = pgTable(
+  "vin_reports",
+  {
+    id: serial("id").primaryKey(),
+    vinHash: text("vin_hash").notNull(),
+    vinMasked: text("vin_masked").notNull(),
+    token: text("token").notNull(),
+    report: jsonb("report").notNull().$type<Record<string, unknown>>(),
+    searches: integer("searches").notNull().default(0),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("vin_reports_hash_idx").on(t.vinHash), uniqueIndex("vin_reports_token_uq").on(t.token)],
+);

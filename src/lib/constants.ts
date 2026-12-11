@@ -590,3 +590,15 @@ export const WARMUP_PATHS = [
 
 /** „Aizpildi ar AI” sludinājuma formā: cik reizes stundā viens lietotājs (`/api/listing-assist`). */
 export const LISTING_ASSIST_PER_HOUR = 15;
+
+/**
+ * VIN pārbaude (`/vin-parbaude`, `src/lib/vin-check.ts`): mūsu sludinājumu vēsture + Google meklēšana caur Gemini
+ * („Google Search grounding”; izsoļu lapas pašas neatveram un robotu pārbaudes neapejam). Izslēdz ar `VIN_CHECK=off`.
+ */
+export const VIN_CHECK = {
+  CACHE_DAYS: 30,
+  /** pārbaudes vienam IP diennaktī */
+  PER_IP_DAY: 5,
+  /** jaunas (ne kešotas) pārbaudes visai vietnei diennaktī */
+  DAILY_MAX: 100,
+} as const;

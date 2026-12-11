@@ -1117,3 +1117,32 @@ body:has(.det-bar) .ai-pill { bottom: 90px; }
 .partner-box { margin: 22px 0; padding: 16px 18px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
 .partner-box h2 { margin: 0 0 6px; font-size: 18px; }
 .partner-box p { margin: 0 0 10px; }
+
+/* VIN pārbaude (/vin-parbaude) */
+.vin-form { margin: 8px 0 24px; }
+.vin-form label { display: block; font-weight: 600; margin-bottom: 6px; }
+.vin-row { display: flex; gap: 8px; flex-wrap: wrap; }
+.vin-row input { flex: 1 1 260px; min-width: 0; font: 600 18px/1.2 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .06em; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--fg); text-transform: uppercase; }
+.vin-count { display: block; margin-top: 4px; color: var(--muted); }
+.vin-count.err, .vin-form .err { color: var(--accent); }
+.vin-steps { margin: 14px 0 0; padding-left: 20px; color: var(--muted); }
+.vin-steps li.done { color: var(--fg); }
+.vin-steps li.done::marker { content: "✓ "; }
+.vin-steps li.now { color: var(--fg); font-weight: 600; }
+.vin-about ul { padding-left: 20px; }
+.vin-page .note { color: var(--muted); font-size: 14px; }
+.vin-meta code { font-size: 16px; font-weight: 600; }
+.vin-summary { padding: 14px 16px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); margin: 16px 0; }
+.vin-summary p { margin: 6px 0 0; }
+.vin-summary.found { border-color: var(--accent); }
+.vin-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+.vin-list li { padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+.vin-list li small { display: block; color: var(--muted); margin: 4px 0; }
+.vin-list li p { margin: 4px 0; }
+.vin-list li.conf-low { opacity: .8; }
+.vf-head { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; font-size: 13px; color: var(--muted); margin-bottom: 4px; }
+.vf-type { font-weight: 600; color: var(--fg); }
+.vf-conf { padding: 1px 8px; border-radius: 99px; border: 1px solid var(--line); }
+.vf-conf.high { border-color: var(--accent); color: var(--accent); }
+.vin-sources { margin: 18px 0; }
+.vin-sources ul { padding-left: 20px; word-break: break-all; }
