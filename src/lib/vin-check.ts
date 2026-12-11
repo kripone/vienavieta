@@ -272,6 +272,7 @@ async function browserPage(url: string, vin: string): Promise<string | null> {
         return await page.content();
       } catch {
         const title = await page.title().catch(() => "");
+        console.log("vin-check browser wait:", attempt, title.slice(0, 80));
         if (!/just a moment|attention required|cloudflare|checking/i.test(title)) return null; // lapa ielādējās, bet VIN nav
         if (attempt < 3) await page.reload({ waitUntil: "domcontentloaded", timeout: 40_000 }).catch(() => {});
       }
@@ -321,7 +322,8 @@ async function fetchPlain(url: string): Promise<{ page?: Page; html?: string; un
 async function directSources(vin: string, extraUrls: string[]): Promise<{ pages: Page[]; unavailable: { domain: string; reason: string }[] }> {
   const pages: Page[] = [];
   const unavailable: { domain: string; reason: string }[] = [];
-  const add = (r: { page?: Page; unavailable?: string }, domain: string) => {
+  const add = (r: { page?: Page; unavailable?: string; html?: string }, domain: string) => {
+    console.log("vin-check source:", domain, r.unavailable ?? (r.page ? (r.page.text.toUpperCase().includes(vin) ? "ok" : `no_vin len=${r.page.text.length} title=${(r.html ?? "").match(/<title>([^<]{0,80})/i)?.[1] ?? ""}`) : "not_found"));
     if (r.unavailable) unavailable.push({ domain, reason: r.unavailable });
     else if (r.page && r.page.text.toUpperCase().includes(vin)) pages.push(r.page);
   };
