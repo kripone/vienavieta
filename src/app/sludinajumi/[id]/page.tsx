@@ -10,6 +10,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ContactReveal } from "@/components/contact-reveal";
 import { FinanceCalc } from "@/components/finance-calc";
+import { PARTNER_DEFAULTS, partnerUrl } from "@/lib/constants";
 import { FavBanner } from "@/components/fav-banner";
 import { FavButton } from "@/components/fav-button";
 import { ReportButton } from "@/components/report-button";
@@ -158,8 +159,12 @@ export default async function ListingPage(props: Props) {
     : null;
 
   const calcEl = l.status !== "active" ? null
-    : l.kind === "vehicle" && !l.deal?.match(/^(rent|day|buy)$/) && l.price >= FINANCE.lease.minPrice ? <FinanceCalc price={l.price} kind="lease" />
-    : l.kind === "property" && l.deal === "sell" && l.price >= FINANCE.mortgage.minPrice ? <FinanceCalc price={l.price} kind="mortgage" />
+    : l.kind === "vehicle" && !l.deal?.match(/^(rent|day|buy)$/) && l.price >= FINANCE.lease.minPrice ? <FinanceCalc price={l.price} kind="lease" applyUrl={partnerUrl(process.env.LEASING_PARTNER_URL, { price: l.price })} />
+    : l.kind === "property" && l.deal === "sell" && l.price >= FINANCE.mortgage.minPrice ? <FinanceCalc price={l.price} kind="mortgage" applyUrl={partnerUrl(process.env.MORTGAGE_PARTNER_URL, { price: l.price })} />
+    : null;
+  // auto vēstures pārbaude (partnera saite; VIN, ja zināms)
+  const historyUrl = l.kind === "vehicle" && (l.vehicleClass === "car" || l.vehicleClass === "moto") && l.status === "active"
+    ? partnerUrl(process.env.CAR_HISTORY_URL || PARTNER_DEFAULTS.carHistory, { vin: l.vin })
     : null;
   return (
     <main className="wrap">
@@ -285,6 +290,14 @@ export default async function ListingPage(props: Props) {
         {l.kind === "property" && l.lat != null && l.lon != null && <ListingMapLazy lat={l.lat} lon={l.lon} exact={l.geoPrecision === "street"} />}
         {vzd && <VzdDeals data={vzd} perM2={l.areaM2 ? Math.round(l.price / Number(l.areaM2)) : null} />}
         {history && <PriceHistory h={history} external={l.source !== "own"} speed={speed} />}
+        {historyUrl && (
+          <section className="partner-box">
+            <h2>{t("Pirms pērc – pārbaudi vēsturi")}</h2>
+            <p>{t("Nobraukuma ieraksti, negadījumi, īpašnieku skaits un vai auto nav zagts – pēc VIN koda.")}{l.vin ? ` VIN: ${l.vin}` : ""}</p>
+            <a className="btn" href={historyUrl} target="_blank" rel="sponsored nofollow noopener">{t("Pārbaudīt auto vēsturi")} ↗</a>
+            <p className="fine">{t("Maksas pakalpojums partnera vietnē; par pirkumu VienāVietā var saņemt komisiju.")}</p>
+          </section>
+        )}
         {calcEl && <div className="calc-body">{calcEl}</div>}
         <div className="calc-body"><FavBanner kind="h" loggedIn={Boolean(user)} /></div>
         {ext && (

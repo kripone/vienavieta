@@ -364,6 +364,25 @@ export const SS_COORDS_AT = new Date("2026-12-04T22:00:00Z");
 /** „Cik ātri pārdodas” (src/lib/sell-speed.ts): ss.com sludinājumi, kas parādījušies pēc FROM (pirmās ievākšanas
  *  sludinājumu īstais sākums nav zināms); vajag ≥MIN_N sludinājumu, no tiem ≥MIN_REMOVED noņemtu. */
 export const SELL_SPEED = { FROM: new Date("2026-11-12T00:00:00Z"), MIN_N: 40, MIN_REMOVED: 20 };
+/**
+ * Partneru saites (lietotājs 2026-12-11, ienākumi bez banneriem). Adreses no vides mainīgajiem, jo partneru ID
+ * izsniedz pēc reģistrācijas programmā: CAR_HISTORY_URL (piem. carVertical/autoDNA, „{vin}” aizvieto ar VIN, ja zināms),
+ * LEASING_PARTNER_URL, MORTGAGE_PARTNER_URL („{price}” → cena). Bez mainīgā: auto vēsturei – carVertical bez partnera ID,
+ * līzinga/hipotēkas poga netiek rādīta. Saitēm rel="sponsored".
+ */
+export const PARTNER_DEFAULTS = { carHistory: "https://www.carvertical.com/lv" };
+export function partnerUrl(tpl: string | undefined, vars: Record<string, string | number | null | undefined>): string | null {
+  if (!tpl) return null;
+  let u = tpl;
+  for (const [k, v] of Object.entries(vars)) u = u.replace(`{${k}}`, v == null ? "" : encodeURIComponent(String(v)));
+  u = u.replace(/\{\w+\}/g, "");
+  try {
+    const url = new URL(u);
+    if (!/^https?:$/.test(url.protocol)) return null;
+    if (!url.searchParams.has("utm_source")) url.searchParams.set("utm_source", "vienavieta");
+    return url.toString();
+  } catch { return null; }
+}
 export const DETAIL_RECHECK_BATCH = 10;
 /** dienā lēni, naktī (Rīgas laikā 1–7) – ātrāk, kad apmeklētāju maz */
 export function detailRecheckPauseMs(now = new Date()) {

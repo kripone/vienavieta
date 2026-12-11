@@ -19,7 +19,7 @@ export function monthlyPayment(loan: number, ratePct: number, n: number, balloon
 const dec = (n: number) => String(n).replace(".", ","); // latviski decimālkomats
 const clamp = (v: number, lo: number, hi: number) => (Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : lo);
 
-export function FinanceCalc({ price, kind }: { price: number; kind: "lease" | "mortgage" }) {
+export function FinanceCalc({ price, kind, applyUrl }: { price: number; kind: "lease" | "mortgage"; applyUrl?: string | null }) {
   const { t } = useT();
   const lease = kind === "lease";
   const d = lease ? FINANCE.lease : FINANCE.mortgage;
@@ -79,6 +79,12 @@ export function FinanceCalc({ price, kind }: { price: number; kind: "lease" | "m
           </dl>
         </div>
       </div>
+      {applyUrl && (
+        <p>
+          <a className="btn primary" href={applyUrl} target="_blank" rel="sponsored nofollow noopener">{lease ? t("Pieteikties līzingam") : t("Pieteikties kredītam")} ↗</a>{" "}
+          <span className="fine">{t("partnera vietnē")}</span>
+        </p>
+      )}
       <p className="fine">
         {t("Aptuvens aprēķins ar anuitātes maksājumiem, nav bankas piedāvājums. Reālā likme un nosacījumi atkarīgi no bankas vai līzinga devēja un tavas maksātspējas.")}
         {!lease && ` ${t("Bankas parasti prasa pirmo iemaksu vismaz 10–15%.")}`}

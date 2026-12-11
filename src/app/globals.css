@@ -1114,3 +1114,6 @@ body:has(.det-bar) .ai-pill { bottom: 90px; }
   .list.results-list.m2 .lcard .card-tools > :not(.fav) { display: none; }
   .list.results-list.m2 .lcard .card-tools .fav { width: 36px; height: 36px; top: 6px; right: 6px; }
 }
+.partner-box { margin: 22px 0; padding: 16px 18px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.partner-box h2 { margin: 0 0 6px; font-size: 18px; }
+.partner-box p { margin: 0 0 10px; }
