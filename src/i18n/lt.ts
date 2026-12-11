@@ -1260,6 +1260,8 @@ export const lt: Dict = {
   "Pārbaudītās saites": "Patikrintos nuorodos",
   "Pilna vēsture": "Pilna istorija",
   "Bezmaksas VIN pārbaude": "Nemokama VIN patikra",
+  "Avoti viens otram pretrunā": "Šaltiniai prieštarauja vienas kitam",
+  "Nepieejami avoti (robotu pārbaude vai kļūda, neapejam)": "Nepasiekiami šaltiniai (robotų patikra ar klaida, neapeiname)",
   "Akumulators no": "Baterija nuo",
   "Akumulators": "Baterija",
   "Akumulators, kWh": "Baterija, kWh",

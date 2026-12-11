@@ -50,6 +50,13 @@ export default async function VinReportPage(props: { params: Promise<{ token: st
         {r.error && <p className="note">{t("Interneta meklēšana šoreiz neizdevās – rādām tikai VienāVietā datus.")}</p>}
       </section>
 
+      {(r.conflicts?.length ?? 0) > 0 && (
+        <section className="vin-summary conflict">
+          <b>{t("Avoti viens otram pretrunā")}</b>
+          <ul>{r.conflicts!.map((c) => <li key={c}>{c}</li>)}</ul>
+        </section>
+      )}
+
       {r.own.length > 0 && (
         <section>
           <h2>{t("VienāVietā sludinājumi ar šo VIN")}</h2>
@@ -105,6 +112,10 @@ export default async function VinReportPage(props: { params: Promise<{ token: st
             ))}
           </ul>
         </details>
+      )}
+
+      {(r.sourcesUnavailable?.length ?? 0) > 0 && (
+        <p className="note">{t("Nepieejami avoti (robotu pārbaude vai kļūda, neapejam)")}: {r.sourcesUnavailable!.map((u) => u.domain).join(", ")}</p>
       )}
 
       {historyUrl && (

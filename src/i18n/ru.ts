@@ -1260,6 +1260,8 @@ export const ru: Dict = {
   "Pārbaudītās saites": "Проверенные ссылки",
   "Pilna vēsture": "Полная история",
   "Bezmaksas VIN pārbaude": "Бесплатная проверка VIN",
+  "Avoti viens otram pretrunā": "Источники противоречат друг другу",
+  "Nepieejami avoti (robotu pārbaude vai kļūda, neapejam)": "Недоступные источники (проверка на робота или ошибка, не обходим)",
   "Akumulators no": "Батарея от",
   "Akumulators": "Батарея",
   "Akumulators, kWh": "Батарея, кВт·ч",

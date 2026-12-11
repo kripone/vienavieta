@@ -1252,6 +1252,8 @@ export const en: Dict = {
   "Pārbaudītās saites": "Links checked",
   "Pilna vēsture": "Full history",
   "Bezmaksas VIN pārbaude": "Free VIN check",
+  "Avoti viens otram pretrunā": "Sources contradict each other",
+  "Nepieejami avoti (robotu pārbaude vai kļūda, neapejam)": "Unavailable sources (bot check or error, not bypassed)",
   "Akumulators no": "Battery from",
   "Akumulators": "Battery",
   "Akumulators, kWh": "Battery, kWh",
