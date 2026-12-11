@@ -105,3 +105,26 @@ databases:
     diskSizeGB: 5 # 2026-11-28: 1 GB pietrūka (WAL), palielināts uz 5 GB
     databaseName: vienavieta
     user: vienavieta
+
+  # Fona darbi (ievākšana ar Playwright, dublikāti, paziņojumi, IndexNow) atsevišķi no vietnes (2026-12-11),
+  # lai ievākšana nebremzē lapas. Kad šis serviss darbojas, web servisam iestata BACKGROUND_JOBS=off.
+  - type: worker
+    name: vienavieta-worker
+    runtime: node
+    region: frankfurt
+    plan: standard # 2 GB: chromium + ievākšana; 512 MB nepietika (2026-11-25)
+    buildCommand: npm ci && npx playwright install chromium
+    startCommand: npm run worker
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NODE_ENV
+        value: production
+      - key: PLAYWRIGHT_BROWSERS_PATH
+        value: "0"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: vienavieta-db
+          property: connectionString
+      # pārējie (APP_URL, BREVO_API_KEY, VAPID_*, GEMINI_API_KEY, GOOGLE_MAPS_*, INDEXNOW_KEY, TELEGRAM_*) – kā web servisam
