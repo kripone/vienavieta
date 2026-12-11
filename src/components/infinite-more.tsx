@@ -3,7 +3,25 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useT } from "@/i18n/client";
 import { loadMoreListings } from "@/app/more-actions";
 
-/** Ritinot uz leju, pievieno nākamās lapas sludinājumus tajā pašā sarakstā. Lapu saites (.pager) paliek meklētājiem. */
+// Next klienta navigācija „Atpakaļ” = popstate (pilna pārlāde – performance navigation „back_forward”)
+let lastPop = 0;
+if (typeof window !== "undefined") window.addEventListener("popstate", () => { lastPop = Date.now(); });
+
+const key = () => `vv-inf:${location.pathname}${location.search}`;
+function readSaved(): { next: number; y: number } | null {
+  try {
+    const v = JSON.parse(sessionStorage.getItem(key()) ?? "null");
+    return v && Number.isFinite(v.next) && Number.isFinite(v.y) ? v : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Ritinot uz leju, pievieno nākamās lapas sludinājumus tajā pašā sarakstā. Lapu saites (.pager) paliek meklētājiem.
+ * Ielādēto lapu skaitu un ritināšanas vietu glabā sessionStorage: atgriežoties ar „Atpakaļ”, ielādē tās pašas
+ * lapas vienā pieprasījumā un aizritina uz to pašu vietu.
+ */
 export function InfiniteMore({ flat, page, pages }: { flat: Record<string, string>; page: number; pages: number }) {
   const { t } = useT();
   const [chunks, setChunks] = useState<React.ReactNode[]>([]);
@@ -12,21 +30,60 @@ export function InfiniteMore({ flat, page, pages }: { flat: Record<string, strin
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
-  const auto = chunks.length < 10; // pēc 10 automātiskām lapām – ar pogu (lai var tikt līdz lapas apakšai)
+  const nextRef = useRef(next);
+  nextRef.current = next;
+  const auto = next - page <= 10; // pēc 10 automātiskām lapām – ar pogu (lai var tikt līdz lapas apakšai)
 
-  const load = useCallback(async () => {
-    if (busy || !more) return;
+  const fetchPages = useCallback(async (from: number, count: number) => {
     setBusy(true); setErr(false);
     try {
-      const r = await loadMoreListings(flat, next);
-      setChunks((c) => [...c, <div key={next} style={{ display: "contents" }}>{r.cards}</div>]);
-      setNext((n) => n + 1);
+      const r = await loadMoreListings(flat, from, count);
+      setChunks((c) => [...c, <div key={from} style={{ display: "contents" }}>{r.cards}</div>]);
+      setNext(r.next);
       setMore(r.hasMore);
+      return true;
     } catch {
       setErr(true);
+      return false;
+    } finally {
+      setBusy(false);
     }
-    setBusy(false);
-  }, [busy, more, flat, next]);
+  }, [flat]);
+
+  const load = useCallback(() => { if (!busy && more) void fetchPages(next, 1); }, [busy, more, next, fetchPages]);
+
+  // atgriešanās ar „Atpakaļ”: tās pašas lapas un tā pati vieta
+  useEffect(() => {
+    const nav = performance.getEntriesByType?.("navigation")[0] as PerformanceNavigationTiming | undefined;
+    const back = Date.now() - lastPop < 4000 || nav?.type === "back_forward";
+    const saved = back ? readSaved() : null;
+    if (!saved || saved.next <= page + 1) return;
+    let cancelled = false;
+    (async () => {
+      const ok = await fetchPages(page + 1, Math.min(10, saved.next - page - 1));
+      if (ok && !cancelled) requestAnimationFrame(() => requestAnimationFrame(() => window.scrollTo(0, saved.y)));
+    })();
+    return () => { cancelled = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // saglabā stāvokli (ritinot un aizejot)
+  useEffect(() => {
+    let tm: ReturnType<typeof setTimeout> | null = null;
+    const save = () => {
+      try { sessionStorage.setItem(key(), JSON.stringify({ next: nextRef.current, y: Math.round(window.scrollY) })); } catch {}
+    };
+    const onScroll = () => { if (!tm) tm = setTimeout(() => { tm = null; save(); }, 250); };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("pagehide", save);
+    document.addEventListener("click", save, true); // pirms pārejas uz sludinājumu
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("pagehide", save);
+      document.removeEventListener("click", save, true);
+      if (tm) clearTimeout(tm);
+    };
+  }, []);
 
   useEffect(() => {
     if (page > 1) return; // no vidus lapas (?page=3) saites „Iepriekšējā” paliek
@@ -34,11 +91,11 @@ export function InfiniteMore({ flat, page, pages }: { flat: Record<string, strin
     return () => document.documentElement.classList.remove("inf-on");
   }, [page]);
   useEffect(() => {
-    if (!auto || !more || err || !ref.current) return;
+    if (!auto || !more || err || busy || !ref.current) return;
     const io = new IntersectionObserver((e) => { if (e[0].isIntersecting) load(); }, { rootMargin: "800px 0px" });
     io.observe(ref.current);
     return () => io.disconnect();
-  }, [auto, more, err, load]);
+  }, [auto, more, err, busy, load]);
 
   return (
     <>
