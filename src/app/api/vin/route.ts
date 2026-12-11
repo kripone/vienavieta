@@ -3,7 +3,7 @@ import { clientIp, overLimit } from "@/lib/client-ip";
 import { VIN_CHECK } from "@/lib/constants";
 import { cachedVinReport, isValidVin, normalizeVin, runVinCheck, saveVinReport, vinChecksToday } from "@/lib/vin-check";
 
-export const maxDuration = 90;
+export const maxDuration = 150;
 
 /** POST /api/vin { vin, lang } → { token } (atskaite /vin-parbaude/atskaite/<token>). Kešs pēc VIN jaucējvērtības. */
 export async function POST(req: Request) {

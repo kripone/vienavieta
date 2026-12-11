@@ -215,9 +215,10 @@ function verifyFindings(vin: string, out: GeminiOut | null, chunks: { url: strin
 
 
 // ---------- Tiešie avoti ----------
-// Vaicājam tikai lapas, ko avota robots.txt atļauj (pārbaudīts 2026-12-11: stat.vin atļauj /cars/,
-// bid.cars – /en/lot/). Godīgs User-Agent; ja avots rāda robotu pārbaudi (Cloudflare u.c.) vai 403/429 –
-// avots „nepieejams”, to NEAPEJAM. Lapu saturu neglabājam – tikai mūsu atskaites faktus un saiti.
+// Vaicājam lapas, ko avota robots.txt atļauj (pārbaudīts 2026-12-11: stat.vin atļauj /cars/, bid.cars – /en/lot/).
+// Vispirms parasts HTTP; ja avots rāda robotu pārbaudi (Cloudflare u.c.) vai 403/429 – reāls pārlūks (Playwright),
+// kā autoplius/city24 importētājiem (lietotājs atļāva 2026-12-11; izslēdz ar VIN_BROWSER=off). CAPTCHA risināšanas
+// servisus neizmantojam. Lapu saturu neglabājam – tikai mūsu atskaites faktus un saiti.
 const UA = "Mozilla/5.0 (compatible; VienaVietaBot/1.0; +https://vienavieta.lv/dati)";
 
 type Page = { url: string; domain: string; text: string };
@@ -235,7 +236,74 @@ function htmlToText(html: string): string {
     .trim();
 }
 
-async function fetchPage(url: string): Promise<{ page?: Page; html?: string; unavailable?: string }> {
+// ---- reāls pārlūks: viens vienlaikus, aizveram pēc katras pārbaudes (atmiņa) ----
+let browserChain: Promise<unknown> = Promise.resolve();
+let vinBrowser: Promise<import("playwright").BrowserContext> | null = null;
+
+async function vinContext() {
+  if (!vinBrowser) {
+    vinBrowser = (async () => {
+      const { chromium } = await import("playwright");
+      const b = await chromium.launch({ headless: true, timeout: 30_000, args: ["--no-sandbox", "--disable-setuid-sandbox", "--disable-dev-shm-usage", "--disable-blink-features=AutomationControlled"] });
+      return b.newContext({ locale: "en-US", userAgent: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36" });
+    })().catch((e) => {
+      vinBrowser = null;
+      throw e;
+    });
+  }
+  return vinBrowser;
+}
+
+async function closeVinBrowser() {
+  const c = vinBrowser;
+  vinBrowser = null;
+  if (c) await c.then((ctx) => ctx.browser()?.close()).catch(() => {});
+}
+
+/** Lapa reālā pārlūkā: gaida, līdz pārbaude beidzas un lapā parādās VIN (līdz 3 mēģinājumiem). */
+async function browserPage(url: string, vin: string): Promise<string | null> {
+  const ctx = await vinContext();
+  const page = await ctx.newPage();
+  try {
+    await page.goto(url, { waitUntil: "domcontentloaded", timeout: 40_000 });
+    for (let attempt = 1; attempt <= 3; attempt++) {
+      try {
+        await page.waitForFunction((v) => document.body?.innerText.toUpperCase().includes(v), vin, { timeout: 25_000 });
+        return await page.content();
+      } catch {
+        const title = await page.title().catch(() => "");
+        if (!/just a moment|attention required|cloudflare|checking/i.test(title)) return null; // lapa ielādējās, bet VIN nav
+        if (attempt < 3) await page.reload({ waitUntil: "domcontentloaded", timeout: 40_000 }).catch(() => {});
+      }
+    }
+    return null;
+  } finally {
+    await page.close().catch(() => {});
+  }
+}
+
+async function fetchViaBrowser(url: string, vin: string): Promise<{ page?: Page; html?: string; unavailable?: string }> {
+  if (process.env.VIN_BROWSER === "off") return { unavailable: "robot_check" };
+  const run = browserChain.then(async () => {
+    try {
+      const html = await browserPage(url, vin);
+      return html ? { page: { url, domain: host(url), text: htmlToText(html) }, html } : { unavailable: "robot_check" };
+    } catch (e) {
+      console.error("vin-check browser:", e instanceof Error ? e.message.slice(0, 200) : e);
+      return { unavailable: "browser_error" };
+    }
+  });
+  browserChain = run.catch(() => {});
+  return run;
+}
+
+async function fetchPage(url: string, vin: string): Promise<{ page?: Page; html?: string; unavailable?: string }> {
+  const r = await fetchPlain(url);
+  if (r.unavailable && /robot_check|http_403|http_429|http_503/.test(r.unavailable)) return fetchViaBrowser(url, vin);
+  return r;
+}
+
+async function fetchPlain(url: string): Promise<{ page?: Page; html?: string; unavailable?: string }> {
   const domain = host(url);
   try {
     const r = await fetch(url, { headers: { "user-agent": UA, accept: "text/html", "accept-language": "en" }, redirect: "follow", signal: AbortSignal.timeout(15_000) });
@@ -258,7 +326,7 @@ async function directSources(vin: string, extraUrls: string[]): Promise<{ pages:
     else if (r.page && r.page.text.toUpperCase().includes(vin)) pages.push(r.page);
   };
 
-  const stat = await fetchPage(`https://stat.vin/cars/${vin}`);
+  const stat = await fetchPage(`https://stat.vin/cars/${vin}`, vin);
   add(stat, "stat.vin");
 
   // bid.cars loti: no Google saitēm un no stat.vin teksta (IAAI → "0-", Copart → "1-")
@@ -277,7 +345,7 @@ async function directSources(vin: string, extraUrls: string[]): Promise<{ pages:
     if (!/iaai|insurance auto|copart/i.test(around)) { lots.add(`0-${m[1]}`); lots.add(`1-${m[1]}`); }
   }
   for (const lot of [...lots].slice(0, 4)) {
-    const r = await fetchPage(`https://bid.cars/en/lot/${lot}/${vin}`);
+    const r = await fetchPage(`https://bid.cars/en/lot/${lot}/${vin}`, vin);
     add(r, "bid.cars");
     if (r.unavailable) break;
   }
@@ -368,7 +436,7 @@ export async function runVinCheck(vin: string, lang: string): Promise<VinReport>
     error = e instanceof Error ? e.message.slice(0, 300) : String(e);
     console.error("vin-check:", error);
   }
-  const direct = await directSources(vin, grounded.chunks.map((c) => c.url));
+  const direct = await directSources(vin, grounded.chunks.map((c) => c.url)).finally(() => closeVinBrowser());
   sourcesUnavailable = direct.unavailable;
   const ex = await extractFromPages(vin, lang, direct.pages);
   conflicts = ex.conflicts;
