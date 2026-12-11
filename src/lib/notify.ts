@@ -4,7 +4,7 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { and, asc, eq, inArray, isNotNull, isNull, lt, or, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
-import { MAX_EMAILS_PER_RUN } from "./constants";
+import { MAX_EMAILS_PER_RUN, SIMILAR } from "./constants";
 import { escapeHtml, sendMail } from "./email";
 import { formatPrice, plural } from "./format";
 import { locationLabel } from "./listings";
@@ -15,7 +15,7 @@ import { makeT, type Locale } from "@/i18n/core";
 import { DICTS } from "@/i18n/dicts";
 import { trTitle } from "@/i18n/content";
 
-const { savedSearches, users, favorites, listings, places, regions } = schema;
+const { savedSearches, users, favorites, listings, places, regions, similarAlerts } = schema;
 
 const appUrl = () => (process.env.APP_URL || process.env.BETTER_AUTH_URL || "http://localhost:3000").replace(/\/$/, "");
 
@@ -101,6 +101,17 @@ function dropPush(locale: Locale, items: Item[]): PushMessage {
     return { title: t("Cena samazināta"), body: `${trTitle(it.title, t)}: ${formatPrice(it.oldPrice ?? it.price)} → ${formatPrice(it.price)}`, url: `/sludinajumi/${it.id}`, tag: "drop" };
   }
   return { title: t("Favorītiem samazināta cena ({n})", { n: items.length }), body: items.slice(0, 3).map((i) => trTitle(i.title, t)).join(" · ").slice(0, 180), url: "/favoriti", tag: "drop" };
+}
+
+function similarPush(locale: Locale, items: (Item & { favTitle: string; favPrice: number })[]): PushMessage {
+  const { t } = makeT(locale, DICTS[locale]);
+  const it = items[0];
+  return {
+    title: t("Līdzīgs auto lētāk"),
+    body: `${trTitle(it.title, t)} — ${formatPrice(it.price)} (${t("favorīts")}: ${formatPrice(it.favPrice)})`.slice(0, 180),
+    url: items.length === 1 ? `/sludinajumi/${it.id}` : "/favoriti",
+    tag: "similar",
+  };
 }
 
 // ---------- darbs ----------
@@ -282,6 +293,93 @@ export async function runNotifications(now = new Date()): Promise<RunResult> {
       for (const it of u.items) {
         await db.update(favorites).set({ notifiedPrice: it.price }).where(and(eq(favorites.userId, userId), eq(favorites.listingId, it.id)));
       }
+    }
+  }
+
+  // 3) „Līdzīgs auto lētāk” (2026-12-11): jauns (pēdējās SIMILAR.NEW_HOURS) tā paša modeļa auto ±1 gads, ne lielāks
+  // nobraukums un vismaz par SIMILAR.CHEAPER lētāks nekā favorīts → tie paši kanāli kā cenu kritumiem; katru sludinājumu vienreiz.
+  const sim = await db.execute<{
+    user_id: string; email: string; want_email: boolean; want_push: boolean; want_tg: boolean; tg_chat: string | null;
+    fav_id: string; fav_title: string; fav_price: number;
+    id: string; title: string; price: number; deal: string | null; place: string | null; region: string | null; region_kind: "city" | "municipality" | null;
+  }>(sql`
+    select u.id as user_id, u.email, u.notify_price_drops as want_email, u.push_price_drops as want_push, u.telegram_price_drops as want_tg, u.telegram_chat_id as tg_chat,
+           f.id as fav_id, f.title as fav_title, f.price as fav_price,
+           c.id, c.title, c.price, c.deal, p.name as place, r.name as region, r.kind as region_kind
+    from favorites fv
+    join users u on u.id = fv.user_id and u.blocked_at is null and (u.notify_price_drops or u.push_price_drops or u.telegram_price_drops)
+    join listings f on f.id = fv.listing_id and f.status = 'active' and f.kind = 'vehicle' and f.model_id is not null and f.year is not null and f.price > 0
+    join lateral (
+      select l.* from listings l
+      where l.status = 'active' and l.kind = 'vehicle' and l.model_id = f.model_id
+        and l.year between f.year - 1 and f.year + 1
+        and l.created_at > now() - make_interval(hours => ${SIMILAR.NEW_HOURS}::int)
+        and l.price > 0 and l.price <= f.price * ${1 - SIMILAR.CHEAPER}::float8 and l.price >= f.price * ${SIMILAR.MIN_RATIO}::float8
+        and (f.mileage_km is null or l.mileage_km is null or l.mileage_km <= f.mileage_km * ${SIMILAR.KM_RATIO}::float8)
+        and (f.fuel is null or l.fuel is null or l.fuel = f.fuel) and (f.gearbox is null or l.gearbox is null or l.gearbox = f.gearbox)
+        and l.defects is null and l.id <> f.id and coalesce(l.group_key, l.id) <> coalesce(f.group_key, f.id)
+        and not exists (select 1 from favorites x where x.user_id = fv.user_id and x.listing_id = l.id)
+        and not exists (select 1 from similar_alerts a where a.user_id = fv.user_id and a.listing_id = l.id)
+      order by l.price limit 2
+    ) c on true
+    left join places p on p.id = c.place_id
+    left join regions r on r.id = p.region_id
+    limit 500`);
+  const simUser = new Map<string, { email: string; wantEmail: boolean; wantPush: boolean; wantTg: boolean; tgChat: string | null; items: (Item & { favId: string; favTitle: string; favPrice: number })[] }>();
+  for (const r of sim.rows) {
+    const u = simUser.get(r.user_id) ?? { email: r.email, wantEmail: r.want_email, wantPush: r.want_push, wantTg: r.want_tg, tgChat: r.tg_chat, items: [] };
+    if (u.items.length < SIMILAR.MAX_PER_USER && !u.items.some((x) => x.id === r.id)) {
+      u.items.push({ id: r.id, title: r.title, price: Number(r.price), deal: r.deal, place: r.place, region: r.region, regionKind: r.region_kind, oldPrice: Number(r.fav_price), favId: r.fav_id, favTitle: r.fav_title, favPrice: Number(r.fav_price) });
+    }
+    simUser.set(r.user_id, u);
+  }
+  for (const [userId, u] of simUser) {
+    if (u.wantEmail && budget <= 0) continue;
+    let delivered = false;
+    const lines = u.items.map((i) => ({ ...i, oldPrice: undefined }));
+    if (u.wantEmail) {
+      try {
+        await sendMail({
+          to: u.email,
+          subject: `Līdzīgs auto lētāk: ${u.items[0].title} — ${formatPrice(u.items[0].price)}`,
+          html: layout(
+            `Parādījies līdzīgs auto lētāk nekā tavs favorīts <b>${escapeHtml(u.items[0].favTitle)}</b> (${formatPrice(u.items[0].favPrice)}):`,
+            `<table style="width:100%;border-collapse:collapse">${itemsHtml(lines)}</table>`,
+            `<a href="${appUrl()}/favoriti" style="color:#5d6475">Mani favorīti</a> · <a href="${escapeHtml(unsubscribeUrl("p", userId))}" style="color:#5d6475">Vairs nesūtīt cenu paziņojumus</a>`,
+          ),
+          text: `Līdzīgs auto lētāk nekā favorīts ${u.items[0].favTitle} (${formatPrice(u.items[0].favPrice)}):\n\n${itemsText(lines)}\n\nAtrakstīties: ${unsubscribeUrl("p", userId)}`,
+        });
+        budget--;
+        res.priceEmails++;
+        delivered = true;
+      } catch (err) {
+        res.errors++;
+        console.error("Līdzīgā auto e-pasts neizdevās:", err instanceof Error ? err.message : err);
+        continue;
+      }
+    }
+    if (u.wantPush) {
+      try {
+        const n = await pushToUser(userId, (loc) => similarPush(loc, u.items));
+        res.pushes += n;
+        if (n) delivered = true;
+      } catch (err) {
+        res.errors++;
+        console.error("Push neizdevās:", err instanceof Error ? err.message : err);
+      }
+    }
+    if (u.wantTg && u.tgChat) {
+      try {
+        await sendTelegram(u.tgChat, `🔎 <b>Līdzīgs auto lētāk</b> (favorīts: ${escapeHtml(u.items[0].favTitle)}, ${formatPrice(u.items[0].favPrice)})\n${itemsTg(lines)}`.slice(0, 4000));
+        res.telegrams++;
+        delivered = true;
+      } catch (err) {
+        res.errors++;
+        console.error("Telegram neizdevās:", err instanceof Error ? err.message : err);
+      }
+    }
+    if (delivered || !u.wantEmail) {
+      await db.insert(similarAlerts).values(u.items.map((i) => ({ userId, listingId: i.id, favoriteId: i.favId }))).onConflictDoNothing();
     }
   }
   return res;

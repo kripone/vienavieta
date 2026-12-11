@@ -331,6 +331,19 @@ export const favorites = pgTable(
   (t) => [primaryKey({ columns: [t.userId, t.listingId] })],
 );
 
+/** „Līdzīgs auto lētāk” (2026-12-11): kuriem sludinājumiem lietotājam jau sūtīts paziņojums (katru vienreiz). */
+export const similarAlerts = pgTable(
+  "similar_alerts",
+  {
+    userId: text("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    listingId: text("listing_id").notNull().references(() => listings.id, { onDelete: "cascade" }),
+    /** favorīts, kuram atrasts lētākais līdzinieks */
+    favoriteId: text("favorite_id").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.listingId] })],
+);
+
 /** Favorītu saraksta kopīgošana ar saiti (/saraksts/<token>); atsauc ar revokedAt. Privātās piezīmes kopīgotajā skatā nerāda. */
 export const favoriteShares = pgTable("favorite_shares", {
   id: id(),

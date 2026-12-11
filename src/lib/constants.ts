@@ -383,6 +383,10 @@ export function partnerUrl(tpl: string | undefined, vars: Record<string, string 
     return url.toString();
   } catch { return null; }
 }
+/** „Līdzīgs auto lētāk” paziņojumi (notify.ts 3. daļa): jauns ≤NEW_HOURS, vismaz CHEAPER lētāks, bet ne lētāks par
+ *  MIN_RATIO no favorīta cenas (aizdomīgi lēti = bojāts/daļām), tā pati degviela un kārba (ja zināmas), nobraukums ≤ KM_RATIO×,
+ *  ne vairāk kā MAX_PER_USER kārtā. */
+export const SIMILAR = { NEW_HOURS: 26, CHEAPER: 0.08, MIN_RATIO: 0.65, KM_RATIO: 1.2, MAX_PER_USER: 3 };
 export const DETAIL_RECHECK_BATCH = 10;
 /** dienā lēni, naktī (Rīgas laikā 1–7) – ātrāk, kad apmeklētāju maz */
 export function detailRecheckPauseMs(now = new Date()) {

@@ -71,6 +71,7 @@ export default async function NotificationsPage() {
         <h2>{t("Favorīti")}</h2>
         <PriceDropToggle on={user.notifyPriceDrops} />
         {hasPush && <PricePushToggle on={user.pushPriceDrops} />}
+        <p className="fine">{t("Ar šiem pašiem iestatījumiem ziņojam arī, ja parādās līdzīgs auto lētāk nekā tavs favorīts (tas pats modelis ±1 gads, ne lielāks nobraukums, vismaz 8% lētāks).")}</p>
       </section>
     </main>
   );
