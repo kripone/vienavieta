@@ -13,7 +13,7 @@ import { soft } from "@/lib/errors";
 export async function generateMetadata(props: { searchParams: Promise<Record<string, string | string[] | undefined>> }): Promise<Metadata> {
   const { t, locale } = await getT();
   const filtered = Object.keys(await props.searchParams).length > 0;
-  return { alternates: langAlternates("/cenu-kritumi", locale), robots: filtered ? { index: false, follow: true } : undefined, title: t("Cenu kritumi"), description: t("Sludinājumi, kuriem pēdējās dienās samazināta cena: auto un nekustamais īpašums.") };
+  return { alternates: langAlternates("/cenu-kritumi", locale), robots: filtered ? { index: false, follow: true } : undefined, title: t("Lielākie cenu kritumi Latvijā — auto un īpašumi"), description: t("Lielākie cenu kritumi Latvijā šonedēļ: auto un nekustamā īpašuma sludinājumi, kuriem samazināta cena, ar veco un jauno cenu.") };
 }
 export const dynamic = "force-dynamic";
 
@@ -34,6 +34,7 @@ export default async function DropsPage(props: { searchParams: Promise<Record<st
     recentChanges({ kind, days: Number(days), limit: CHANGES_PER_PAGE, offset: (page - 1) * CHANGES_PER_PAGE, dir: up ? "up" : "down", order: tab === "jaunakie" ? "time" : "pct" }).catch(soft("cenu-kritumi", [])),
     changeCounts({ kind, days: Number(days) }).catch(soft("cenu-kritumi", null)),
   ]);
+  const topDrops = !up && days === "7" && page === 1 ? await recentChanges({ days: 7, limit: 3, dir: "down", order: "pct" }).catch(soft("cenu-kritumi", [])) : [];
   const [also, evals, vzd] = await Promise.all([
     alsoAt(rows.map((r) => r.card)).catch(soft("cenu-kritumi", new Map())),
     priceEvals(rows.map((r) => r.card.id)).catch(soft("cenu-kritumi", new Map())),
@@ -58,6 +59,21 @@ export default async function DropsPage(props: { searchParams: Promise<Record<st
           ? t("Sludinājumi, kuriem cena paaugstināta {period}.", { period: t(PERIODS[days]) })
           : t("Sludinājumi, kuriem cena samazināta {period}. Visu sarakstu var kārtot arī meklēšanā: „Lielākais cenu kritums”.", { period: t(PERIODS[days]) })}
       </p>
+      {counts && !up && (
+        <p className="facts">
+          {t("Pēdējās {period} cena samazināta {n} sludinājumiem, paaugstināta {m} sludinājumiem.", { period: t(PERIODS[days]), n: String(counts.down), m: String(counts.up) })}
+        </p>
+      )}
+      {topDrops.length > 0 && (
+        <section className="model-info">
+          <h2>{t("Lielākie cenu kritumi Latvijā šonedēļ")}</h2>
+          <ul>
+            {topDrops.map(({ card, prev, pct }) => (
+              <li key={card.id}><a href={`/sludinajumi/${card.id}`}>{card.title}</a>: {money(prev, card.deal)} → <b>{money(card.price, card.deal)}</b> (−{Math.abs(pct)}%)</li>
+            ))}
+          </ul>
+        </section>
+      )}
       <nav className="seg mod-tabs" aria-label={t("Skats")}>
         {(Object.keys(TABS) as Tab[]).map((x) => (
           <a key={x} href={q({ k, d: days, tab: x })} aria-current={tab === x ? "page" : undefined}>

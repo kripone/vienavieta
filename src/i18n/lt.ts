@@ -1357,4 +1357,11 @@ export const lt: Dict = {
   "Piedāvājuma cenas ir sludinājumu cenas, nevis darījumu cenas.": "Pasiūlymo kainos yra skelbimų, o ne sandorių kainos.",
   "Dzīvokļu cenas apkaimē {name} — {p} €/m²": "Butų kainos rajone {name} — {p} €/m²",
 
+  "Kas ir {name}?": "Kas yra {name}?",
+  "Pašlaik {n} sludinājumi, kvadrātmetra cenas mediāna {p} €/m².": "Šiuo metu {n} skelbimų, kvadratinio metro kainos mediana {p} €/m².",
+  "Lielākie cenu kritumi Latvijā — auto un īpašumi": "Didžiausi kainų kritimai Latvijoje — automobiliai ir nekilnojamasis turtas",
+  "Lielākie cenu kritumi Latvijā šonedēļ": "Didžiausi kainų kritimai Latvijoje šią savaitę",
+  "Pēdējās {period} cena samazināta {n} sludinājumiem, paaugstināta {m} sludinājumiem.": "Per pastarąsias {period} kaina sumažinta {n} skelbimuose, padidinta {m} skelbimuose.",
+  "Lielākie cenu kritumi Latvijā šonedēļ: auto un nekustamā īpašuma sludinājumi, kuriem samazināta cena, ar veco un jauno cenu.": "Didžiausi kainų kritimai Latvijoje šią savaitę: automobilių ir nekilnojamojo turto skelbimai su sumažinta kaina, sena ir nauja kaina.",
+
 };

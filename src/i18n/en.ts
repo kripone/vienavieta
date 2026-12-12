@@ -1349,4 +1349,11 @@ export const en: Dict = {
   "Piedāvājuma cenas ir sludinājumu cenas, nevis darījumu cenas.": "Asking prices are listing prices, not transaction prices.",
   "Dzīvokļu cenas apkaimē {name} — {p} €/m²": "Flat prices in {name} — {p} €/m²",
 
+  "Kas ir {name}?": "What is {name}?",
+  "Pašlaik {n} sludinājumi, kvadrātmetra cenas mediāna {p} €/m².": "Currently {n} listings, median price per square metre {p} €/m².",
+  "Lielākie cenu kritumi Latvijā — auto un īpašumi": "Biggest price drops in Latvia — cars and property",
+  "Lielākie cenu kritumi Latvijā šonedēļ": "Biggest price drops in Latvia this week",
+  "Pēdējās {period} cena samazināta {n} sludinājumiem, paaugstināta {m} sludinājumiem.": "In the last {period}, prices were reduced on {n} listings and raised on {m} listings.",
+  "Lielākie cenu kritumi Latvijā šonedēļ: auto un nekustamā īpašuma sludinājumi, kuriem samazināta cena, ar veco un jauno cenu.": "The biggest price drops in Latvia this week: car and property listings with reduced prices, showing old and new prices.",
+
 };

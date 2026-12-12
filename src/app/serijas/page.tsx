@@ -7,6 +7,7 @@ import { langAlternates } from "@/lib/seo";
 import { SERIES_GROUPS } from "@/lib/constants";
 import { SERIES_DOC, seriesAnchor } from "@/content/series";
 import { seriesStats } from "@/lib/series-stats";
+import { JsonLd } from "@/components/json-ld";
 
 export const dynamic = "force-dynamic";
 
@@ -26,6 +27,7 @@ export default async function SeriesPage() {
 
   return (
     <main className="wrap series-page">
+      <JsonLd data={{ "@context": "https://schema.org", "@type": "FAQPage", mainEntity: Object.values(SERIES_GROUPS).flat().map((s) => ({ "@type": "Question", name: t("Kas ir {name}?", { name: t(s) }), acceptedAnswer: { "@type": "Answer", text: `${d.items[s].text}${stats[s]?.m2 != null && stats[s].n >= 5 ? ` ${t("Pašlaik {n} sludinājumi, kvadrātmetra cenas mediāna {p} €/m².", { n: formatNumber(stats[s].n), p: formatNumber(stats[s].m2!) })}` : ""}` } })) }} />
       <h1>{d.title}</h1>
       <p className="lead">{d.intro}</p>
       {priced.length > 1 && (
@@ -71,8 +73,8 @@ export default async function SeriesPage() {
           <h2>{d.groups[g]}</h2>
           {SERIES_GROUPS[g].map((s) => (
             <article key={s} id={seriesAnchor(s)} className="series-item">
-              <h3>{t(s)} <small>· {d.items[s].era}</small></h3>
-              <p>{d.items[s].text}</p>
+              <h3>{t("Kas ir {name}?", { name: t(s) })} <small>· {d.items[s].era}</small></h3>
+              <p>{d.items[s].text}{stats[s]?.m2 != null && stats[s].n >= 5 ? ` ${t("Pašlaik {n} sludinājumi, kvadrātmetra cenas mediāna {p} €/m².", { n: formatNumber(stats[s].n), p: formatNumber(stats[s].m2!) })}` : ""}</p>
               {stats[s]?.n ? <a href={href(s)}>{d.more} ({formatNumber(stats[s].n)}) →</a> : null}
             </article>
           ))}
