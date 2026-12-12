@@ -1216,7 +1216,7 @@ export const ru: Dict = {
   "Pirms pērc – pārbaudi vēsturi": "Перед покупкой проверьте историю",
   "Nobraukuma ieraksti, negadījumi, īpašnieku skaits un vai auto nav zagts – pēc VIN koda.": "Записи пробега, ДТП, число владельцев и проверка на угон – по VIN-коду.",
   "Pārbaudīt auto vēsturi": "Проверить историю авто",
-  "Maksas pakalpojums partnera vietnē; par pirkumu VienāVietā var saņemt komisiju.": "Платная услуга на сайте партнёра; VienāVietā может получить комиссию за покупку.",
+  "Maksas pakalpojums partnera vietnē.": "Платная услуга на сайте партнёра.",
   "Pieteikties līzingam": "Подать заявку на лизинг",
   "Pieteikties kredītam": "Подать заявку на кредит",
   "partnera vietnē": "на сайте партнёра",

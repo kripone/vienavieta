@@ -296,7 +296,7 @@ export default async function ListingPage(props: Props) {
             <p>{t("Nobraukuma ieraksti, negadījumi, īpašnieku skaits un vai auto nav zagts – pēc VIN koda.")}{l.vin ? ` VIN: ${l.vin}` : ""}</p>
             <a className="btn" href={historyUrl} target="_blank" rel="sponsored nofollow noopener">{t("Pārbaudīt auto vēsturi")} ↗</a>
             {l.vin && process.env.VIN_CHECK === "on" && <a className="btn ghost" href={lp(`/vin-parbaude?vin=${encodeURIComponent(l.vin)}`)} rel="nofollow">{t("Pārbaudīt VIN")}</a>}
-            <p className="fine">{t("Maksas pakalpojums partnera vietnē; par pirkumu VienāVietā var saņemt komisiju.")}</p>
+            <p className="fine">{t("Maksas pakalpojums partnera vietnē.")}</p>
           </section>
         )}
         {calcEl && <div className="calc-body">{calcEl}</div>}

@@ -136,7 +136,7 @@ export default async function VinReportPage(props: { params: Promise<{ token: st
           <h2>{t("Pilna vēsture")}</h2>
           <p>{t("Nobraukuma ieraksti, negadījumi, īpašnieku skaits un vai auto nav zagts – pēc VIN koda.")}</p>
           <a className="btn" href={historyUrl} target="_blank" rel="sponsored nofollow noopener">{t("Pārbaudīt auto vēsturi")} ↗</a>
-          <p className="fine">{t("Maksas pakalpojums partnera vietnē; par pirkumu VienāVietā var saņemt komisiju.")}</p>
+          <p className="fine">{t("Maksas pakalpojums partnera vietnē.")}</p>
         </section>
       )}
     </main>

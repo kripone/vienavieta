@@ -1208,7 +1208,7 @@ export const en: Dict = {
   "Pirms pērc – pārbaudi vēsturi": "Check the history before you buy",
   "Nobraukuma ieraksti, negadījumi, īpašnieku skaits un vai auto nav zagts – pēc VIN koda.": "Mileage records, accidents, number of owners and theft check – by VIN code.",
   "Pārbaudīt auto vēsturi": "Check vehicle history",
-  "Maksas pakalpojums partnera vietnē; par pirkumu VienāVietā var saņemt komisiju.": "Paid service on a partner site; VienāVietā may receive a commission on purchases.",
+  "Maksas pakalpojums partnera vietnē.": "Paid service on a partner site.",
   "Pieteikties līzingam": "Apply for leasing",
   "Pieteikties kredītam": "Apply for a loan",
   "partnera vietnē": "on a partner site",

@@ -1216,7 +1216,7 @@ export const lt: Dict = {
   "Pirms pērc – pārbaudi vēsturi": "Prieš pirkdami patikrinkite istoriją",
   "Nobraukuma ieraksti, negadījumi, īpašnieku skaits un vai auto nav zagts – pēc VIN koda.": "Ridos įrašai, avarijos, savininkų skaičius ir vagystės patikra – pagal VIN kodą.",
   "Pārbaudīt auto vēsturi": "Patikrinti automobilio istoriją",
-  "Maksas pakalpojums partnera vietnē; par pirkumu VienāVietā var saņemt komisiju.": "Mokama paslauga partnerio svetainėje; VienāVietā gali gauti komisinį atlygį už pirkimą.",
+  "Maksas pakalpojums partnera vietnē.": "Mokama paslauga partnerio svetainėje.",
   "Pieteikties līzingam": "Pateikti lizingo paraišką",
   "Pieteikties kredītam": "Pateikti paskolos paraišką",
   "partnera vietnē": "partnerio svetainėje",
