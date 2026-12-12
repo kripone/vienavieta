@@ -1260,3 +1260,6 @@ html { scroll-padding-top: 84px; }
   .results-head { transition: transform .22s ease, opacity .22s ease; }
   .results-head.head-hidden { transform: translateY(-160%); opacity: 0; pointer-events: none; }
 }
+@media (min-width: 901px) {
+  .results-head { z-index: 900; isolation: isolate; background: color-mix(in srgb, var(--surface) 74%, transparent); }
+}
