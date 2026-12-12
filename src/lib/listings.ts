@@ -20,6 +20,7 @@ export const cardFields = {
   year: listings.year,
   mileageKm: listings.mileageKm,
   fuel: listings.fuel,
+  batteryKwh: listings.batteryKwh,
   gearbox: listings.gearbox,
   defects: listings.defects,
   body: listings.body,
