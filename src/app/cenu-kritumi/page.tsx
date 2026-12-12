@@ -7,7 +7,7 @@ import { CHANGES_PER_PAGE } from "@/lib/constants";
 import { alsoAt } from "@/lib/dedupe";
 import { priceEvals } from "@/lib/price-eval";
 import { vzdBadges } from "@/lib/vzd";
-import { formatPrice, timeAgo } from "@/lib/format";
+import { formatNumber, formatPrice, timeAgo } from "@/lib/format";
 import { soft } from "@/lib/errors";
 
 export async function generateMetadata(props: { searchParams: Promise<Record<string, string | string[] | undefined>> }): Promise<Metadata> {
@@ -34,7 +34,7 @@ export default async function DropsPage(props: { searchParams: Promise<Record<st
     recentChanges({ kind, days: Number(days), limit: CHANGES_PER_PAGE, offset: (page - 1) * CHANGES_PER_PAGE, dir: up ? "up" : "down", order: tab === "jaunakie" ? "time" : "pct" }).catch(soft("cenu-kritumi", [])),
     changeCounts({ kind, days: Number(days) }).catch(soft("cenu-kritumi", null)),
   ]);
-  const topDrops = !up && days === "7" && page === 1 ? await recentChanges({ days: 7, limit: 3, dir: "down", order: "pct" }).catch(soft("cenu-kritumi", [])) : [];
+  const topDrops = !up && days === "7" && page === 1 ? await recentChanges({ days: 7, limit: 30, dir: "down", order: "pct" }).then((r) => r.filter((x) => x.card.price >= 2000 && Math.abs(x.diff) >= 1500).slice(0, 3)).catch(soft("cenu-kritumi", [])) : [];
   const [also, evals, vzd] = await Promise.all([
     alsoAt(rows.map((r) => r.card)).catch(soft("cenu-kritumi", new Map())),
     priceEvals(rows.map((r) => r.card.id)).catch(soft("cenu-kritumi", new Map())),
@@ -61,7 +61,7 @@ export default async function DropsPage(props: { searchParams: Promise<Record<st
       </p>
       {counts && !up && (
         <p className="facts">
-          {t("Pēdējās {period} cena samazināta {n} sludinājumiem, paaugstināta {m} sludinājumiem.", { period: t(PERIODS[days]), n: String(counts.down), m: String(counts.up) })}
+          {t("Pēdējās {period} cena samazināta {n} sludinājumiem, paaugstināta {m} sludinājumiem.", { period: t(PERIODS[days]), n: formatNumber(counts.down), m: formatNumber(counts.up) })}
         </p>
       )}
       {topDrops.length > 0 && (
