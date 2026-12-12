@@ -1263,3 +1263,15 @@ html { scroll-padding-top: 84px; }
 @media (min-width: 901px) {
   .results-head { z-index: 900; isolation: isolate; background: color-mix(in srgb, var(--surface) 74%, transparent); }
 }
+
+/* telefonā apakšējā josla ritinot uz leju saraujas kā Instagram, ritinot uz augšu izplešas */
+@media (max-width: 900px) {
+  .bottom-nav { transition: left .28s ease, right .28s ease, padding .28s ease; }
+  .bottom-nav a, .bottom-nav button { transition: min-height .28s ease, padding .28s ease; }
+  .bottom-nav span { max-height: 16px; opacity: 1; overflow: hidden; transition: max-height .28s ease, opacity .2s ease; }
+  .bottom-nav svg { transition: transform .28s ease; }
+  .bottom-nav.compact { left: 42px; right: 42px; padding: 4px; }
+  .bottom-nav.compact a, .bottom-nav.compact button { min-height: 44px; padding: 4px 2px; }
+  .bottom-nav.compact span { max-height: 0; opacity: 0; }
+  .bottom-nav.compact svg { transform: scale(.92); }
+}

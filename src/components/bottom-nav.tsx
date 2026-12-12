@@ -1,4 +1,5 @@
 "use client";
+import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { useT } from "@/i18n/client";
 
@@ -12,6 +13,25 @@ export function BottomNav() {
   const pathname = usePathname() || "/";
   const path = prefix && pathname.startsWith(prefix) ? pathname.slice(prefix.length) || "/" : pathname;
   const active = (p: string) => path === p || (p !== "/" && path.startsWith(`${p}/`));
+  const [compact, setCompact] = useState(false);
+
+  useEffect(() => {
+    let lastY = window.scrollY;
+    let ticking = false;
+    const onScroll = () => {
+      if (ticking) return;
+      ticking = true;
+      requestAnimationFrame(() => {
+        const y = window.scrollY;
+        if (y < 80 || y < lastY - 4) setCompact(false);
+        else if (y > lastY + 4) setCompact(true);
+        lastY = y;
+        ticking = false;
+      });
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
 
   const search = (e: React.MouseEvent) => {
     const input = document.querySelector<HTMLInputElement>(".smart-text input, .smart input");
@@ -22,7 +42,7 @@ export function BottomNav() {
   };
 
   return (
-    <nav className="bottom-nav" aria-label={t("Galvenā izvēlne")}>
+    <nav className={`bottom-nav${compact ? " compact" : ""}`} aria-label={t("Galvenā izvēlne")}>
       <a href={lp("/")} className={active("/") ? "on" : ""} aria-current={active("/") ? "page" : undefined}>
         <I><path d="m3 11 9-8 9 8" /><path d="M5 10v10h14V10" /><path d="M10 20v-6h4v6" /></I>
         <span>{t("Sākums")}</span>
