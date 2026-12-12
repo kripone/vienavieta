@@ -8,6 +8,7 @@ import { SearchFilters } from "./search-filters";
 import { SearchMapLazy } from "./search-map-lazy";
 import { SortSelect } from "./sort-select";
 import { MobileTools } from "./mobile-tools";
+import { ResultsHead } from "./results-head";
 import { InfiniteMore } from "./infinite-more";
 import { MobileViewToggle, ViewToggle } from "./view-toggle";
 import { HomeCategories } from "./home-categories";
@@ -124,7 +125,7 @@ export async function SearchView({ raw, landing }: { raw: SP; landing?: Landing 
             </div>
           )}
         </nav>
-        <MobileTools active={Object.keys(flat).filter((k) => !["cat", "vc", "sort", "page"].includes(k)).length} sort={<Suspense><SortSelect value={s.sort} base={flat} /></Suspense>} />
+        <MobileTools active={Object.keys(flat).filter((k) => !["cat", "vc", "sort", "page"].includes(k)).length} sort={<Suspense><SortSelect value={s.sort} base={flat} /></Suspense>} view={<MobileViewToggle initial={mView} />} />
         <FiltersBox active={Object.keys(flat).filter((k) => !["cat", "vc", "sort", "page"].includes(k)).length}>
           <SearchFilters initial={flat} regions={regions} sources={srcCounts} />
         </FiltersBox>
@@ -161,18 +162,17 @@ export async function SearchView({ raw, landing }: { raw: SP; landing?: Landing 
         {stripMode && <TypeStrip mode={stripMode} flat={flat} counts={counts} />}
         <SearchMapLazy query={pointsQuery} zone={flat.zone} zoneTotal={flat.zone ? result?.total : undefined} />
         {insights && <PriceInsights d={insights} flat={flat} rent={s.deal === "rent"} />}
-        <div className="results-head" id="rezultati">
+        <ResultsHead>
           {landing ? <h1>{landing.h1}</h1> : <h1>{heading}</h1>}
           {result && <span className="count">{tp(result.total, "sludinājums", "sludinājumi")}</span>}
           <span className="grow" />
           <ViewToggle initial={view} />
-          <MobileViewToggle initial={mView} />
           <span className="d-sort">
             <Suspense>
               <SortSelect value={s.sort} base={flat} />
             </Suspense>
           </span>
-        </div>
+        </ResultsHead>
         {landing && summary && summary.n > 0 && (
           // īss, datēts fakts: meklētāji un AI asistenti to var citēt kā atbildi
           <p className="facts">

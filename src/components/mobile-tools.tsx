@@ -6,7 +6,7 @@ import { useT } from "@/i18n/client";
  * Telefonā: „Kārtot” pa kreisi, „Filtri” pa labi.
  * Ritinot uz leju josla paslēpjas, ritinot uz augšu parādās zem galvenes (kā AutoTrader).
  */
-export function MobileTools({ active, sort }: { active: number; sort: React.ReactNode }) {
+export function MobileTools({ active, sort, view }: { active: number; sort: React.ReactNode; view?: React.ReactNode }) {
   const { t } = useT();
   const ref = useRef<HTMLDivElement>(null);
   const [stuck, setStuck] = useState(false);
@@ -42,6 +42,7 @@ export function MobileTools({ active, sort }: { active: number; sort: React.Reac
         </svg>
         {sort}
       </label>
+      {view && <div className="m-view">{view}</div>}
       <button
         type="button"
         className="m-filters"

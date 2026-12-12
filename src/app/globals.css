@@ -1244,3 +1244,19 @@ html { scroll-padding-top: 84px; }
   .results-head h1 { font-size: 20px; line-height: 1.15; }
   .results-head select { background: color-mix(in srgb, var(--surface) 55%, transparent); border-color: color-mix(in srgb, var(--fg) 16%, transparent); border-radius: 999px; }
 }
+
+/* telefonā augšējā joslā pa vidu režģis/saraksts; datorā josla slēpjas ritinot uz leju */
+@media (max-width: 900px) {
+  .m-tools { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); }
+  .m-sort { justify-self: start; min-width: 0; }
+  .m-sort select { max-width: 32vw; text-overflow: ellipsis; }
+  .m-view { justify-self: center; }
+  .m-filters { justify-self: end; }
+  .view-toggle:not(.m-toggle) { display: none; }
+  .m-toggle { display: inline-flex; border-radius: 999px; background: color-mix(in srgb, var(--surface) 45%, transparent); border-color: color-mix(in srgb, var(--fg) 14%, transparent); }
+  .m-toggle button { padding: 7px 10px; border-radius: 999px; }
+}
+@media (min-width: 901px) {
+  .results-head { transition: transform .22s ease, opacity .22s ease; }
+  .results-head.head-hidden { transform: translateY(-160%); opacity: 0; pointer-events: none; }
+}
