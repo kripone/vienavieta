@@ -1284,3 +1284,10 @@ html { scroll-padding-top: 84px; }
 .gal-full .gal-nav.next { right: max(10px, env(safe-area-inset-right, 0px)); }
 .gal-full .gal-count { right: max(14px, env(safe-area-inset-right, 0px)); bottom: max(14px, env(safe-area-inset-bottom, 0px)); }
 .gal-full-close { position: absolute; top: max(12px, env(safe-area-inset-top, 0px)); right: max(12px, env(safe-area-inset-right, 0px)); width: 44px; height: 44px; border: 0; border-radius: 50%; background: rgba(255,255,255,.16); color: #fff; font-size: 20px; cursor: pointer; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+
+/* lielā karte virs galvenes un apakšējās joslas, lai telefonā redzamas zīmēšanas/notīrīšanas pogas */
+.mapwrap.full { z-index: 1100; }
+@media (max-width: 900px) {
+  .mapwrap.full .maptools { gap: 6px; }
+  .mapwrap.full .maptools .btn { min-height: 40px; }
+}
