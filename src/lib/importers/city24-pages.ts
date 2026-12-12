@@ -62,7 +62,8 @@ export function parseListPage(html: string, section: City24Section): { rows: C24
     const priceRaw = text(
       body.match(/class="object-price__main-price">([\s\S]*?)<div class="object-price__m2-price/)?.[1] ?? body.match(/class="object-price__main-price">([\s\S]*?)<\/div>/)?.[1] ?? "",
     );
-    const price = Number(priceRaw.replace(/[^\d]/g, ""));
+    // cena var būt ar centiem: "291 986,32 €" — decimāldaļu atmetam, nevis pielīmējam (citādi cena 100× par lielu)
+    const price = Number(priceRaw.replace(/[\s\u00a0]/g, "").match(/^(\d+)(?:[.,]\d{1,2})?/)?.[1] ?? "");
     if (!Number.isFinite(price) || price < 30 || price > 50_000_000) continue;
 
     // adrese: iela (ar numuru) un pilsēta/apkaime/pagasts

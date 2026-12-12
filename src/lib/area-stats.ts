@@ -21,14 +21,14 @@ export async function areaPriceStats(placeId: number): Promise<AreaStats | null>
         percentile_cont(0.5) within group (order by price) median
       from listings
       where place_id = ${placeId} and status = 'active' and kind = 'property'
-        and property_type = 'Dzīvoklis' and deal = 'sell' and price > 0 and area_m2 > 10 and ${groupPrimaryOnly}`),
+        and property_type = 'Dzīvoklis' and deal = 'sell' and price > 0 and area_m2 > 10 and price::float / area_m2 between 50 and 20000 and ${groupPrimaryOnly}`),
     db.execute<{ rooms: number; n: string; sqm: number; median: number }>(sql`
       select least(rooms, 4) rooms, count(*) n,
         percentile_cont(0.5) within group (order by price::float / area_m2) sqm,
         percentile_cont(0.5) within group (order by price) median
       from listings
       where place_id = ${placeId} and status = 'active' and kind = 'property'
-        and property_type = 'Dzīvoklis' and deal = 'sell' and price > 0 and area_m2 > 10 and rooms between 1 and 10 and ${groupPrimaryOnly}
+        and property_type = 'Dzīvoklis' and deal = 'sell' and price > 0 and area_m2 > 10 and rooms between 1 and 10 and price::float / area_m2 between 50 and 20000 and ${groupPrimaryOnly}
       group by least(rooms, 4) having count(*) >= 3 order by 1`),
     // VZD darījumiem apkaime nav norādīta: ņemam ~1,2 km apkārtni ap apkaimes centru un to godīgi norādām lapā
     db.execute<{ n: string; sqm: number | null; median: number | null }>(sql`
