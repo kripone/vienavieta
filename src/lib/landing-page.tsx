@@ -45,8 +45,11 @@ export function landingRoute(resolve: (parts: string[], tr: { t: T; locale: Loca
     const count = sum && sum.n >= SEO_INDEX_MIN ? ` – ${tp(sum.n, "sludinājums", "sludinājumi")}` : "";
     // īpašumiem virsrakstā arī zemākā cena (Ventspils īre: ~25. pozīcija, 0 klikšķu; cena ir iemesls klikšķināt)
     const from = count && landing.raw.cat === "property" && (landing.raw.deal === "rent" || landing.raw.deal === "sell") && sum?.pMin ? `, ${t("no {p}", { p: money(sum.pMin) })}` : "";
-    const title = `${landing.title}${count}${from}${page > 1 ? ` – ${t("{n}. lapa", { n: page })}` : ""}`;
-    const description = `${landing.about}${stats} ${t("Salīdzini cenas un cenu vēsturi.")}`;
+    const areaTitle = landing.area && !rent && sum?.sqm ? t("Dzīvokļu cenas apkaimē {name} — {p} €/m²", { name: landing.area.name, p: formatNumber(sum.sqm) }) : null;
+    const title = `${areaTitle ?? landing.title}${count}${from}${page > 1 ? ` – ${t("{n}. lapa", { n: page })}` : ""}`;
+    const description = areaTitle
+      ? `${t("Piedāvājuma cenu mediāna ir {p} €/m² ({n} aktīvi sludinājumi), tipiskā dzīvokļa cena {m}.", { p: formatNumber(sum!.sqm!), n: formatNumber(sum!.n), m: money(sum!.median ?? 0) })} ${t("Salīdzini cenas un cenu vēsturi.")}`
+      : `${landing.about}${stats} ${t("Salīdzini cenas un cenu vēsturi.")}`;
     return {
       title,
       description,

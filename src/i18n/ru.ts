@@ -1351,4 +1351,10 @@ export const ru: Dict = {
   "Notīrīt filtrus ({n})": "Сбросить фильтры ({n})",
   "Skaidrs": "Понятно",
   "Saglabā favorītos: piezīmes, statuss, kalendārs un cenu kritumu paziņojumi – viss vienuviet.": "Сохрани в избранное: заметки, статус, календарь и уведомления о снижении цены – всё в одном месте.",
+  "Cik maksā dzīvoklis apkaimē {name}?": "Сколько стоит квартира в районе {name}?",
+  "Piedāvājuma cenu mediāna ir {p} €/m² ({n} aktīvi sludinājumi), tipiskā dzīvokļa cena {m}.": "Медиана цен предложения — {p} €/м² ({n} активных объявлений), типичная цена квартиры {m}.",
+  "Reālajos VZD darījumos pēdējos 12 mēnešos apkaimes centra apkārtnē mediāna ir {p} €/m² ({n} darījumi), tipiskā cena {m}.": "По реальным сделкам Государственной земельной службы за последние 12 месяцев вокруг центра района медиана — {p} €/м² ({n} сделок), типичная цена {m}.",
+  "Piedāvājuma cenas ir sludinājumu cenas, nevis darījumu cenas.": "Цены предложения — это цены объявлений, а не сделок.",
+  "Dzīvokļu cenas apkaimē {name} — {p} €/m²": "Цены квартир в районе {name} — {p} €/м²",
+
 };

@@ -126,7 +126,7 @@ export type Landing = {
   /** auto modeļa lapa: marka un modelis kataloga nosaukumos (paaudzes un fakti, src/content/models.ts) */
   model?: { make: string; model: string };
   /** valstspilsētas apkaimes lapa (apraksts, src/content/areas.ts) */
-  area?: { city: string; name: string };
+  area?: { id: number; city: string; name: string };
   /** pāreja uz īri/pirkšanu */
   dealSwitch?: { href: string; label: string };
   /** papildu saišu grupas (cenas, degviela, virsbūve, pilsētas, istabas, apkaimes): no kuras lapas tās veidot */
@@ -307,5 +307,5 @@ export async function resolveProperty(parts: string[], { t, locale }: Tr): Promi
   const h1 = loc ? `${what} ${loc}` : `${what}: ${area.name}, ${regionName(region.name, locale)}`;
   const path = `${regionPath}/${area.slug}`;
   crumbs.push({ name: area.name, href: path });
-  return { raw: { ...raw, loc: `p:${area.id}` }, path, h1, title: locale === "lv" ? `${h1}, ${region.name}` : h1, about: about(h1), crumbs, facet: null, dealSwitch: switchTo(`/${area.slug}`), more, area: { city: region.name, name: area.name } };
+  return { raw: { ...raw, loc: `p:${area.id}` }, path, h1, title: locale === "lv" ? `${h1}, ${region.name}` : h1, about: about(h1), crumbs, facet: null, dealSwitch: switchTo(`/${area.slug}`), more, area: { id: area.id, city: region.name, name: area.name } };
 }

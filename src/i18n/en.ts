@@ -1343,4 +1343,10 @@ export const en: Dict = {
   "Notīrīt filtrus ({n})": "Clear filters ({n})",
   "Skaidrs": "Got it",
   "Saglabā favorītos: piezīmes, statuss, kalendārs un cenu kritumu paziņojumi – viss vienuviet.": "Save to favourites: notes, status, calendar and price-drop alerts – all in one place.",
+  "Cik maksā dzīvoklis apkaimē {name}?": "How much does a flat cost in {name}?",
+  "Piedāvājuma cenu mediāna ir {p} €/m² ({n} aktīvi sludinājumi), tipiskā dzīvokļa cena {m}.": "The median asking price is {p} €/m² ({n} active listings), typical flat price {m}.",
+  "Reālajos VZD darījumos pēdējos 12 mēnešos apkaimes centra apkārtnē mediāna ir {p} €/m² ({n} darījumi), tipiskā cena {m}.": "In real State Land Service transactions over the last 12 months around the neighbourhood centre, the median is {p} €/m² ({n} transactions), typical price {m}.",
+  "Piedāvājuma cenas ir sludinājumu cenas, nevis darījumu cenas.": "Asking prices are listing prices, not transaction prices.",
+  "Dzīvokļu cenas apkaimē {name} — {p} €/m²": "Flat prices in {name} — {p} €/m²",
+
 };

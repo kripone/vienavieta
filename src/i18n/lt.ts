@@ -1351,4 +1351,10 @@ export const lt: Dict = {
   "Notīrīt filtrus ({n})": "Išvalyti filtrus ({n})",
   "Skaidrs": "Supratau",
   "Saglabā favorītos: piezīmes, statuss, kalendārs un cenu kritumu paziņojumi – viss vienuviet.": "Išsaugok į mėgstamus: pastabos, būsena, kalendorius ir pranešimai apie kainos kritimą – viskas vienoje vietoje.",
+  "Cik maksā dzīvoklis apkaimē {name}?": "Kiek kainuoja butas rajone {name}?",
+  "Piedāvājuma cenu mediāna ir {p} €/m² ({n} aktīvi sludinājumi), tipiskā dzīvokļa cena {m}.": "Pasiūlymo kainų mediana — {p} €/m² ({n} aktyvių skelbimų), tipinė buto kaina {m}.",
+  "Reālajos VZD darījumos pēdējos 12 mēnešos apkaimes centra apkārtnē mediāna ir {p} €/m² ({n} darījumi), tipiskā cena {m}.": "Pagal realius Valstybinės žemės tarnybos sandorius per pastaruosius 12 mėnesių aplink rajono centrą mediana — {p} €/m² ({n} sandorių), tipinė kaina {m}.",
+  "Piedāvājuma cenas ir sludinājumu cenas, nevis darījumu cenas.": "Pasiūlymo kainos yra skelbimų, o ne sandorių kainos.",
+  "Dzīvokļu cenas apkaimē {name} — {p} €/m²": "Butų kainos rajone {name} — {p} €/m²",
+
 };

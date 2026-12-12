@@ -18,6 +18,7 @@ import { MarketOverview } from "./market-overview";
 import { ModelInfo } from "./model-info";
 import { sellSpeed } from "@/lib/sell-speed";
 import { areaInfo } from "@/content/areas";
+import { areaPriceStats } from "@/lib/area-stats";
 import { VIEW_COOKIE, VIEW_COOKIE_M, type ListView, type MobileView } from "@/lib/constants";
 import { cookies } from "next/headers";
 import { SmartSearch } from "./smart-search";
@@ -77,6 +78,7 @@ export async function SearchView({ raw, landing }: { raw: SP; landing?: Landing 
     landing && s.page === 1 ? marketOverview(s).catch(soft("search-view", null)) : Promise.resolve(null),
   ]);
   const speed = await speedP;
+  const areaStats = landing?.area && s.page === 1 && s.deal === "sell" ? await areaPriceStats(landing.area.id).catch(soft("search-view", null)) : null;
   const result: Awaited<ReturnType<typeof searchListings>> | null = searched ? searched[0] : null;
   const regions: Awaited<ReturnType<typeof regionOptions>> = searched ? searched[1] : [];
   const srcCounts = result ? srcCounts0 : [];
@@ -248,6 +250,28 @@ export async function SearchView({ raw, landing }: { raw: SP; landing?: Landing 
                 <h2>{t("Cik ātri pārdodas")}</h2>
                 <p>{t("Puse ss.com sludinājumu par {name} tiek noņemti {d} dienu laikā; {c}% no tiem cena tikusi samazināta.", { name: `${landing.model?.make} ${trTitle(landing.model?.model ?? "", t)}`, d: speed.medianDays, c: speed.cutPct })}</p>
                 <p className="fine">{t("Pēc {n} sludinājumiem, kas parādījušies kopš 12.11.2026. Noņemts sludinājums ne vienmēr nozīmē pārdotu.", { n: formatNumber(speed.n) })}</p>
+              </section>
+            )}
+            {landing.area && areaStats && areaStats.asking.sqm && (
+              <section className="model-info">
+                <h2>{t("Cik maksā dzīvoklis apkaimē {name}?", { name: landing.area.name })}</h2>
+                <p>
+                  {t("Piedāvājuma cenu mediāna ir {p} €/m² ({n} aktīvi sludinājumi), tipiskā dzīvokļa cena {m}.", { p: formatNumber(areaStats.asking.sqm), n: formatNumber(areaStats.asking.n), m: formatPrice(areaStats.asking.median ?? 0) })}
+                  {areaStats.vzd ? ` ${t("Reālajos VZD darījumos pēdējos 12 mēnešos apkaimes centra apkārtnē mediāna ir {p} €/m² ({n} darījumi), tipiskā cena {m}.", { p: formatNumber(areaStats.vzd.sqm), n: formatNumber(areaStats.vzd.n), m: formatPrice(areaStats.vzd.median) })}` : ""}
+                </p>
+                {areaStats.byRooms.length > 0 && (
+                  <div className="table-scroll">
+                    <table className="pm-table">
+                      <thead><tr><th>{t("Istabas")}</th><th>€/m²</th><th>{t("Tipiskā cena")}</th><th>{t("Sludinājumi")}</th></tr></thead>
+                      <tbody>
+                        {areaStats.byRooms.map((r) => (
+                          <tr key={r.rooms}><td>{r.rooms >= 4 ? "4+" : r.rooms}</td><td>{formatNumber(r.sqm)}</td><td>{formatPrice(r.median)}</td><td>{formatNumber(r.n)}</td></tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+                <p className="fine">{t("Piedāvājuma cenas ir sludinājumu cenas, nevis darījumu cenas.")} <a href={lp("/dati")}>{t("Kā skaitām")}</a></p>
               </section>
             )}
             {landing.area && s.page === 1 && areaInfo(landing.area.city, landing.area.name, locale) && (
