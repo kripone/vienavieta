@@ -183,6 +183,13 @@ export async function similarListings(l: SimilarSource, limit = 6) {
       tries.push([...common, sql`${listings.placeId} = ${l.placeId}`]);
       tries.push([...common, sql`${places.regionId} = (select region_id from places where id = ${l.placeId})`]);
     }
+    // Rezerves varianti, lai īpašumam līdzīgie nepazūd, ja vieta nav zināma vai šaurie kritēriji neko neatrod.
+    tries.push(common);
+    tries.push([
+      ...(l.propertyType ? [sql`${listings.propertyType} = ${l.propertyType}`] : []),
+      ...(l.deal ? [sql`${listings.deal} = ${l.deal}`] : []),
+    ]);
+    tries.push(l.deal ? [sql`${listings.deal} = ${l.deal}`] : []);
   }
   const seen = new Set<string>();
   const out: Awaited<ReturnType<typeof run>> = [];
