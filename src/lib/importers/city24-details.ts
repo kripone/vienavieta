@@ -1,9 +1,10 @@
 import { normalizeSeries } from "@/lib/constants";
 // city24.lv sarakstu kartītēs ir tikai pamatparametri; ērtības (apkure, materiāls, celšanas gads,
 // balkons, autostāvvieta u.tml.) ir sludinājuma lapas "full-specs" tabulās. Katru lapu atveram vienu
-// reizi un nolasām TIKAI strukturētos laukus. Pārdevēja tekstu un kontaktus neņemam.
+// reizi un nolasām strukturētos laukus un bilžu galeriju (bildes rādām no city24 servera ar avota
+// norādi, tāpat kā ss.com). Pārdevēja tekstu un kontaktus neņemam.
 // Izslēdz ar C24_DETAILS=off.
-import { and, desc, eq, isNull } from "drizzle-orm";
+import { and, desc, eq, isNull, or, sql } from "drizzle-orm";
 import { chromium, type Browser } from "playwright";
 import { db, schema } from "@/db";
 import { AMENITIES } from "../constants";
@@ -54,6 +55,20 @@ export function parseC24Details(html: string) {
   return { material, heating, condition, series, purpose, builtYear, amenities: [...new Set(amenities)] };
 }
 
+/** Visas galerijas bildes no city24 lapas: sīktēlu navigācijā ir object/17, lielā versija object/24.
+ * Līdzīgo sludinājumu kartītes lieto object/13, tāpēc tās šeit neiekļūst. */
+export function parseC24Photos(html: string): string[] {
+  const out: string[] = [];
+  const seen = new Set<string>();
+  for (const m of html.matchAll(/https:\/\/static\.img-city24\.lv\/object\/17\/(\d+\/[\w.-]+\.(?:jpe?g|png|webp))/gi)) {
+    if (seen.has(m[1])) continue;
+    seen.add(m[1]);
+    out.push(`https://static.img-city24.lv/object/24/${m[1]}`);
+    if (out.length >= 60) break;
+  }
+  return out;
+}
+
 // Detaļu lapām sarakstu kartīšu selektora nav — atsevišķs pārlūks.
 let browser: Browser | null = null;
 
@@ -83,13 +98,14 @@ export async function closeC24DetailsBrowser() {
 /** Apstrādā nākamos vēl neatvērtos city24 sludinājumus, jaunākos vispirms. */
 export async function fillCity24Details(limit = C24_DETAILS_PER_TICK, fetchHtml = fetchDetail, delayMs = C24_DETAIL_DELAY_MS) {
   const todo = await db
-    .select({ id: listings.id, url: listings.externalUrl })
+    .select({ id: listings.id, url: listings.externalUrl, thumbUrl: listings.externalThumbUrl })
     .from(listings)
-    .where(and(eq(listings.source, "city24.lv"), eq(listings.status, "active"), isNull(listings.detailCheckedAt)))
+    // arī jau pārbaudītie bez galerijas: agrāk bildes nenolasījām, tāpēc tiem bija tikai viena bilde
+    .where(and(eq(listings.source, "city24.lv"), eq(listings.status, "active"), or(isNull(listings.detailCheckedAt), sql`cardinality(${listings.remotePhotos}) = 0`)))
     .orderBy(desc(listings.createdAt))
     .limit(limit);
   if (!todo.length) return null;
-  const res = { checked: 0, filled: 0, errors: 0 };
+  const res = { checked: 0, filled: 0, photos: 0, errors: 0 };
   let consecutiveErrors = 0;
   for (const [i, t] of todo.entries()) {
     if (i) await sleep(delayMs);
@@ -102,6 +118,10 @@ export async function fillCity24Details(limit = C24_DETAILS_PER_TICK, fetchHtml 
       res.checked++;
       consecutiveErrors = 0;
       const d = parseC24Details(html);
+      const gallery = parseC24Photos(html);
+      // ja galerijas nav, saglabājam esošo sīktēlu, lai sludinājums negrieztos rindā bezgalīgi
+      const photos = gallery.length ? gallery : t.thumbUrl ? [t.thumbUrl] : [];
+      if (gallery.length > 1) res.photos++;
       if (d.material || d.heating || d.builtYear || d.amenities.length) res.filled++;
       await db
         .update(listings)
@@ -114,6 +134,7 @@ export async function fillCity24Details(limit = C24_DETAILS_PER_TICK, fetchHtml 
           ...(d.purpose ? { purpose: d.purpose } : {}),
           ...(d.builtYear ? { builtYear: d.builtYear } : {}),
           amenities: d.amenities,
+          ...(photos.length ? { remotePhotos: photos } : {}),
         })
         .where(eq(listings.id, t.id));
     } catch {
