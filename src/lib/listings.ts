@@ -149,7 +149,7 @@ type SimilarSource = {
 
 /** Līdzīgi aktīvie sludinājumi: transportam tas pats modelis (vai marka), ±3 gadi; īpašumam tas pats veids un darījums
  *  tajā pašā vietā (vai reģionā), līdzīga platība. Abiem cena 0,6–1,5× un vistuvākā cena vispirms. */
-export async function similarListings(l: SimilarSource, limit = 6) {
+export async function similarListings(l: SimilarSource, limit = 12) {
   const base = [
     eq(listings.status, "active"),
     ne(listings.id, l.id),
