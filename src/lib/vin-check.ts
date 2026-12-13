@@ -141,7 +141,8 @@ const normUrl = (u: string) => u.replace(/^https?:\/\/(www\.)?/, "").replace(/[#
 
 /** Gemini grounding saites ir pāradresācijas (vertexaisearch…); īsto adresi nolasām no Location galvenes (lapu neatveram). */
 async function resolveRedirect(uri: string): Promise<string> {
-  if (!/grounding-api-redirect/.test(uri)) return uri;
+  // Drošība (audits 2026-12-13): HEAD tikai uz Google pāradresācijas serveri, nevis jebkuru adresi ar šo vārdu (SSRF)
+  if (!/^https:\/\/vertexaisearch\.cloud\.google\.com\/grounding-api-redirect\//.test(uri)) return uri;
   try {
     const r = await fetch(uri, { method: "HEAD", redirect: "manual", signal: AbortSignal.timeout(5000) });
     return r.headers.get("location") || uri;
