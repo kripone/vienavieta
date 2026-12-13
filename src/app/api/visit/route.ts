@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import { db } from "@/db";
+import { clientIp, overLimit } from "@/lib/client-ip";
 
 const clean = (v: unknown, max = 60) => (typeof v === "string" ? v.replace(/[^\w\-./]/g, "").slice(0, max) : "");
 function sourceOf(ref: string, utm: string): string {
@@ -15,7 +16,13 @@ function sourceOf(ref: string, utm: string): string {
 export async function POST(req: Request) {
   const ua = req.headers.get("user-agent") ?? "";
   if (/bot|crawl|spider|preview/i.test(ua)) return new Response(null, { status: 204 });
-  const b = await req.json().catch(() => ({}));
+  // Drošība (audits 2026-12-13): pārlūks sūta vienu ziņu sesijā; bez limita jebkurš varēja ar DB rakstiem
+  // piepildīt visits_daily ar patvaļīgām rindām (avots/kampaņa/ceļš). Virs limita klusi ignorējam.
+  if (overLimit("visit", clientIp(req.headers), 20, 3_600_000)) return new Response(null, { status: 204 });
+  const text = await req.text().catch(() => "");
+  if (text.length > 2000) return new Response(null, { status: 204 });
+  let b: Record<string, unknown> = {};
+  try { b = JSON.parse(text) ?? {}; } catch {}
   const source = sourceOf(clean(b.ref, 80), clean(b.utm_source));
   const medium = clean(b.utm_medium);
   const campaign = clean(b.utm_campaign);
