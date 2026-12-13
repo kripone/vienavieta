@@ -18,6 +18,7 @@ import { ErrorReporter } from "@/components/error-reporter";
 import { AiChat } from "@/components/ai-chat";
 import { MobileMenu } from "@/components/mobile-menu";
 import { BottomNav } from "@/components/bottom-nav";
+import { VisitBeacon } from "@/components/visit-beacon";
 import { IcoDeals, IcoDrops, IcoHeart, IcoList, IcoMarket, IcoValue } from "@/components/nav-icons";
 import { I18nProvider } from "@/i18n/client";
 import { getLocale, getT } from "@/i18n/server";
@@ -115,6 +116,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           </div>
         </footer>
         <BottomNav />
+        <VisitBeacon />
         <CompareBar />
         <PwaRegister />
         <ErrorReporter />

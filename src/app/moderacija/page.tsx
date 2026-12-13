@@ -9,6 +9,8 @@ import { isModerator, requireModerator } from "@/lib/session";
 import { recentErrors } from "@/lib/errors";
 import { resolveErrors } from "./actions";
 import { soft } from "@/lib/errors";
+import { sql } from "drizzle-orm";
+import { db } from "@/db";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getT();
@@ -21,6 +23,7 @@ const TABS = [
   ["paslepti", "Paslēptie"],
   ["lietotaji", "Lietotāji"],
   ["kludas", "Kļūdas"],
+  ["apmeklejumi", "Apmeklējumi"],
 ] as const;
 const STATUS: Record<string, string> = { active: "Aktīvs", pending: "Paslēpts pēc sūdzībām", hidden: "Paslēpis moderators", sold: "Pārdots" };
 const reasonLabel = (r: string) => REPORT_REASONS[r as keyof typeof REPORT_REASONS] ?? r;
@@ -48,6 +51,7 @@ export default async function ModerationPage(props: { searchParams: Promise<SP> 
       {tab === "paslepti" && <Hidden />}
       {tab === "lietotaji" && <Users q={sp.q?.slice(0, 80)} />}
       {tab === "kludas" && <Errors rows={errors} />}
+      {tab === "apmeklejumi" && <Visits />}
     </main>
   );
 }
@@ -170,5 +174,20 @@ function Errors({ rows }: { rows: Awaited<ReturnType<typeof recentErrors>> }) {
         </details>
       ))}
     </div>
+  );
+}
+
+async function Visits() {
+  const rows = await db.execute<{ source: string; campaign: string; d7: string; d30: string }>(sql`
+    select source, campaign,
+      sum(count) filter (where day >= current_date - 6)::int d7,
+      sum(count) filter (where day >= current_date - 29)::int d30
+    from visits_daily group by source, campaign order by d30 desc nulls last limit 50`).then((r) => r.rows).catch(() => []);
+  if (!rows.length) return <div className="notice">Vēl nav datu — apmeklējumu avoti sāks krāties no šodienas.</div>;
+  return (
+    <div className="table-scroll"><table className="pm-table">
+      <thead><tr><th>Avots</th><th>Kampaņa</th><th>7 dienās</th><th>30 dienās</th></tr></thead>
+      <tbody>{rows.map((r, i) => <tr key={i}><td>{r.source}</td><td>{r.campaign || "–"}</td><td>{r.d7 ?? 0}</td><td>{r.d30 ?? 0}</td></tr>)}</tbody>
+    </table></div>
   );
 }

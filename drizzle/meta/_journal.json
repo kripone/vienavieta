@@ -302,6 +302,13 @@
       "when": 1797021698053,
       "tag": "0042_wakeful_moon_knight",
       "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1797158305884,
+      "tag": "0043_visits_daily",
+      "breakpoints": true
     }
   ]
 }

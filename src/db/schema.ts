@@ -668,3 +668,17 @@ export const vinReports = pgTable(
   },
   (t) => [index("vin_reports_hash_idx").on(t.vinHash), uniqueIndex("vin_reports_token_uq").on(t.token)],
 );
+
+/** Apmeklējumu avoti pa dienām (src/app/api/visit): tikai apkopojums, bez IP un sīkdatnēm. */
+export const visitsDaily = pgTable(
+  "visits_daily",
+  {
+    day: date("day").notNull(),
+    source: text("source").notNull(),
+    medium: text("medium").notNull().default(""),
+    campaign: text("campaign").notNull().default(""),
+    path: text("path").notNull().default("/"),
+    count: integer("count").notNull().default(0),
+  },
+  (t) => [primaryKey({ columns: [t.day, t.source, t.medium, t.campaign, t.path] })],
+);
