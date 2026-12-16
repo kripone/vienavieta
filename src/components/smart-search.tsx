@@ -1,7 +1,7 @@
 "use client";
 // Brīvā teksta meklēšana (→ /mekle) un attāluma / brauciena laika zona no adreses (→ /api/zone → parametrs `zone`).
-// Meklēšanas laukā ir arī mikrofons: nospied, ierunā, un ierunātais teksts tiek ielikts
-// laukā un meklēšana sākas pati (transkripcija caur /api/chat/transcribe, kā AI čatā).
+// Blakus meklēšanas laukam ir atsevišķa mikrofona poga: nospied, ierunā, un ierunātais
+// teksts tiek ielikts laukā un meklēšana sākas pati (transkripcija caur /api/chat/transcribe, kā AI čatā).
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useT } from "@/i18n/client";
@@ -121,13 +121,13 @@ export function SmartSearch({ flat, action }: { flat: Record<string, string>; ac
         <span className="smart-field">
           <input name="q" type="search" value={q} onChange={(e) => setQ(e.target.value)} maxLength={200} aria-label={t("Raksti, ko meklē")}
             placeholder={t("Raksti, ko meklē: „dīzeļa universālis līdz 6000 € ar automātu” vai „3 istabu dzīvoklis Rīgas centrā”")} />
-          {micOk && (
-            <button type="button" className={`smart-mic${listening ? " listening" : ""}`} onClick={toggleMic}
-              aria-label={t("Runāt")} title={t("Runāt — nospied un ierunā, ko meklē")}>
-              <MicIcon />
-            </button>
-          )}
         </span>
+        {micOk && (
+          <button type="button" className={`btn smart-mic-btn${listening ? " listening" : ""}`} onClick={toggleMic}
+            aria-label={t("Runāt")} title={t("Runāt — nospied un ierunā, ko meklē")}>
+            <MicIcon />
+          </button>
+        )}
         <button className="btn primary">🔎 <span>{t("Meklēt")}</span></button>
       </form>
       {listening && <p className="err">{t("Klausos… runā tagad, tad nospied vēlreiz, lai beigtu.")}</p>}
