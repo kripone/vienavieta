@@ -421,7 +421,6 @@ export const lt: Dict = {
   "Atrakstīties": "Atsisakyti prenumeratos",
   "Atver to šajā pašā ierīcē. Saite ir derīga 15 minūtes.": "Atidaryk ją šiame pačiame įrenginyje. Nuoroda galioja 15 minučių.",
   "Atvērt sludinājumu {src}": "Atidaryti skelbimą {src}",
-  "Senāka cenu vēsture:": "Senesnė kainų istorija:",
   "Atvērt {src}": "Atidaryti {src}",
   "Atzīmēt kā pārdotu": "Pažymėti kaip parduotą",
   "Augšupielādē bildi {i} no {n}…": "Įkeliama nuotrauka {i} iš {n}…",

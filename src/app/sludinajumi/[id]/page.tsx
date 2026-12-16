@@ -321,13 +321,6 @@ export default async function ListingPage(props: Props) {
               {t("Šeit redzami tikai galvenie fakti. Bildes, aprakstu un pārdevēja kontaktus skaties oriģinālajā sludinājumā {src}.", { src })}
             </p>
             <a className="btn primary" href={ext} rel="nofollow noopener noreferrer">{t("Atvērt {src}", { src })} ↗</a>
-            {/* tirgusdati.lv: tikai saite, viņu datus neņemam (noteikumi aizliedz automātisku ievākšanu) */}
-            {(l.source === "ss.com" || l.source === "city24.lv") && l.externalUrl && (
-              <p className="fine">
-                {t("Senāka cenu vēsture:")}{" "}
-                <a href={`https://www.tirgusdati.lv/vesture?q=${encodeURIComponent(l.externalUrl)}`} rel="nofollow noopener noreferrer">tirgusdati.lv ↗</a>
-              </p>
-            )}
           </div>
         )}
         {elsewhere.length > 0 && (

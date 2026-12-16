@@ -421,7 +421,6 @@ export const en: Dict = {
   "Atrakstīties": "Unsubscribe",
   "Atver to šajā pašā ierīcē. Saite ir derīga 15 minūtes.": "Open it on this same device. The link is valid for 15 minutes.",
   "Atvērt sludinājumu {src}": "Open the listing on {src}",
-  "Senāka cenu vēsture:": "Older price history:",
   "Atvērt {src}": "Open {src}",
   "Atzīmēt kā pārdotu": "Mark as sold",
   "Augšupielādē bildi {i} no {n}…": "Uploading photo {i} of {n}…",
