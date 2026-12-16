@@ -244,12 +244,16 @@ export const AP_DEFECTS_EVERY_HOURS = 24;
 const AP_MOTO_URL = "https://lv.autoplius.lt/sludinajumi/motocikli-motociklistu-apgerbs/motocikli";
 const AP_CAMPER_URL = "https://lv.autoplius.lt/sludinajumi/autobusi-mikroautobusi-turistu-majinas/turistu-automasinas-kemperi";
 
+/** autoplius.lt kārtošana „jaunākie pirmie” */
+const AP_SORT_NEWEST = "order_by=3&order_direction=DESC";
+
 const apYearQs = (from: number | null, to: number | null) =>
   [from ? `make_date_from=${from}` : "", to ? `make_date_to=${to}` : ""].filter(Boolean).join("&");
 
 const apTarget = (key: string, base: string, vc: "car" | "moto" | "camper", from: number | null = null, to: number | null = null) => ({
   key,
-  url: from || to ? `${base}?${apYearQs(from, to)}` : base,
+  // jaunākie pirmie: kopš 2026-12-15 noklusējuma secībā pirmie ir „Atjaunots”/izceltie, ātrā kārta jaunos neredzēja
+  url: `${base}?${[apYearQs(from, to), AP_SORT_NEWEST].filter(Boolean).join("&")}`,
   vc,
   quickPages: 2,
   maxPages: 250,
