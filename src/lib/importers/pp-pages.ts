@@ -1,7 +1,7 @@
 // pp.lv sludinājumu ievākšana caur portāla publisko JSON API (bez Cloudflare — pietiek ar parasto HTTP).
 // API: GET https://apipub.pp.lv/lv/api_user/v1/categories/<id>/lots?orderDirection=DESC&orderColumn=orderDate
-// (20 jaunākie ieraksti; lapošanas parametru API neatbalsta, tāpēc lasām tikai pirmo lapu — vecākus
-// sludinājumus paņem ienākšanas brīdī, pārējos paslēpj EXTERNAL_TTL_DAYS noteikums).
+// Pa 20 ierakstiem; lapošana ar &currentPage=N (pārbaudīts 2026-12-16; `page` API noraida), `count` = kopā.
+// Ātrā kārta lasa PP_CRAWL.quickPages lapas, pilnā — visas (līdz maxPages), lai neredzētos paslēptu EXTERNAL_TTL_DAYS.
 // Fakti nāk strukturēti no adFilterValues (gads/nobraukums/tilpums/ātrumkārba/virsbūve/krāsa auto;
 // istabas/platība/stāvs īpašumiem), vieta — no publicLocation (regiona vecāku ķēdes augšgalā pilsēta,
 // īpašumiem bieži arī koordinātes un adrese). Darījuma veids (pārdod/īrē) — no action.name.
@@ -52,14 +52,14 @@ export type PpLot = {
 const thumbOf = (t: PpLot["thumbnail"]) => (t ? `https://img.pp.lv/storage/${t.storageId.slice(0, 2)}/${t.storageId.slice(2, 4)}/${t.storageId}/640x480.${t.extension || "jpg"}` : null);
 
 /** Publiskā API jaunāko sludinājumu lapa (20 ieraksti). */
-export async function fetchLots(catId: number): Promise<PpLot[]> {
-  const r = await fetch(`https://apipub.pp.lv/lv/api_user/v1/categories/${catId}/lots?orderDirection=DESC&orderColumn=orderDate`, {
+export async function fetchLots(catId: number, page = 1): Promise<{ data: PpLot[]; count: number }> {
+  const r = await fetch(`https://apipub.pp.lv/lv/api_user/v1/categories/${catId}/lots?orderDirection=DESC&orderColumn=orderDate${page > 1 ? `&currentPage=${page}` : ""}`, {
     headers: { Referer: "https://pp.lv/", "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36" },
   });
   if (!r.ok) throw new Error(`HTTP ${r.status}`);
-  const d = (await r.json()) as { content?: { data?: PpLot[] } };
+  const d = (await r.json()) as { content?: { data?: PpLot[]; count?: number } };
   if (!d.content?.data) throw new Error("API atbildes kļūda");
-  return d.content.data;
+  return { data: d.content.data, count: d.content.count ?? d.content.data.length };
 }
 
 type Ctx = { makes: MakeRow[]; models: ModelRow[]; findCity: (t: string) => PlaceRow | null };
@@ -301,8 +301,8 @@ async function saveRows(items: PpLot[], section: PpSection, ctx: Ctx, res: Crawl
 }
 
 /**
- * Vienas kategorijas kārta. Gan "quick", gan "full" lasa to pašu pirmo lapu (API lapošanu neatbalsta);
- * "full" papildus paslēpj tos pašus ierakstus, kas ilgāk par EXTERNAL_TTL_DAYS nav parādījušies sarakstā.
+ * Vienas kategorijas kārta. "quick" lasa pirmās PP_CRAWL.quickPages lapas, "full" — visas lapas un
+ * paslēpj ierakstus, kas ilgāk par EXTERNAL_TTL_DAYS nav parādījušies sarakstā.
  */
 export async function crawlPpSection(section: PpSection, mode: "quick" | "full"): Promise<CrawlResult> {
   const started = new Date();
@@ -310,15 +310,27 @@ export async function crawlPpSection(section: PpSection, mode: "quick" | "full")
   const fullCtx = await loadCtx();
   const ctx: Ctx = { makes: fullCtx.makes, models: fullCtx.models, findCity: fullCtx.findCity };
   try {
-    const items = await fetchLots(section.catId);
-    res.pages = 1;
-    res.rows = items.length;
-    await saveRows(items, section, ctx, res);
+    let last = mode === "full" ? PP_CRAWL.maxPages : PP_CRAWL.quickPages;
+    for (let p = 1; p <= last; p++) {
+      if (p > 1) await new Promise((r) => setTimeout(r, PP_CRAWL.delayMs));
+      try {
+        const { data, count } = await fetchLots(section.catId, p);
+        last = Math.min(last, Math.ceil(count / 20));
+        res.pages++;
+        res.rows += data.length;
+        if (!data.length) break;
+        await saveRows(data, section, ctx, res);
+      } catch (err) {
+        res.errors.push(`lapa ${p}: ${err instanceof Error ? err.message : String(err)}`);
+        if (res.errors.length >= 5) break;
+      }
+    }
   } catch (err) {
     res.errors.push(err instanceof Error ? err.message : String(err));
   }
 
-  if (mode === "full") {
+  // paslēpjam tikai pēc pilnīgas kārtas (citādi kļūdas dēļ nenolasītās lapas paslēptu dzīvus sludinājumus)
+  if (mode === "full" && res.errors.length === 0) {
     const cutoff = new Date(Date.now() - EXTERNAL_TTL_DAYS * 86_400_000);
     const stale = await db
       .update(listings)

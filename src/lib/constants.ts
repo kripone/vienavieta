@@ -487,7 +487,7 @@ export const PP_SECTIONS: readonly {
   { key: "pp:land", catId: 3817, kind: "property", propertyType: "Zeme" },
 ];
 /** Ātrās un pilnās kārtas biežums (API lapu nav — abas kārtas lasa 20 jaunākos). */
-export const PP_CRAWL = { delayMs: 1000, quickEveryMin: 30, fullEveryHours: 24 } as const;
+export const PP_CRAWL = { delayMs: 1500, quickPages: 3, maxPages: 400, quickEveryMin: 30, fullEveryHours: 24 } as const;
 
 /**
  * Portāla uzturētājs (juridiskās lapas un kājene). null = vēl nav izlemts, lapās rāda "tiks norādīts".

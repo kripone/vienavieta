@@ -211,10 +211,16 @@ export async function crawlMoller(mode: "quick" | "full"): Promise<CrawlResult> 
     res.pages = 1;
     const rows = parseListPage(first);
     if (mode === "full") {
-      const lastPage = Math.max(1, ...[...first.matchAll(/used-cars\.html\?p=(\d+)/g)].map((m) => Number(m[1])));
-      for (let p = 2; p <= lastPage; p++) {
-        rows.push(...parseListPage(await fetchListPage(p)));
+      // lapošanas saites rāda tikai slīdošu logu (līdz 5. lapai), tāpēc ejam, kamēr lapa dod jaunus auto
+      // (aiz pēdējās Magento atkārto pēdējo lapu); 2026-12-16 bija >30 lapu, agrāk ņēmām tikai 5
+      const seen = new Set(rows.map((r) => r.link));
+      for (let p = 2; p <= 100; p++) {
+        await new Promise((r) => setTimeout(r, 800));
+        const fresh = parseListPage(await fetchListPage(p)).filter((r) => !seen.has(r.link));
         res.pages++;
+        if (!fresh.length) break;
+        for (const r of fresh) seen.add(r.link);
+        rows.push(...fresh);
       }
     }
     res.rows = rows.length;
