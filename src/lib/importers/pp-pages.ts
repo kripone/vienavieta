@@ -310,7 +310,7 @@ export async function crawlPpSection(section: PpSection, mode: "quick" | "full")
   const fullCtx = await loadCtx();
   const ctx: Ctx = { makes: fullCtx.makes, models: fullCtx.models, findCity: fullCtx.findCity };
   try {
-    let last = mode === "full" ? PP_CRAWL.maxPages : PP_CRAWL.quickPages;
+    let last: number = mode === "full" ? PP_CRAWL.maxPages : PP_CRAWL.quickPages;
     for (let p = 1; p <= last; p++) {
       if (p > 1) await new Promise((r) => setTimeout(r, PP_CRAWL.delayMs));
       try {
