@@ -299,8 +299,8 @@ export default async function ListingPage(props: Props) {
           <section className="partner-box">
             <h2>{t("Vai šis sludinājums jau bijis tirgū?")}</h2>
             <p>{t("Pirmā cena, cenu maiņas un dienas tirgū arī pirms 2026. gada novembra — tirgusdati.lv. Dati var būt nepilnīgi.")}</p>
-            <a className="btn" href={tirgusDatiUrl} target="_blank" rel="nofollow noopener">{t("Pārbaudīt vēsturi tirgusdati.lv")} ↗</a>
-            <p className="fine">{t("Atvērsies jauns logs; saite jau ir ielikta, nekas nav jākopē.")}</p>
+            <a className="btn" href={tirgusDatiUrl} rel="nofollow">{t("Pārbaudīt vēsturi tirgusdati.lv")} ↗</a>
+            <p className="fine">{t("Atvērsies tajā pašā logā; atpakaļ tiksi ar pārlūka bultiņu. Saite jau ir ielikta, nekas nav jākopē.")}</p>
           </section>
         )}
         {historyUrl && (
