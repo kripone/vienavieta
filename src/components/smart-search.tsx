@@ -1,8 +1,11 @@
 "use client";
 // Brīvā teksta meklēšana (→ /mekle) un attāluma / brauciena laika zona no adreses (→ /api/zone → parametrs `zone`).
+// Meklēšanas laukā ir arī mikrofons: nospied, ierunā, un ierunātais teksts tiek ielikts
+// laukā un meklēšana sākas pati (transkripcija caur /api/chat/transcribe, kā AI čatā).
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useT } from "@/i18n/client";
+import { MicIcon } from "./ai-chat";
 
 const MIN = [5, 10, 15, 20, 30, 45];
 const KM = [1, 2, 5, 10, 20, 50];
@@ -15,6 +18,71 @@ export function SmartSearch({ flat, action }: { flat: Record<string, string>; ac
   const [range, setRange] = useState(flat.zone && zl[0] ? `${zl[0]}:${zl[1]}` : "min:15");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [q, setQ] = useState(flat.tq ?? "");
+  const [listening, setListening] = useState(false);
+  const [micOk, setMicOk] = useState(false);
+  const [micErr, setMicErr] = useState("");
+  const formRef = useRef<HTMLFormElement | null>(null);
+  const recRef = useRef<MediaRecorder | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+
+  useEffect(() => {
+    setMicOk(typeof navigator !== "undefined" && !!navigator.mediaDevices?.getUserMedia && typeof MediaRecorder !== "undefined");
+  }, []);
+
+  async function toggleMic() {
+    if (listening) {
+      recRef.current?.stop();
+      return;
+    }
+    setMicErr("");
+    let stream: MediaStream;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    } catch {
+      setMicErr(t("Mikrofons nav pieejams — atļauj to pārlūka iestatījumos un pamēģini vēlreiz."));
+      return;
+    }
+    streamRef.current = stream;
+    const mime = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4"].find((m) => MediaRecorder.isTypeSupported(m)) ?? "";
+    const rec = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined);
+    const chunks: Blob[] = [];
+    rec.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
+    rec.onstop = async () => {
+      setListening(false);
+      recRef.current = null;
+      streamRef.current?.getTracks().forEach((tr) => tr.stop());
+      streamRef.current = null;
+      const blob = new Blob(chunks, { type: rec.mimeType || "audio/webm" });
+      if (blob.size < 800) return; // pārāk īss/tukšs ieraksts — neko nesūtām
+      setBusy(true);
+      try {
+        const buf = new Uint8Array(await blob.arrayBuffer());
+        let bin = "";
+        for (let i = 0; i < buf.length; i++) bin += String.fromCharCode(buf[i]);
+        const res = await fetch("/api/chat/transcribe", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ audio: btoa(bin), mimeType: blob.type }),
+        });
+        const data = (await res.json()) as { text?: string; error?: string };
+        if (!res.ok || !data.text) {
+          setMicErr(data.error || t("Neizdevās saklausīt — pamēģini vēlreiz."));
+        } else {
+          setQ(data.text);
+          // ierunātais teksts laukā, tad meklēšana pati sākas
+          setTimeout(() => formRef.current?.requestSubmit(), 100);
+        }
+      } catch {
+        setMicErr(t("Savienojuma kļūda — pamēģini vēlreiz."));
+      } finally {
+        setBusy(false);
+      }
+    };
+    recRef.current = rec;
+    setListening(true);
+    rec.start();
+  }
 
   async function apply(coords?: { lat: number; lon: number }) {
     if (!coords && !addr.trim()) return setError(t("Ieraksti adresi."));
@@ -49,13 +117,21 @@ export function SmartSearch({ flat, action }: { flat: Record<string, string>; ac
 
   return (
     <div className="smart">
-      <form className="smart-text" action={action} method="get" role="search">
+      <form className="smart-text" action={action} method="get" role="search" ref={formRef}>
         <span className="smart-field">
-          <input name="q" type="search" defaultValue={flat.tq ?? ""} maxLength={200} aria-label={t("Raksti, ko meklē")}
+          <input name="q" type="search" value={q} onChange={(e) => setQ(e.target.value)} maxLength={200} aria-label={t("Raksti, ko meklē")}
             placeholder={t("Raksti, ko meklē: „dīzeļa universālis līdz 6000 € ar automātu” vai „3 istabu dzīvoklis Rīgas centrā”")} />
+          {micOk && (
+            <button type="button" className={`smart-mic${listening ? " listening" : ""}`} onClick={toggleMic}
+              aria-label={t("Runāt")} title={t("Runāt — nospied un ierunā, ko meklē")}>
+              <MicIcon />
+            </button>
+          )}
         </span>
         <button className="btn primary">🔎 <span>{t("Meklēt")}</span></button>
       </form>
+      {listening && <p className="err">{t("Klausos… runā tagad, tad nospied vēlreiz, lai beigtu.")}</p>}
+      {micErr && <p className="err">{micErr}</p>}
       <details className="smart-near" open={Boolean(flat.zone && flat.zl)}>
         <summary>📍 {t("Attālums vai brauciena laiks no adreses")}</summary>
         <div className="smart-near-row">
