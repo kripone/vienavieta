@@ -643,11 +643,11 @@ table.cmp tr.best td.best { background: color-mix(in srgb, #2f8a64 14%, transpar
   filter: blur(8px); opacity: .65;
   background: conic-gradient(from var(--ai-rot), rgba(124,58,237,.9), rgba(6,182,212,.9), rgba(236,72,153,.9), rgba(124,58,237,.9));
   animation: ai-fab-rot 5s linear infinite reverse, ai-fab-cloud 2.8s ease-in-out infinite; }
-.smart-field input { width: 100%; min-width: 0; font: inherit; font-size: 16px; padding: 12px 46px 12px 14px; border: 2px solid var(--accent); border-radius: 12px; background: var(--surface); color: var(--fg); }
-/* mikrofons meklēšanas lauka labajā pusē: raksti vai runā — kā ērtāk */
-.smart-mic { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); display: flex; align-items: center; justify-content: center; width: 36px; height: 36px; border: 0; border-radius: 50%; background: transparent; color: var(--muted); cursor: pointer; }
-.smart-mic:hover { color: var(--accent); background: var(--surface-2); }
-.smart-mic.listening { color: #e02424; animation: mic-pulse 1.2s ease-in-out infinite; }
+.smart-field input { width: 100%; min-width: 0; font: inherit; font-size: 16px; padding: 12px 14px; border: 2px solid var(--accent); border-radius: 12px; background: var(--surface); color: var(--fg); }
+/* mikrofons kā atsevišķa poga blakus meklēšanas laukam (nevis lauka iekšā): raksti vai runā — kā ērtāk */
+.smart-mic-btn { flex: none; display: inline-flex; align-items: center; justify-content: center; min-width: 46px; padding: 0 11px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--muted); cursor: pointer; }
+.smart-mic-btn:hover { color: var(--accent); border-color: var(--accent); }
+.smart-mic-btn.listening { color: #e02424; border-color: #e02424; animation: mic-pulse 1.2s ease-in-out infinite; }
 @keyframes mic-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .45; } }
 .smart-text .btn { flex: none; border-radius: 12px; }
 .smart-near > summary { cursor: pointer; font-size: 14px; font-weight: 600; color: var(--accent); list-style: none; width: fit-content; }
