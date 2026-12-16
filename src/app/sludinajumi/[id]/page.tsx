@@ -166,6 +166,11 @@ export default async function ListingPage(props: Props) {
   const historyUrl = l.kind === "vehicle" && (l.vehicleClass === "car" || l.vehicleClass === "moto") && l.status === "active"
     ? partnerUrl(process.env.CAR_HISTORY_URL || PARTNER_DEFAULTS.carHistory, { vin: l.vin })
     : null;
+  // tirgusdati.lv: sludinājuma vēsture arī pirms 2026. gada novembra (ss.com / city24.lv);
+  // saite jau satur oriģinālo sludinājuma adresi (?q=), tāpēc cilvēkam nekas nav jākopē
+  const tirgusDatiUrl = ext && (l.source === "ss.com" || l.source === "city24.lv") && l.status === "active"
+    ? `https://tirgusdati.lv/vesture?q=${encodeURIComponent(ext)}`
+    : null;
   return (
     <main className="wrap">
       {crumbs.length > 0 && (
@@ -290,6 +295,14 @@ export default async function ListingPage(props: Props) {
         {l.kind === "property" && l.lat != null && l.lon != null && <ListingMapLazy lat={l.lat} lon={l.lon} exact={l.geoPrecision === "street"} />}
         {vzd && <VzdDeals data={vzd} perM2={l.areaM2 ? Math.round(l.price / Number(l.areaM2)) : null} />}
         {history && <PriceHistory h={history} external={l.source !== "own"} speed={speed} />}
+        {tirgusDatiUrl && (
+          <section className="partner-box">
+            <h2>{t("Vai šis sludinājums jau bijis tirgū?")}</h2>
+            <p>{t("Pirmā cena, cenu maiņas un dienas tirgū arī pirms 2026. gada novembra — tirgusdati.lv. Dati var būt nepilnīgi.")}</p>
+            <a className="btn" href={tirgusDatiUrl} target="_blank" rel="nofollow noopener">{t("Pārbaudīt vēsturi tirgusdati.lv")} ↗</a>
+            <p className="fine">{t("Atvērsies jauns logs; saite jau ir ielikta, nekas nav jākopē.")}</p>
+          </section>
+        )}
         {historyUrl && (
           <section className="partner-box">
             <h2>{t("Pirms pērc – pārbaudi vēsturi")}</h2>
