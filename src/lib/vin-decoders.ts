@@ -11,6 +11,11 @@ export type VinBrand = { make: string; decoders: VinDecoder[] };
 const genericDecoders: VinDecoder[] = [
   { name: "stat.vin", note: "Copart / IAAI arhīvs", url: (v) => `https://stat.vin/cars/${v}`, direct: true },
   { name: "NHTSA vPIC", note: "ASV oficiālais dekoders", url: (v) => `https://vpic.nhtsa.dot.gov/decoder/Decoder?vin=${v}`, direct: true },
+  { name: "bid.cars", note: "izsoļu arhīvs", url: (v) => `https://www.google.com/search?q=site%3Abid.cars+${v}`, direct: false },
+  { name: "bidfax.info", note: "izsoļu foto arhīvs", url: (v) => `https://www.google.com/search?q=site%3Abidfax.info+${v}`, direct: false },
+  { name: "AutoAstat", note: "izsoļu vēsture", url: (v) => `https://www.google.com/search?q=site%3Aautoastat.com+${v}`, direct: false },
+  { name: "Copart", note: "aktīvās izsoles", url: (v) => `https://www.copart.com/lotSearchResults?query=${v}`, direct: true },
+  { name: "IAAI", note: "aktīvās izsoles", url: (v) => `https://www.iaai.com/Search?Keyword=${v}`, direct: true },
   { name: "Google", note: "precīzs VIN visur", url: (v) => `https://www.google.com/search?q=%22${v}%22`, direct: true },
 ];
 
