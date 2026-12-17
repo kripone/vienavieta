@@ -15,7 +15,7 @@ const genericSpecDecoders: VinDecoder[] = [
 
 /** 2. VĒSTURE — vai auto nav bijis avārijā, izsolē vai ar aizdomīgu pagātni. */
 const historyDecoders: VinDecoder[] = [
-  { name: "stat.vin", note: "Copart / IAAI arhīvs", url: (v) => `https://stat.vin/cars/${v}`, direct: true },
+  { name: "stat.vin", note: "izsoļu arhīvs ar fotogrāfijām", url: (v) => `https://stat.vin/cars/${v}`, direct: true },
   { name: "bid.cars", note: "izsoļu arhīvs", url: (v) => `https://www.google.com/search?q=site%3Abid.cars+${v}`, direct: false },
   { name: "bidfax.info", note: "izsoļu foto arhīvs", url: (v) => `https://www.google.com/search?q=site%3Abidfax.info+${v}`, direct: false },
   { name: "AutoAstat", note: "izsoļu vēsture", url: (v) => `https://www.google.com/search?q=site%3Aautoastat.com+${v}`, direct: false },
