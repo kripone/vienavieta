@@ -127,9 +127,9 @@ export function mapVehicle(lot: PpLot, vc: VehicleClass, ctx: Ctx, now: Date): I
   let modelRaw = make ? (parts[3] ?? "").replace(/-/g, " ").trim() : "";
   if (!make) {
     // rezerve: pirmā virsraksta vārda marka (kā zip.lv)
-    const firstWord = (lot.title.split(/\s+/)[0] ?? "").replace(/[,;:.]/g, "");
+    const firstWord = ((lot.title ?? "").split(/\s+/)[0] ?? "").replace(/[,;:.]/g, "");
     make = firstWord ? findMake(ctx.makes, vc, firstWord) : null;
-    modelRaw = make && !modelRaw ? lot.title.slice(firstWord.length).trim().split(/[,.]/)[0]!.trim() : modelRaw;
+    modelRaw = make && !modelRaw ? (lot.title ?? "").slice(firstWord.length).trim().split(/[,.]/)[0]!.trim() : modelRaw;
   }
   const model = make ? matchModel(ctx.models, make.id, modelRaw, make.name) : null;
   const makeName = make?.name ?? "";
@@ -329,8 +329,8 @@ export async function crawlPpSection(section: PpSection, mode: "quick" | "full")
     res.errors.push(err instanceof Error ? err.message : String(err));
   }
 
-  // paslēpjam tikai pēc pilnīgas kārtas (citādi kļūdas dēļ nenolasītās lapas paslēptu dzīvus sludinājumus)
-  if (mode === "full" && res.errors.length === 0) {
+  // paslēpjam tikai pēc gandrīz pilnīgas kārtas; viena nenolasīta lapa nekaitē, jo paslēpj tikai pēc EXTERNAL_TTL_DAYS
+  if (mode === "full" && res.errors.length < 3) {
     const cutoff = new Date(Date.now() - EXTERNAL_TTL_DAYS * 86_400_000);
     const stale = await db
       .update(listings)
