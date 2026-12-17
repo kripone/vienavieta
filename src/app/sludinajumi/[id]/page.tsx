@@ -10,7 +10,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ContactReveal } from "@/components/contact-reveal";
 import { FinanceCalc } from "@/components/finance-calc";
-import { PARTNER_DEFAULTS, partnerUrl } from "@/lib/constants";
+import { partnerUrl } from "@/lib/constants";
 import { FavBanner } from "@/components/fav-banner";
 import { FavButton } from "@/components/fav-button";
 import { ReportButton } from "@/components/report-button";
@@ -162,10 +162,7 @@ export default async function ListingPage(props: Props) {
     : l.kind === "vehicle" && !l.deal?.match(/^(rent|day|buy)$/) && l.price >= FINANCE.lease.minPrice ? <FinanceCalc price={l.price} kind="lease" applyUrl={partnerUrl(process.env.LEASING_PARTNER_URL, { price: l.price })} />
     : l.kind === "property" && l.deal === "sell" && l.price >= FINANCE.mortgage.minPrice ? <FinanceCalc price={l.price} kind="mortgage" applyUrl={partnerUrl(process.env.MORTGAGE_PARTNER_URL, { price: l.price })} />
     : null;
-  // auto vēstures pārbaude (partnera saite; VIN, ja zināms)
-  const historyUrl = l.kind === "vehicle" && (l.vehicleClass === "car" || l.vehicleClass === "moto") && l.status === "active"
-    ? partnerUrl(process.env.CAR_HISTORY_URL || PARTNER_DEFAULTS.carHistory, { vin: l.vin })
-    : null;
+  // VIN pārbaude: tikai reģistrētiem lietotājiem (carVertical poga pagaidām noņemta — līgums vēl nav parakstīts)
   // tirgusdati.lv: sludinājuma vēsture arī pirms 2026. gada novembra (ss.com / city24.lv);
   // saite jau satur oriģinālo sludinājuma adresi (?q=), tāpēc cilvēkam nekas nav jākopē
   const tirgusDatiUrl = ext && (l.source === "ss.com" || l.source === "city24.lv") && l.status === "active"
@@ -303,13 +300,15 @@ export default async function ListingPage(props: Props) {
             <p className="fine">{t("Atvērsies tajā pašā logā; atpakaļ tiksi ar pārlūka bultiņu. Saite jau ir ielikta, nekas nav jākopē.")}</p>
           </section>
         )}
-        {historyUrl && (
+        {l.kind === "vehicle" && (l.vehicleClass === "car" || l.vehicleClass === "moto") && l.status === "active" && l.vin && (
           <section className="partner-box">
             <h2>{t("Pirms pērc – pārbaudi vēsturi")}</h2>
-            <p>{t("Nobraukuma ieraksti, negadījumi, īpašnieku skaits un vai auto nav zagts – pēc VIN koda.")}{l.vin ? ` VIN: ${l.vin}` : ""}</p>
-            <a className="btn" href={historyUrl} target="_blank" rel="sponsored nofollow noopener">{t("Pārbaudīt auto vēsturi")} ↗</a>
-            {l.vin && process.env.VIN_CHECK === "on" && <a className="btn ghost" href={lp(`/vin-parbaude?vin=${encodeURIComponent(l.vin)}`)} rel="nofollow">{t("Pārbaudīt VIN")}</a>}
-            <p className="fine">{t("Maksas pakalpojums partnera vietnē.")}</p>
+            <p>{t("Atver rūpnīcas komplektāciju un izsoļu arhīvus pēc VIN koda.")}{` VIN: ${l.vin}`}</p>
+            {user ? (
+              <a className="btn" href={lp(`/vin-parbaude?vin=${encodeURIComponent(l.vin)}`)} rel="nofollow">{t("Pārbaudīt VIN")} ↗</a>
+            ) : (
+              <a className="btn" href={lp(`/ielogoties?next=${encodeURIComponent(lp(`/sludinajumi/${l.id}`))}`)} rel="nofollow">{t("Pieslēdzies, lai pārbaudītu VIN")} ↗</a>
+            )}
           </section>
         )}
         {calcEl && <div className="calc-body">{calcEl}</div>}

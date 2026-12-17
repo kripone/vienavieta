@@ -4,6 +4,7 @@
 // Testa posmā: noindex, nav izvēlnē un sitemap.
 import type { Metadata } from "next";
 import { getT } from "@/i18n/server";
+import { requireUser } from "@/lib/session";
 import { VinForm } from "./vin-form";
 
 export const dynamic = "force-dynamic";
@@ -16,6 +17,8 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function VinPage(props: { searchParams: Promise<{ vin?: string }> }) {
   const { t } = await getT();
   const sp = await props.searchParams;
+  // VIN pārbaude tikai reģistrētiem lietotājiem: neielogotu sūta pieteikties, pēc tam atpakaļ šeit ar to pašu VIN
+  await requireUser(`/vin-parbaude${sp.vin ? `?vin=${encodeURIComponent(sp.vin)}` : ""}`);
   return (
     <main className="wrap mid vin-page">
       <h1>{t("Pārbaudi auto pēc VIN")}</h1>

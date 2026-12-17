@@ -1269,6 +1269,8 @@ export const en: Dict = {
   "nepieejama": "unavailable",
   "Google meklēšanas avoti": "Google search sources",
   "Pārbaudīt VIN": "Check VIN",
+  "Atver rūpnīcas komplektāciju un izsoļu arhīvus pēc VIN koda.": "Open the factory specification and auction archives by VIN code.",
+  "Pieslēdzies, lai pārbaudītu VIN": "Log in to check the VIN",
   "Ievadi VIN un atver rūpnīcas komplektāciju pareizajā dekoderī: BMW — mdecoder, Mercedes — datacard, citām markām — vispārīgie avoti. Dekoderis atveras jaunā cilnē ar tavu VIN jau ievadītu.": "Enter the VIN and open the factory specification in the right decoder: BMW — mdecoder, Mercedes — datacard, other makes — the general sources. The decoder opens in a new tab with your VIN already entered.",
   "rūpnīcas komplektāciju un opciju kodus (ārējais dekoderis)": "factory specification and option codes (external decoder)",
   "izsoles un bojājumu ierakstus (stat.vin)": "auction and damage records (stat.vin)",

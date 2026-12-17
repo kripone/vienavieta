@@ -1277,6 +1277,8 @@ export const lt: Dict = {
   "nepieejama": "nepasiekiamas",
   "Google meklēšanas avoti": "Google paieškos šaltiniai",
   "Pārbaudīt VIN": "Patikrinti VIN",
+  "Atver rūpnīcas komplektāciju un izsoļu arhīvus pēc VIN koda.": "Atidaryk gamyklinį komplektavimą ir aukcionų archyvus pagal VIN kodą.",
+  "Pieslēdzies, lai pārbaudītu VIN": "Prisijunk, kad patikrintum VIN",
   "Ievadi VIN un atver rūpnīcas komplektāciju pareizajā dekoderī: BMW — mdecoder, Mercedes — datacard, citām markām — vispārīgie avoti. Dekoderis atveras jaunā cilnē ar tavu VIN jau ievadītu.": "Įvesk VIN ir atidaryk gamyklinį komplektavimą tinkamame dekoderyje: BMW — mdecoder, Mercedes — datacard, kitoms markėms — bendrieji šaltiniai. Dekoderis atsidarys naujame skirtuke su jau įvestu VIN.",
   "rūpnīcas komplektāciju un opciju kodus (ārējais dekoderis)": "gamyklinį komplektavimą ir opcijų kodus (išorinis dekoderis)",
   "izsoles un bojājumu ierakstus (stat.vin)": "aukcionų ir žalos įrašus (stat.vin)",

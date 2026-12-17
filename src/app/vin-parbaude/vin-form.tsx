@@ -52,7 +52,6 @@ export function VinForm({ initial = "" }: { initial?: string }) {
               </a>
             ))}
           </div>
-          <p className="note">{t("Pilna vēstures atskaite (carVertical) — drīzumā, kad līgums būs parakstīts.")}</p>
         </div>
       )}
     </div>
