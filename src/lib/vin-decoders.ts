@@ -6,15 +6,19 @@
 
 export type VinDecoder = { name: string; note: string; url: (vin: string) => string; direct: boolean };
 
-export type VinBrand = { make: string; decoders: VinDecoder[] };
+export type VinBrand = { make: string; specDecoders: VinDecoder[]; historyDecoders: VinDecoder[] };
 
-const genericDecoders: VinDecoder[] = [
-  { name: "stat.vin", note: "Copart / IAAI arhīvs", url: (v) => `https://stat.vin/cars/${v}`, direct: true },
+/** 1. KOMPLEKTĀCIJA — kas auto ir no rūpnīcas (modelis, gads, dzinējs, opcijas). */
+const genericSpecDecoders: VinDecoder[] = [
   { name: "NHTSA vPIC", note: "ASV oficiālais dekoders", url: (v) => `https://vpic.nhtsa.dot.gov/decoder/Decoder?vin=${v}`, direct: true },
+];
+
+/** 2. VĒSTURE — vai auto nav bijis avārijā, izsolē vai ar aizdomīgu pagātni. */
+const historyDecoders: VinDecoder[] = [
+  { name: "stat.vin", note: "Copart / IAAI arhīvs", url: (v) => `https://stat.vin/cars/${v}`, direct: true },
   { name: "bid.cars", note: "izsoļu arhīvs", url: (v) => `https://www.google.com/search?q=site%3Abid.cars+${v}`, direct: false },
   { name: "bidfax.info", note: "izsoļu foto arhīvs", url: (v) => `https://www.google.com/search?q=site%3Abidfax.info+${v}`, direct: false },
   { name: "AutoAstat", note: "izsoļu vēsture", url: (v) => `https://www.google.com/search?q=site%3Aautoastat.com+${v}`, direct: false },
-  { name: "Copart", note: "aktīvās izsoles", url: (v) => `https://www.copart.com/lotSearchResults?query=${v}`, direct: true },
   { name: "IAAI", note: "aktīvās izsoles", url: (v) => `https://www.iaai.com/Search?Keyword=${v}`, direct: true },
   { name: "Google", note: "precīzs VIN visur", url: (v) => `https://www.google.com/search?q=%22${v}%22`, direct: true },
 ];
@@ -57,5 +61,5 @@ const BRAND_DECODERS: Record<string, VinDecoder[]> = {
 export function detectVinBrand(vin: string): VinBrand {
   const make = WMI[vin.slice(0, 3)] ?? null;
   const brand = BRAND_DECODERS[make ?? ""] ?? [];
-  return { make: make ?? "Nezināma marka", decoders: [...brand, ...genericDecoders] };
+  return { make: make ?? "Nezināma marka", specDecoders: [...brand, ...genericSpecDecoders], historyDecoders };
 }

@@ -36,8 +36,17 @@ export function VinForm({ initial = "" }: { initial?: string }) {
         <div className="vin-links">
           <b>{brand.make === "Nezināma marka" ? t("Marka pēc VIN nav atpazīta — vispārīgie avoti") : `${t("Marka pēc VIN")}: ${brand.make}`}</b>
           <p><button type="button" className="btn ghost" onClick={copyVin}>{copied ? t("Nokopēts!") : t("Kopēt VIN")}</button></p>
+          <h3>{t("Komplektācija — kas auto ir no rūpnīcas")}</h3>
           <div className="vin-link-grid">
-            {brand.decoders.map((x) => (
+            {brand.specDecoders.map((x) => (
+              <a key={x.name} href={x.url(vin)} target="_blank" rel="nofollow noopener noreferrer">
+                <span>{x.name} ↗</span><small>{t(x.note)}{x.direct ? "" : ` · ${t("ievadi VIN tur")}`}</small>
+              </a>
+            ))}
+          </div>
+          <h3>{t("Vēsture — vai nav bijis avārijā vai izsolē")}</h3>
+          <div className="vin-link-grid">
+            {brand.historyDecoders.map((x) => (
               <a key={x.name} href={x.url(vin)} target="_blank" rel="nofollow noopener noreferrer">
                 <span>{x.name} ↗</span><small>{t(x.note)}{x.direct ? "" : ` · ${t("ievadi VIN tur")}`}</small>
               </a>
