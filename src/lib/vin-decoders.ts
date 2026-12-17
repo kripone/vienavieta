@@ -46,6 +46,10 @@ const BRAND_DECODERS: Record<string, VinDecoder[]> = {
     { name: "bimmer.work", note: "BMW / MINI / Rolls-Royce dekoderis", url: () => "https://bimmer.work/", direct: false },
   ],
   "Mercedes-Benz": [
+    // vindecoderz: VIN saitē strādā — atveras dekods uzreiz (modelis, gads, dzinējs), bet bez SA opciju saraksta.
+    { name: "VinDecoderz", note: "Dekods uzreiz: modelis, gads, dzinējs", url: (v) => `https://www.vindecoderz.com/EN/check-lookup/${v}`, direct: true },
+    // kievauto: ?vin= saitē NEDARBOJAS (pārbaudīts dzīvajā pārlūkā 2026-12-17 — lauks paliek tukšs),
+    // tāpēc tikai saite uz lapu; pilnie SA kodi ir tur, bet VIN jāievada pašam (vai jānokopē ar pogu lapā).
     { name: "Mercedes datacard", note: "Rūpnīcas datacard, SA kodi — ievadi VIN tur", url: () => "https://vin.kievauto.com.ua/en/mercedes-benz/", direct: false },
   ],
 };

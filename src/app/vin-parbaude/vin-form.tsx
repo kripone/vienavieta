@@ -12,6 +12,10 @@ export function VinForm({ initial = "" }: { initial?: string }) {
   const valid = /^[A-HJ-NPR-Z0-9]{17}$/.test(vin);
   const bad = /[IOQ]/.test(vin);
   const brand = valid ? detectVinBrand(vin) : null;
+  const [copied, setCopied] = useState(false);
+  async function copyVin() {
+    try { await navigator.clipboard.writeText(vin); setCopied(true); setTimeout(() => setCopied(false), 2000); } catch { /* starpliktuve nav pieejama */ }
+  }
 
   return (
     <div>
@@ -31,6 +35,7 @@ export function VinForm({ initial = "" }: { initial?: string }) {
       {valid && brand && (
         <div className="vin-links">
           <b>{brand.make === "Nezināma marka" ? t("Marka pēc VIN nav atpazīta — vispārīgie avoti") : `${t("Marka pēc VIN")}: ${brand.make}`}</b>
+          <p><button type="button" className="btn ghost" onClick={copyVin}>{copied ? t("Nokopēts!") : t("Kopēt VIN")}</button></p>
           <div className="vin-link-grid">
             {brand.decoders.map((x) => (
               <a key={x.name} href={x.url(vin)} target="_blank" rel="nofollow noopener noreferrer">
