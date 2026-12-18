@@ -654,15 +654,15 @@ export const NOISE = {
 } as const;
 
 
-/** Objekti tuvumā (OpenStreetMap, ODbL; lietotājs 2026-12-18). filter = Overpass atlase, label – virsraksts atskaitē. */
+/** Objekti tuvumā (OpenStreetMap, ODbL; lietotājs 2026-12-18). tags = OSM atslēga → vērtības (PBF), filter = Overpass atlase. */
 export const POI_KINDS = [
-  { key: "school", label: "Skola", filter: 'nwr["amenity"="school"]' },
-  { key: "kindergarten", label: "Bērnudārzs", filter: 'nwr["amenity"="kindergarten"]' },
-  { key: "shop", label: "Pārtikas veikals", filter: 'nwr["shop"~"^(supermarket|convenience)$"]' },
-  { key: "pharmacy", label: "Aptieka", filter: 'nwr["amenity"="pharmacy"]' },
-  { key: "health", label: "Ārsts / poliklīnika", filter: 'nwr["amenity"~"^(clinic|doctors|hospital)$"]' },
-  { key: "park", label: "Parks", filter: 'nwr["leisure"="park"]' },
-  { key: "playground", label: "Rotaļu laukums", filter: 'nwr["leisure"="playground"]' },
+  { key: "school", label: "Skola", filter: 'nwr["amenity"="school"]', tags: { amenity: ["school"] } },
+  { key: "kindergarten", label: "Bērnudārzs", filter: 'nwr["amenity"="kindergarten"]', tags: { amenity: ["kindergarten"] } },
+  { key: "shop", label: "Pārtikas veikals", filter: 'nwr["shop"~"^(supermarket|convenience)$"]', tags: { shop: ["supermarket", "convenience"] } },
+  { key: "pharmacy", label: "Aptieka", filter: 'nwr["amenity"="pharmacy"]', tags: { amenity: ["pharmacy"] } },
+  { key: "health", label: "Ārsts / poliklīnika", filter: 'nwr["amenity"~"^(clinic|doctors|hospital)$"]', tags: { amenity: ["clinic", "doctors", "hospital"] } },
+  { key: "park", label: "Parks", filter: 'nwr["leisure"="park"]', tags: { leisure: ["park"] } },
+  { key: "playground", label: "Rotaļu laukums", filter: 'nwr["leisure"="playground"]', tags: { leisure: ["playground"] } },
 ] as const;
 
 export const NEARBY = {
@@ -679,6 +679,8 @@ export const NEARBY = {
   /** Overpass serveri (pirmais, kas atbild); vaicājums katrai kategorijai atsevišķi */
   OVERPASS: ["https://overpass-api.de/api/interpreter", "https://overpass.private.coffee/api/interpreter", "https://overpass.kumi.systems/api/interpreter"],
   POI_REFRESH_DAYS: 7,
+  /** galvenais avots: Geofabrik Latvijas izvilkums (~140 MB, atjauno katru dienu); Overpass – tikai rezerve */
+  PBF_URL: "https://download.geofabrik.de/europe/latvia-latest.osm.pbf",
 } as const;
 
 /** GTFS avoti (CC0). rs – Rīgas Satiksme (data.gov.lv CKAN, jaunākais mēneša fails), atd – starppilsētu autobusi un vilcieni. */

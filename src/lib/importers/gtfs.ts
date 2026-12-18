@@ -26,7 +26,7 @@ function rows(text: string) {
     if (!lines[i]) continue;
     const c = parseCsvLine(lines[i]);
     const o: Record<string, string> = {};
-    head.forEach((h, j) => (o[h] = c[j] ?? ""));
+    head.forEach((h, j) => (o[h] = (c[j] ?? "").trim()));
     out.push(o);
   }
   return out;
@@ -38,9 +38,10 @@ const DAYS = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", 
 /** Aktīvie servisi dienā d (calendar + calendar_dates) */
 function activeServices(cal: Record<string, string>[], dates: Record<string, string>[], d: Date) {
   const day = ymd(d), wd = DAYS[d.getUTCDay()];
-  const s = new Set(cal.filter((c) => c[wd] === "1" && c.start_date <= day && c.end_date >= day).map((c) => c.service_id));
+  const nd = (x: string) => x.replace(/\D/g, ""); // „2026-12-18” → „20261218”
+  const s = new Set(cal.filter((c) => c[wd] === "1" && nd(c.start_date) <= day && nd(c.end_date) >= day).map((c) => c.service_id));
   for (const x of dates) {
-    if (x.date !== day) continue;
+    if (nd(x.date) !== day) continue;
     if (x.exception_type === "1") s.add(x.service_id);
     if (x.exception_type === "2") s.delete(x.service_id);
   }
@@ -50,7 +51,7 @@ function activeServices(cal: Record<string, string>[], dates: Record<string, str
 export type StopRow = typeof schema.transitStops.$inferInsert;
 
 /** GTFS zip → pieturu ieraksti (bez datubāzes; testējams) */
-export const lastGtfsStats: Record<string, Record<string, number>> = {};
+export const lastGtfsStats: Record<string, Record<string, unknown>> = {};
 export function parseGtfs(zip: Uint8Array, source: string, now = new Date()): StopRow[] {
   const need = new Set(["stops.txt", "routes.txt", "trips.txt", "stop_times.txt", "calendar.txt", "calendar_dates.txt"]);
   const files = unzipSync(zip, { filter: (f) => need.has(f.name.split("/").pop()!) });
@@ -90,6 +91,7 @@ export function parseGtfs(zip: Uint8Array, source: string, now = new Date()): St
   }
   const stopRows = rows(get("stops.txt"));
   lastGtfsStats[source] = { files: Object.keys(files).length, calendar: cal.length, calendarDates: dates.length, services: services.size, trips: trips.size, stopTimes: st.length, stopsWithTrips: agg.size, stops: stopRows.length };
+  if (!services.size) lastGtfsStats[source].sample = JSON.stringify({ cal: cal[0], date: dates[0] }).slice(0, 400);
   const out: StopRow[] = [];
   for (const s of stopRows) {
     if (s.location_type && s.location_type !== "0") continue;

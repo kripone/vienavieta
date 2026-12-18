@@ -2,7 +2,7 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   // pg un playwright ir Node.js bibliotēkas, tās nevajag iekļaut klienta kodā (playwright — autoplius.lt ievākšanai)
-  serverExternalPackages: ["pg", "playwright", "playwright-core"],
+  serverExternalPackages: ["pg", "playwright", "playwright-core", "osm-pbf-parser-node"],
   poweredByHeader: false,
   // importa faili līdz 15 MB (DEALER_FEED.MAX_BYTES)
   experimental: { serverActions: { bodySizeLimit: "16mb" }, proxyClientMaxBodySize: "16mb" },
