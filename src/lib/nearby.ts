@@ -50,24 +50,28 @@ export async function nearbyStops(lat: number, lon: number): Promise<Stop[]> {
   const t = schema.transitStops;
   const { box, dist } = geo(t, lat, lon, NEARBY.STOP_RADIUS_M);
   const rows = await db
-    .select({ name: t.name, dist, modes: t.modes, routes: t.routes, departures: t.departures })
+    .select({ name: t.name, dist, modes: t.modes, routes: t.routes, departures: t.departures, lat: t.lat, lon: t.lon })
     .from(t)
     .where(box)
     .orderBy(dist)
     .limit(60);
-  const by = new Map<string, Stop>();
+  // tā paša nosaukuma pieturas līdz ~150 m no tuvākās (abi ielas virzieni, platformas) apvienojam; tālākas – atsevišķi
+  const by = new Map<string, Stop & { lat: number; lon: number }>();
+  const cos = Math.cos((lat * Math.PI) / 180);
   for (const r of rows) {
     const d = Math.round(Number(r.dist));
     if (d > NEARBY.STOP_RADIUS_M) continue;
     const s = by.get(r.name);
-    if (!s) by.set(r.name, { name: r.name, dist: d, modes: [...r.modes], routes: [...r.routes], departures: r.departures });
-    else {
-      s.modes = [...new Set([...s.modes, ...r.modes])];
-      s.routes = [...new Set([...s.routes, ...r.routes])];
-      s.departures += r.departures;
-    }
+    if (!s) { by.set(r.name, { name: r.name, dist: d, modes: [...r.modes], routes: [...r.routes], departures: r.departures, lat: r.lat, lon: r.lon }); continue; }
+    const gap = M_PER_DEG * Math.hypot(r.lat - s.lat, (r.lon - s.lon) * cos);
+    if (gap > 150) continue;
+    s.modes = [...new Set([...s.modes, ...r.modes])];
+    s.routes = [...new Set([...s.routes, ...r.routes])];
+    s.departures += r.departures;
   }
-  return [...by.values()].slice(0, NEARBY.STOPS);
+  const num = (x: string) => parseInt(x.split(":")[1]) || 999;
+  for (const s of by.values()) s.routes.sort((a, b) => a.split(":")[0].localeCompare(b.split(":")[0]) || num(a) - num(b) || a.localeCompare(b));
+  return [...by.values()].slice(0, NEARBY.STOPS).map(({ lat: _a, lon: _b, ...x }) => x);
 }
 
 /** Ēkas energosertifikāts: tā pati iela+numurs un adresē ir sludinājuma pilsēta/novads/ciems; spēkā esošie un jaunākie pirmie */
