@@ -678,8 +678,9 @@ table.cmp tr.best td.best { background: color-mix(in srgb, #2f8a64 14%, transpar
 .smart-text input:focus { animation-duration: 1.8s; box-shadow: 0 0 22px rgba(165, 107, 255, .4), 0 0 8px rgba(63, 169, 245, .4); }
 @media (prefers-reduced-motion: reduce) { .smart-text input { animation: none; } }
 
-/* Kompakta meklēšanas rinda auto lapās: lauks šaurāks, lai rinda ir kompakta */
-.smart.compact .smart-field { flex: 0 1 360px; }
+/* Kompakta meklēšanas rinda auto lapās: telefonā lauks šaurāks, datorā atkal platāks */
+.smart.compact .smart-field { flex: 1 1 560px; }
+@media (max-width: 900px) { .smart.compact .smart-field { flex: 0 1 360px; } }
 
 /* Ātrie auto filtri zem meklētāja (/auto): Marka, Modelis, apaļā Filtri poga un lielā Meklēt poga ar skaitu */
 .quick-filters { background: var(--surface); border: 1px solid var(--line); border-radius: 20px; padding: 6px 6px 10px; margin-bottom: 12px; }

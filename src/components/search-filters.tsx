@@ -202,21 +202,8 @@ export function SearchFilters({ initial, regions, sources = [] }: { initial: Fil
       {v.cat === "vehicle" && (
         <>
           <div className="grid2">
-            <label className="field">
-              {t("Marka")}
-              <select value={v.make ?? ""} onChange={(e) => update({ make: e.target.value, model: "", trim: "" })}>
-                <option value="">{t("Visas markas")}</option>
-                <optgroup label={t("Populārākās")}>{makes.filter((m) => m.popular).map((m) => <option key={"p" + m.id} value={m.id}>{m.name}</option>)}</optgroup>
-                <optgroup label={t("Visas markas")}>{makes.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</optgroup>
-              </select>
-            </label>
-            <label className="field">
-              {t("Modelis")}
-              <select value={v.model ?? ""} disabled={!make} onChange={(e) => update({ model: e.target.value })}>
-                <option value="">{make ? t("Visi modeļi") : t("Vispirms marka")}</option>
-                {make?.models.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
-              </select>
-            </label>
+            {/* Marka un Modelis te vairs nav — tie pārcelti uz ātrajiem filtriem zem meklētāja
+                (src/components/quick-vehicle-filters.tsx); `make` joprojām vajadzīgs komplektācijai. */}
             {make && (make.trims ?? TRIMS[make.name]?.map((x) => x.name) ?? []).length > 0 && sel("trim", "Komplektācija", make.trims ?? TRIMS[make.name].map((x) => x.name), "Jebkura")}
             {/* bez markas: visas zināmās komplektācijas (piem. „GT Line” – Kia un Peugeot kopā) */}
             {!make && vc === "car" && sel("trim", "Komplektācija", ALL_TRIMS, "Jebkura")}
