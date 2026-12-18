@@ -22,7 +22,7 @@ export default async function VinPage(props: { searchParams: Promise<{ vin?: str
   return (
     <main className="wrap mid vin-page">
       <h1>{t("Pārbaudi auto pēc VIN")}</h1>
-      <p className="lead">{t("Ievadi VIN un atver rūpnīcas komplektāciju pareizajā dekoderī: BMW — mdecoder, Mercedes — datacard, citām markām — vispārīgie avoti. Dekoderis atveras jaunā cilnē ar tavu VIN jau ievadītu.")}</p>
+      <p className="lead">{t("Ievadi VIN un atver rūpnīcas komplektāciju pareizajā dekoderī: BMW — mdecoder, Mercedes — datacard, citām markām — vispārīgie avoti. Dekoderis atveras tajā pašā cilnē ar tavu VIN jau ievadītu — ar atpakaļ bultiņu atgriezīsies šeit.")}</p>
       <VinForm initial={sp.vin ?? ""} />
       <section className="vin-about">
         <h2>{t("Ko pārbaudām")}</h2>

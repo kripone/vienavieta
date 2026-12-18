@@ -1280,7 +1280,7 @@ export const ru: Dict = {
   "Pārbaudīt VIN": "Проверить VIN",
   "Atver rūpnīcas komplektāciju un izsoļu arhīvus pēc VIN koda.": "Открой заводскую комплектацию и архивы аукционов по VIN-коду.",
   "Pieslēdzies, lai pārbaudītu VIN": "Войди, чтобы проверить VIN",
-  "Ievadi VIN un atver rūpnīcas komplektāciju pareizajā dekoderī: BMW — mdecoder, Mercedes — datacard, citām markām — vispārīgie avoti. Dekoderis atveras jaunā cilnē ar tavu VIN jau ievadītu.": "Введи VIN и открой заводскую комплектацию в правильном декодере: BMW — mdecoder, Mercedes — datacard, остальные марки — общие источники. Декодер откроется в новой вкладке с уже введённым VIN.",
+  "Ievadi VIN un atver rūpnīcas komplektāciju pareizajā dekoderī: BMW — mdecoder, Mercedes — datacard, citām markām — vispārīgie avoti. Dekoderis atveras tajā pašā cilnē ar tavu VIN jau ievadītu — ar atpakaļ bultiņu atgriezīsies šeit.": "Введи VIN и открой заводскую комплектацию в правильном декодере: BMW — mdecoder, Mercedes — datacard, остальные марки — общие источники. Декодер откроется в той же вкладке с уже введённым VIN — кнопка «назад» вернёт тебя сюда.",
   "rūpnīcas komplektāciju un opciju kodus (ārējais dekoderis)": "заводскую комплектацию и коды опций (внешний декодер)",
   "izsoles un bojājumu ierakstus (stat.vin)": "записи аукционов и повреждений (stat.vin)",
   "tehniskos datus (NHTSA vPIC)": "технические данные (NHTSA vPIC)",
