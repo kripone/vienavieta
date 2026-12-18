@@ -1,5 +1,5 @@
 // Atvērto datu ielāde īpašuma atskaitei (lietotājs 2026-12-18): OSM objekti tuvumā, GTFS pieturas, energosertifikāti.
-// 10 min pēc starta, tad ik stundu pārbauda, kuram avotam pienācis laiks (crawl_state). Neveiksmes gadījumā
+// 2 min pēc starta, tad ik stundu pārbauda, kuram avotam pienācis laiks (crawl_state). Neveiksmes gadījumā
 // mēģina vēlreiz pēc 6 h. Izslēdz ar OPEN_DATA=off.
 import { sql } from "drizzle-orm";
 import { db, schema } from "@/db";
@@ -56,5 +56,5 @@ export function startOpenDataSync() {
   setTimeout(() => {
     void runOpenDataSync().catch((e) => console.error("[open-data]", e));
     setInterval(() => void runOpenDataSync().catch((e) => console.error("[open-data]", e)), 3600_000);
-  }, 10 * 60_000);
+  }, 2 * 60_000); // GTFS un sertifikāti ir viegli (10–40 s); OSM tikai naktī
 }
