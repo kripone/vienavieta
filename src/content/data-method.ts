@@ -56,6 +56,9 @@ export const DATA_METHOD: Record<Locale, Doc> = {
       { id: "pludi", h: "Plūdu risks īpašuma atskaitē", p: [
         "Īpašuma atskaitē pārbaudām, vai ēkas punkts atrodas LVĢMC plūdu draudu kartēs (3. cikls, 2026–2031): pavasara pali un jūras vējuzplūdi ar 10 %, 1 % un 0,5 % varbūtību gadā, kā arī ūdens dziļuma klasi. Pārbaudām tikai sludinājumiem ar precīzu adresi. Avots: LVĢMC Plūdu riska informācijas sistēma (pris.lvgmc.lv), licence CC BY-NC 4.0. Kartes ir modelētas un nav juridisks apliecinājums.",
       ] },
+      { id: "troksnis", h: "Troksnis īpašuma atskaitē", p: [
+        "Troksni nosakām ēkas punktā no LVĢMC stratēģiskajām trokšņa kartēm: Rīgas aglomerācijas karte (visi avoti kopā), lielie autoceļi, dzelzceļš un Rīgas lidosta. Rādām diennakts vidējo (Lden) un nakts (Lnight) līmeni 5 dB intervālos un skaļāko avotu. Kartes aptver tikai Rīgu un lielās trokšņa avotu joslas; ārpus tām troksnis nav modelēts. Avots: LVĢMC, licence CC BY-NC 4.0. Kartes ir modelētas, nevis mērījumi.",
+      ] },
     ],
     citeH: "Citēšana",
     cite: "Skaitļus drīkst citēt, norādot avotu „VienāVietā (vienavieta.lv)” un datumu, jo dati mainās katru dienu. Jautājumiem par datiem raksti uz info@vienavieta.lv.",
@@ -98,6 +101,9 @@ export const DATA_METHOD: Record<Locale, Doc> = {
       ] },
       { id: "pludi", h: "Flood risk in the property report", p: [
         "In the property report we check whether the building point lies in LVĢMC flood hazard maps (3rd cycle, 2026–2031): spring floods and sea storm surge with 10%, 1% and 0.5% annual probability, plus the water depth class. We check only listings with an exact address. Source: LVĢMC Flood Risk Information System (pris.lvgmc.lv), licence CC BY-NC 4.0. The maps are modelled and are not a legal certificate.",
+      ] },
+      { id: "troksnis", h: "Noise in the property report", p: [
+        "We determine noise at the building point from LVĢMC strategic noise maps: the Riga agglomeration map (all sources combined), major roads, railways and Riga airport. We show the day-evening-night (Lden) and night (Lnight) levels in 5 dB bands and the loudest source. The maps cover only Riga and the corridors of major noise sources; elsewhere noise is not modelled. Source: LVĢMC, licence CC BY-NC 4.0. The maps are modelled, not measurements.",
       ] },
     ],
     citeH: "Citing",
@@ -142,6 +148,9 @@ export const DATA_METHOD: Record<Locale, Doc> = {
       { id: "pludi", h: "Риск наводнения в отчёте об объекте", p: [
         "В отчёте об объекте мы проверяем, находится ли точка здания на картах угроз наводнений LVĢMC (3-й цикл, 2026–2031): весеннее половодье и нагонные наводнения с моря с вероятностью 10%, 1% и 0,5% в год, а также класс глубины воды. Проверяем только объявления с точным адресом. Источник: Информационная система рисков наводнений LVĢMC (pris.lvgmc.lv), лицензия CC BY-NC 4.0. Карты смоделированы и не являются юридическим подтверждением.",
       ] },
+      { id: "troksnis", h: "Шум в отчёте об объекте", p: [
+        "Шум определяем в точке здания по стратегическим картам шума LVĢMC: карта агломерации Риги (все источники вместе), крупные автодороги, железная дорога и аэропорт Риги. Показываем среднесуточный (Lden) и ночной (Lnight) уровень с шагом 5 дБ и самый громкий источник. Карты охватывают только Ригу и полосы вдоль крупных источников шума; в остальных местах шум не моделировался. Источник: LVĢMC, лицензия CC BY-NC 4.0. Карты смоделированы, это не измерения.",
+      ] },
     ],
     citeH: "Цитирование",
     cite: "Цифры можно цитировать, указав источник «VienāVietā (vienavieta.lv)» и дату, так как данные меняются ежедневно. Вопросы о данных: info@vienavieta.lv.",
@@ -184,6 +193,9 @@ export const DATA_METHOD: Record<Locale, Doc> = {
       ] },
       { id: "pludi", h: "Potvynių rizika turto ataskaitoje", p: [
         "Turto ataskaitoje tikriname, ar pastato taškas yra LVĢMC potvynių grėsmės žemėlapiuose (3-iasis ciklas, 2026–2031): pavasario potvyniai ir jūros vėjo potvyniai su 10 %, 1 % ir 0,5 % metine tikimybe bei vandens gylio klasė. Tikriname tik skelbimus su tiksliu adresu. Šaltinis: LVĢMC potvynių rizikos informacinė sistema (pris.lvgmc.lv), licencija CC BY-NC 4.0. Žemėlapiai sumodeliuoti ir nėra teisinis patvirtinimas.",
+      ] },
+      { id: "troksnis", h: "Triukšmas turto ataskaitoje", p: [
+        "Triukšmą nustatome pastato taške pagal LVĢMC strateginius triukšmo žemėlapius: Rygos aglomeracijos žemėlapis (visi šaltiniai kartu), didieji keliai, geležinkelis ir Rygos oro uostas. Rodome paros (Lden) ir nakties (Lnight) lygį 5 dB intervalais bei garsiausią šaltinį. Žemėlapiai apima tik Rygą ir didžiųjų triukšmo šaltinių juostas; kitur triukšmas nemodeliuotas. Šaltinis: LVĢMC, licencija CC BY-NC 4.0. Žemėlapiai sumodeliuoti, tai nėra matavimai.",
       ] },
     ],
     citeH: "Citavimas",

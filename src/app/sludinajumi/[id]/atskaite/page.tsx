@@ -10,8 +10,9 @@ import { dealsForListing } from "@/lib/vzd";
 import { priceEvals } from "@/lib/price-eval";
 import { soft } from "@/lib/errors";
 import { formatNumber, formatPrice } from "@/lib/format";
-import { FLOOD, SOURCE_LABEL } from "@/lib/constants";
+import { FLOOD, NOISE, SOURCE_LABEL } from "@/lib/constants";
 import { floodAt } from "@/lib/flood";
+import { noiseAt, noiseRange } from "@/lib/noise";
 import { areaMarket, rentYield, sameObjectListings, vzdTrend } from "@/lib/property-report";
 import { PriceHistory } from "@/components/price-history";
 import { VzdDeals } from "@/components/vzd-deals";
@@ -36,7 +37,7 @@ export default async function PropertyReportPage(props: Props) {
   const l = d.l;
   const page = "sludinajumi/[id]/atskaite";
   const exactGeo = l.geoPrecision === "street" && l.lat != null && l.lon != null;
-  const [history, same, market, yieldR, trend, vzd, evals, flood] = await Promise.all([
+  const [history, same, market, yieldR, trend, vzd, evals, flood, noise] = await Promise.all([
     listingHistory({ id: l.id, price: l.price, createdAt: l.createdAt }).catch(soft(page, null)),
     sameObjectListings(l).catch(soft(page, [])),
     areaMarket(l).catch(soft(page, null)),
@@ -45,7 +46,9 @@ export default async function PropertyReportPage(props: Props) {
     l.propertyType === "Dzīvoklis" && l.deal === "sell" ? dealsForListing(l).catch(soft(page, null)) : Promise.resolve(null),
     priceEvals([l.id]).catch(soft(page, new Map())),
     exactGeo ? floodAt(l.lat!, l.lon!).catch(soft(page, null)) : Promise.resolve(null),
+    exactGeo ? noiseAt(l.lat!, l.lon!).catch(soft(page, null)) : Promise.resolve(null),
   ]);
+  const noiseLevel = noise?.lden != null ? NOISE.LEVELS.find((x) => noise.lden! >= x.min)!.label : null;
   // plūdi: biežākais scenārijs, kurā punkts applūst (10 % → 1 % → 0,5 %)
   const floodHit = flood ? FLOOD.SCENARIOS.filter((x) => flood[x.key] != null).sort((a, b) => b.p - a.p)[0] ?? null : null;
   const evaluation = evals.get(l.id) ?? null;
@@ -76,6 +79,7 @@ export default async function PropertyReportPage(props: Props) {
   if (flood) summary.push(floodHit
     ? t(floodHit.kind === "sea" ? "Atrodas jūras vējuzplūdu zonā ({p}% varbūtība gadā, ūdens dziļums {d})." : "Atrodas pavasara palu zonā ({p}% varbūtība gadā, ūdens dziļums {d}).", { p: formatNumber(floodHit.p, 1), d: FLOOD.DEPTHS[flood[floodHit.key]! - 1] })
     : t("Nav plūdu zonā nevienā LVĢMC scenārijā (līdz 0,5% varbūtībai)."));
+  if (noise?.lden != null && noise.lden >= 65) summary.push(t("Troksnis: {r} (diennaktī), avots — {s}.", { r: noiseRange(noise.lden, 75), s: t(NOISE.SOURCES[noise.src!].label).toLowerCase() }));
   if (yieldR) summary.push(t("Aptuvenā bruto īres atdeve: {p}% gadā.", { p: formatNumber(yieldR.yieldPct, 1) }));
 
   return (
@@ -173,6 +177,28 @@ export default async function PropertyReportPage(props: Props) {
             </>
           )}
           <p className="fine">{t("Avots: LVĢMC Plūdu riska informācijas sistēma (pris.lvgmc.lv), 3. cikla plūdu draudu kartes 2026–2031, licence CC BY-NC 4.0. Kartes ir modelētas un nav juridisks apliecinājums.")}</p>
+        </section>
+      )}
+      {l.kind === "property" && (
+        <section className="report-sec">
+          <h2>{t("Troksnis")}</h2>
+          {!exactGeo ? (
+            <p className="muted">{t("Precīza adrese nav zināma — troksni pēc koordinātām nevaram noteikt.")}</p>
+          ) : !noise ? (
+            <p className="muted">{t("Trokšņa kartes šobrīd nav pieejamas. Mēģini vēlāk.")}</p>
+          ) : noise.lden == null && noise.lnight == null ? (
+            <p>{t("Neatrodas kartētā trokšņa zonā: Rīgā tas nozīmē zem 50 dB, pie lielajiem ceļiem, dzelzceļa un lidostas — zem 45 dB. Mazākas ielas ārpus Rīgas kartēs nav iekļautas.")}</p>
+          ) : (
+            <>
+              <ul className="report-list">
+                {noise.lden != null && <li>{t("Diennakts vidējais (Lden)")}: <b>{noiseRange(noise.lden, 75)}</b>{noiseLevel && <> — {t(noiseLevel)}</>}</li>}
+                <li>{t("Naktī (Lnight)")}: <b>{noise.lnight != null ? noiseRange(noise.lnight, 70) : t("zem kartes sliekšņa")}</b></li>
+                {noise.src != null && <li>{t("Skaļākais avots")}: {t(NOISE.SOURCES[noise.src].label)}</li>}
+              </ul>
+              <p className="muted">{t("Modelēts troksnis pie ēkas fasādes ārpusē. Telpās tas ir krietni klusāks, īpaši ar jauniem logiem un logiem uz pagalmu. PVO iesaka, lai satiksmes troksnis diennaktī nepārsniegtu ~53 dB, naktī ~45 dB.")}</p>
+            </>
+          )}
+          <p className="fine">{t("Avots: LVĢMC stratēģiskās trokšņa kartes (Rīgas aglomerācija, lielie autoceļi, dzelzceļš, lidosta), licence CC BY-NC 4.0. Kartes ir modelētas un nav mērījums.")}</p>
         </section>
       )}
       {yieldR && (

@@ -633,3 +633,23 @@ export const FLOOD = {
   TIMEOUT_MS: 8000,
 } as const;
 
+/** LVĢMC stratēģiskās trokšņa kartes (geodata.lvgmc.lv, Atvertie_dati; lietotājs 2026-12-18). ArcGIS „identify”
+ *  daudzstūriem; kategorija „Lden6569” = 65–69 dB, „…GreaterThan75” = > 75 dB. Rīgā aglomerācijas karte (visi avoti),
+ *  ārpus tās – lielie ceļi, dzelzceļš, lidosta. Licence CC BY-NC 4.0 – avots jānorāda; izslēdz ar NOISE=off. */
+export const NOISE = {
+  BASE: "https://geodata.lvgmc.lv/server/rest/services/Atvertie_dati/",
+  SOURCES: [
+    { key: "agglomeration", svc: "noise_aglomeration_LKS", layers: "1,2", label: "Visi avoti (Rīgas aglomerācija)" },
+    { key: "roads", svc: "noise_roads_LKS", layers: [...Array.from({ length: 24 }, (_, i) => i + 2), ...Array.from({ length: 24 }, (_, i) => i + 27)].join(","), label: "Lielie autoceļi" },
+    { key: "railway", svc: "noise_railrway_LKS", layers: "1,2", label: "Dzelzceļš" },
+    { key: "airport", svc: "noise_airport_LKS", layers: "1,2", label: "Lidosta" },
+  ],
+  /** apraksts pēc Lden apakšējās robežas */
+  LEVELS: [
+    { min: 70, label: "ļoti skaļi" },
+    { min: 65, label: "skaļi" },
+    { min: 55, label: "vidēji" },
+    { min: 0, label: "salīdzinoši klusi" },
+  ],
+} as const;
+
