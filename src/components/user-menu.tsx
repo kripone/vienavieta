@@ -1,7 +1,7 @@
 import { getT } from "@/i18n/server";
 import { moderationCounts } from "@/lib/moderation";
 import { getCurrentUser, isModerator } from "@/lib/session";
-import { IcoFlag, IcoHeart, IcoList, IcoUser } from "@/components/nav-icons";
+import { IcoFlag, IcoHeart, IcoList, IcoShield, IcoUser } from "@/components/nav-icons";
 
 /** Galvenes konta daļa: moderācija, favorīti, mani sludinājumi, profils (telefonā favorīti un mani sludinājumi ir ☰ izvēlnē). */
 export async function UserMenu() {
@@ -28,6 +28,7 @@ export async function UserMenu() {
       )}
       <a href="/favoriti" className="btn icon-btn hide-sm" title={t("Favorīti")} aria-label={t("Favorīti")}><IcoHeart /></a>
       <a href="/mani-sludinajumi" className="btn hide-sm" title={t("Mani sludinājumi")}><IcoList /><span className="nav-lbl">{t("Mani sludinājumi")}</span></a>
+      <a href="/vin-parbaude" className="btn hide-sm" title={t("VIN pārbaude")}><IcoShield /><span className="nav-lbl">{t("VIN pārbaude")}</span></a>
       <a href="/profils" className="btn user-btn" title={t("Mans profils")}>
         <IcoUser /><span className="acct-name">{label}</span>
       </a>

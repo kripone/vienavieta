@@ -19,7 +19,8 @@ import { AiChat } from "@/components/ai-chat";
 import { MobileMenu } from "@/components/mobile-menu";
 import { BottomNav } from "@/components/bottom-nav";
 import { VisitBeacon } from "@/components/visit-beacon";
-import { IcoDeals, IcoDrops, IcoHeart, IcoList, IcoMarket, IcoValue } from "@/components/nav-icons";
+import { IcoDeals, IcoDrops, IcoHeart, IcoList, IcoMarket, IcoShield, IcoValue } from "@/components/nav-icons";
+import { getCurrentUser } from "@/lib/session";
 import { I18nProvider } from "@/i18n/client";
 import { getLocale, getT } from "@/i18n/server";
 import { DICTS } from "@/i18n/dicts";
@@ -52,6 +53,8 @@ export const viewport: Viewport = {
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const locale = await getLocale();
   const { t, lp, prefix } = await getT();
+  // VIN pārbaude izvēlnē rādās tikai reģistrētiem lietotājiem
+  const headerUser = await getCurrentUser().catch(() => null);
   return (
     <html lang={locale} suppressHydrationWarning>
       <head>
@@ -78,6 +81,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                 <div className="mm-group mm-drawer">
                   <a href={lp("/favoriti")} className="btn"><span className="mm-ico"><IcoHeart /></span> {t("Favorīti")}</a>
                   <a href={lp("/mani-sludinajumi")} className="btn"><span className="mm-ico"><IcoList /></span> {t("Mani sludinājumi")}</a>
+                  {headerUser && (
+                    <a href={lp("/vin-parbaude")} className="btn"><span className="mm-ico"><IcoShield /></span> {t("VIN pārbaude")}</a>
+                  )}
                 </div>
                 <div className="mm-group mm-settings">
                   <LangSwitch />

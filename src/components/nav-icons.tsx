@@ -9,6 +9,7 @@ export const IcoHeart = () => <svg {...P}><path d="M19.5 12.6 12 20l-7.5-7.4A5 5
 export const IcoUser = () => <svg {...P}><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></svg>;
 export const IcoList = () => <svg {...P}><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01" /></svg>;
 export const IcoFlag = () => <svg {...P}><path d="M5 21V4M5 4h11l-2 4 2 4H5" /></svg>;
+export const IcoShield = () => <svg {...P}><path d="M12 3 5 6v5c0 5 3 8 7 10 4-2 7-5 7-10V6L12 3Z" /><path d="m9 12 2 2 4-4" /></svg>;
 
 // Kartīšu parametru ikonas (mazas, 14 px)
 const S = { ...P, width: 14, height: 14 } as const;
