@@ -1,7 +1,7 @@
 import { getT } from "@/i18n/server";
 import { JsonLd } from "./json-ld";
 import { Suspense } from "react";
-import { FiltersBox } from "./filters-box";
+import { FiltersBox, FiltersOpenButton } from "./filters-box";
 import { ListingCard } from "./listing-card";
 import { SaveSearchButton } from "./save-search-button";
 import { SearchFilters } from "./search-filters";
@@ -176,6 +176,7 @@ export async function SearchView({ raw, landing }: { raw: SP; landing?: Landing 
               <SortSelect value={s.sort} base={flat} />
             </Suspense>
           </span>
+          <FiltersOpenButton active={Object.keys(flat).filter((k) => !["cat", "vc", "sort", "page"].includes(k)).length} />
         </ResultsHead>
         {landing && summary && summary.n > 0 && (
           // īss, datēts fakts: meklētāji un AI asistenti to var citēt kā atbildi

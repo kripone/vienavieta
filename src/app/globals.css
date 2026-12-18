@@ -256,7 +256,21 @@ main .fine { margin-top: 14px; }
 .fb-ico { flex: none; color: var(--accent); }
 .fb-count { background: var(--accent); color: var(--accent-fg); font-size: 12px; font-weight: 700; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; }
 .fb-hint { display: none; margin-left: auto; font-family: var(--f-body); font-size: 13px; font-weight: 600; color: var(--accent); }
-@media (min-width: 901px) { .filters-box > summary { pointer-events: none; } .fb-ico { display: none; } }
+.d-filters { display: none; }
+@media (min-width: 901px) {
+  /* meklēšana datorā: rezultāti pilnā platumā, filtri — sānu panelis (drawer) no labās
+     malas VIRUS lapai; aizvērts tas lapu nesašaurina. Atver ar „Filtri” pogu, aizver ar
+     virsrakstu vai Escape; telefonā panelis paliek kā bija (panelis lapā). */
+  .search { grid-template-columns: minmax(0, 1fr); }
+  .search > .side { order: 2; position: static; max-height: none; overflow: visible; }
+  .search > .results { order: 1; }
+  .filters-box { position: fixed; top: 0; right: 0; z-index: 1100; width: min(420px, 94vw); height: 100vh; height: 100dvh; overflow-y: auto; overscroll-behavior: contain; border: 0; border-left: 1px solid var(--line); border-radius: 0; box-shadow: -12px 0 40px rgba(0,0,0,.25); transform: translateX(105%); visibility: hidden; transition: transform .28s ease, visibility 0s .28s; }
+  .filters-box[open] { transform: none; visibility: visible; transition: transform .28s ease; }
+  .filters-box > summary { position: sticky; top: 0; z-index: 1; margin: -14px -14px 0; padding: 14px 14px 12px; background: var(--surface); border-bottom: 1px solid var(--line); }
+  .filters-box[open] .fb-close { display: inline; }
+  .d-filters { display: inline-flex; align-items: center; gap: 7px; }
+}
+@media (prefers-reduced-motion: reduce) { .filters-box { transition: none; } }
 .filters { display: flex; flex-direction: column; gap: 12px; margin-top: 12px; }
 .filters .grid2 { gap: 10px; }
 .filters .field { font-size: 12px; }
