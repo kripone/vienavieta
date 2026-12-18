@@ -79,7 +79,7 @@ export default async function PropertyReportPage(props: Props) {
   if (flood) summary.push(floodHit
     ? t(floodHit.kind === "sea" ? "Atrodas jūras vējuzplūdu zonā ({p}% varbūtība gadā, ūdens dziļums {d})." : "Atrodas pavasara palu zonā ({p}% varbūtība gadā, ūdens dziļums {d}).", { p: formatNumber(floodHit.p, 1), d: FLOOD.DEPTHS[flood[floodHit.key]! - 1] })
     : t("Nav plūdu zonā nevienā LVĢMC scenārijā (līdz 0,5% varbūtībai)."));
-  if (noise?.lden != null && noise.lden >= 65) summary.push(t("Troksnis: {r} (diennaktī), avots — {s}.", { r: noiseRange(noise.lden, 75), s: t(NOISE.SOURCES[noise.src!].label).toLowerCase() }));
+  if (noise?.lden != null && noise.lden >= 65) summary.push(t("Skaļa vieta: pie ēkas {r} diennaktī (LVĢMC trokšņa karte).", { r: noiseRange(noise.lden, 75) }));
   if (yieldR) summary.push(t("Aptuvenā bruto īres atdeve: {p}% gadā.", { p: formatNumber(yieldR.yieldPct, 1) }));
 
   return (
