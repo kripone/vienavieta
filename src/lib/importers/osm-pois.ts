@@ -8,29 +8,39 @@ import { NEARBY, POI_KINDS } from "../constants";
 const UA = "VienaVietaBot/1.0 (+https://vienavieta.lv)";
 type El = { type: "node" | "way" | "relation"; id: number; lat?: number; lon?: number; center?: { lat: number; lon: number }; tags?: Record<string, string> };
 
+/** Overpass kļūdas teksts (HTML atbildē pēc „Error”) */
+const errText = (txt: string) => {
+  const plain = txt.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+  return (plain.match(/Error:?.{0,160}/)?.[0] ?? plain.slice(0, 160)).trim();
+};
+
 async function overpass(filter: string): Promise<El[]> {
   const q = `[out:json][timeout:180];area["ISO3166-1"="LV"][admin_level=2]->.a;${filter}(area.a);out center tags qt;`;
-  let last = "";
-  for (const url of NEARBY.OVERPASS) {
-    try {
-      const r = await fetch(url, {
-        method: "POST",
-        headers: { "content-type": "application/x-www-form-urlencoded", "user-agent": UA },
-        body: "data=" + encodeURIComponent(q),
-        signal: AbortSignal.timeout(240_000),
-      });
-      const txt = await r.text();
-      if (r.ok && txt.startsWith("{")) {
-        const j = JSON.parse(txt) as { elements: El[]; remark?: string };
-        if (j.remark && /error|timeout/i.test(j.remark)) { last = j.remark; continue; }
-        return j.elements;
+  const errors: string[] = [];
+  // 3 kārtas pa visiem serveriem; starp kārtām pauze (serveri bieži pārslogoti vai ierobežo biežumu)
+  for (let round = 0; round < 3; round++) {
+    for (const url of NEARBY.OVERPASS) {
+      try {
+        const r = await fetch(url, {
+          method: "POST",
+          headers: { "content-type": "application/x-www-form-urlencoded", "user-agent": UA },
+          body: "data=" + encodeURIComponent(q),
+          signal: AbortSignal.timeout(240_000),
+        });
+        const txt = await r.text();
+        if (r.ok && txt.startsWith("{")) {
+          const j = JSON.parse(txt) as { elements: El[]; remark?: string };
+          if (j.remark && /error|timeout/i.test(j.remark)) { errors.push(`${new URL(url).host}: ${j.remark.slice(0, 120)}`); continue; }
+          return j.elements;
+        }
+        errors.push(`${new URL(url).host} ${r.status}: ${errText(txt)}`);
+      } catch (e) {
+        errors.push(`${new URL(url).host}: ${String(e).slice(0, 100)}`);
       }
-      last = `${r.status} ${txt.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").slice(0, 120)}`;
-    } catch (e) {
-      last = String(e);
     }
+    await new Promise((r) => setTimeout(r, 60_000 * (round + 1)));
   }
-  throw new Error(`Overpass: ${last}`);
+  throw new Error(`Overpass: ${errors.slice(-3).join(" | ")}`);
 }
 
 export async function importPois() {

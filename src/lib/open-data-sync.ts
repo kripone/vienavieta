@@ -13,6 +13,7 @@ const JOBS = [
 ];
 
 let running = false;
+let firstRound = true; // pirmajā kārtā pēc starta neveiksmīgos mēģina uzreiz (pēc izvietošanas)
 export async function runOpenDataSync(force?: string) {
   if (running) return;
   running = true;
@@ -23,14 +24,14 @@ export async function runOpenDataSync(force?: string) {
       const now = Date.now();
       const okAt = st?.lastFullAt?.getTime() ?? 0;
       const triedAt = st?.lastQuickAt?.getTime() ?? 0;
-      if (!force && (now - okAt < j.every || now - triedAt < RETRY_MS)) continue;
+      if (!force && (now - okAt < j.every || (!firstRound && now - triedAt < RETRY_MS))) continue;
       const t0 = Date.now();
       let result: Record<string, unknown>;
       let ok = true;
       try {
         result = { ...(await j.run()), ms: Date.now() - t0 };
-        // GTFS: ja abi avoti kļūdaini, kārta neizdevās
-        if (Object.values(result).every((v) => typeof v === "string")) ok = false;
+        // GTFS: ja kāds avots kļūdains vai tukšs, kārtu atkārto (lastFullAt neatzīmē)
+        if (j.name === "open:gtfs" && [result.rs, result.atd].some((v) => typeof v !== "number" || v === 0)) ok = false;
       } catch (e) {
         ok = false;
         result = { error: String(e).slice(0, 300) };
@@ -42,6 +43,7 @@ export async function runOpenDataSync(force?: string) {
     }
   } finally {
     running = false;
+    firstRound = false;
   }
 }
 

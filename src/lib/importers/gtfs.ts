@@ -50,6 +50,7 @@ function activeServices(cal: Record<string, string>[], dates: Record<string, str
 export type StopRow = typeof schema.transitStops.$inferInsert;
 
 /** GTFS zip → pieturu ieraksti (bez datubāzes; testējams) */
+export const lastGtfsStats: Record<string, Record<string, number>> = {};
 export function parseGtfs(zip: Uint8Array, source: string, now = new Date()): StopRow[] {
   const need = new Set(["stops.txt", "routes.txt", "trips.txt", "stop_times.txt", "calendar.txt", "calendar_dates.txt"]);
   const files = unzipSync(zip, { filter: (f) => need.has(f.name.split("/").pop()!) });
@@ -87,8 +88,10 @@ export function parseGtfs(zip: Uint8Array, source: string, now = new Date()): St
     if (r?.name) a.routes.add(`${r.mode}:${r.name}`);
     if (r) a.modes.add(r.mode);
   }
+  const stopRows = rows(get("stops.txt"));
+  lastGtfsStats[source] = { files: Object.keys(files).length, calendar: cal.length, calendarDates: dates.length, services: services.size, trips: trips.size, stopTimes: st.length, stopsWithTrips: agg.size, stops: stopRows.length };
   const out: StopRow[] = [];
-  for (const s of rows(get("stops.txt"))) {
+  for (const s of stopRows) {
     if (s.location_type && s.location_type !== "0") continue;
     const lat = Number(s.stop_lat), lon = Number(s.stop_lon);
     if (!(lat > 55 && lat < 58.2 && lon > 20.8 && lon < 28.5)) continue;
@@ -144,6 +147,7 @@ export async function importGtfs() {
       const list = parseGtfs(await download(url ?? (await rsUrl())), source, started);
       await save(source, list, started);
       res[source] = list.length;
+      if (!list.length) res[`${source}Stats`] = JSON.stringify(lastGtfsStats[source] ?? {});
     } catch (e) {
       res[source] = String(e).slice(0, 200);
     }
