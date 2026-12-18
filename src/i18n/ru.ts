@@ -1394,4 +1394,10 @@ export const ru: Dict = {
   "Kā rēķinām?": "Как считаем?",
   "Nobraukums ar uzlādi no (WLTP)": "Запас хода от (WLTP)",
   "nobraukums ar uzlādi no {v} km": "запас хода от {v} км",
+  // kadastrakarte.lv (2026-12-18)
+  "Zemes robežas un apkārtne kadastra kartē": "Границы участка и окрестности на кадастровой карте",
+  "Zemes vienību robežas, kadastra dati, apgrūtinājumi, plūdu un trokšņa zonas, teritorijas plānojums — kadastrakarte.lv.": "Границы участков, кадастровые данные, обременения, зоны затопления и шума, территориальное планирование — kadastrakarte.lv.",
+  "Skatīt kadastra kartē": "Смотреть на кадастровой карте",
+  "Karte atvērsies tieši pie šīs adreses.": "Карта откроется прямо у этого адреса.",
+  "Precīza adrese nav zināma — karte atvērsies apkārtnē.": "Точный адрес неизвестен — карта откроется на окрестностях.",
 };

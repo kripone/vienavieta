@@ -185,6 +185,12 @@ export default async function ListingPage(props: Props) {
   const tirgusDatiUrl = ext && (l.source === "ss.com" || l.source === "city24.lv") && l.status === "active"
     ? `https://tirgusdati.lv/vesture?q=${encodeURIComponent(ext)}`
     : null;
+  // kadastrakarte.lv (lietotājs 2026-12-18): karte atveras uz sludinājuma vietas ar zemes vienību robežām
+  // (`/ipasumu-karte?ll=<lat>,<lon>&z=<tālummaiņa>`); bez precīzas adreses – apkārtne, tālāka tālummaiņa
+  const exactGeo = l.geoPrecision === "street";
+  const kadastraKarteUrl = l.kind === "property" && l.lat != null && l.lon != null
+    ? `https://kadastrakarte.lv/ipasumu-karte?ll=${l.lat.toFixed(5)}%2C${l.lon.toFixed(5)}&z=${exactGeo ? 18 : 15}`
+    : null;
   return (
     <main className="wrap">
       {crumbs.length > 0 && (
@@ -309,6 +315,14 @@ export default async function ListingPage(props: Props) {
         {l.kind === "property" && l.lat != null && l.lon != null && <ListingMapLazy lat={l.lat} lon={l.lon} exact={l.geoPrecision === "street"} />}
         {vzd && <VzdDeals data={vzd} perM2={l.areaM2 ? Math.round(l.price / Number(l.areaM2)) : null} />}
         {history && <PriceHistory h={history} external={l.source !== "own"} speed={speed} />}
+        {kadastraKarteUrl && (
+          <section className="partner-box">
+            <h2>{t("Zemes robežas un apkārtne kadastra kartē")}</h2>
+            <p>{t("Zemes vienību robežas, kadastra dati, apgrūtinājumi, plūdu un trokšņa zonas, teritorijas plānojums — kadastrakarte.lv.")}</p>
+            <a className="btn" href={kadastraKarteUrl} rel="nofollow">{t("Skatīt kadastra kartē")} ↗</a>
+            <p className="fine">{exactGeo ? t("Karte atvērsies tieši pie šīs adreses.") : t("Precīza adrese nav zināma — karte atvērsies apkārtnē.")}</p>
+          </section>
+        )}
         {tirgusDatiUrl && (
           <section className="partner-box">
             <h2>{t("Vai šis sludinājums jau bijis tirgū?")}</h2>

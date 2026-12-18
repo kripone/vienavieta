@@ -1394,4 +1394,10 @@ export const lt: Dict = {
   "Kā rēķinām?": "Kaip skaičiuojame?",
   "Nobraukums ar uzlādi no (WLTP)": "Atstumas su įkrovimu nuo (WLTP)",
   "nobraukums ar uzlādi no {v} km": "atstumas su įkrovimu nuo {v} km",
+  // kadastrakarte.lv (2026-12-18)
+  "Zemes robežas un apkārtne kadastra kartē": "Sklypo ribos ir apylinkės kadastro žemėlapyje",
+  "Zemes vienību robežas, kadastra dati, apgrūtinājumi, plūdu un trokšņa zonas, teritorijas plānojums — kadastrakarte.lv.": "Sklypų ribos, kadastro duomenys, apribojimai, potvynių ir triukšmo zonos, teritorijų planavimas — kadastrakarte.lv.",
+  "Skatīt kadastra kartē": "Žiūrėti kadastro žemėlapyje",
+  "Karte atvērsies tieši pie šīs adreses.": "Žemėlapis atsidarys tiesiai prie šio adreso.",
+  "Precīza adrese nav zināma — karte atvērsies apkārtnē.": "Tikslus adresas nežinomas — žemėlapis atsidarys apylinkėse.",
 };

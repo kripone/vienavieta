@@ -1386,4 +1386,10 @@ export const en: Dict = {
   "Kā rēķinām?": "How we calculate",
   "Nobraukums ar uzlādi no (WLTP)": "Range per charge from (WLTP)",
   "nobraukums ar uzlādi no {v} km": "range from {v} km",
+  // kadastrakarte.lv (2026-12-18)
+  "Zemes robežas un apkārtne kadastra kartē": "Land boundaries and surroundings on the cadastral map",
+  "Zemes vienību robežas, kadastra dati, apgrūtinājumi, plūdu un trokšņa zonas, teritorijas plānojums — kadastrakarte.lv.": "Land parcel boundaries, cadastral data, encumbrances, flood and noise zones, spatial planning — kadastrakarte.lv.",
+  "Skatīt kadastra kartē": "View on cadastral map",
+  "Karte atvērsies tieši pie šīs adreses.": "The map will open right at this address.",
+  "Precīza adrese nav zināma — karte atvērsies apkārtnē.": "The exact address is not known — the map will open in the surrounding area.",
 };
