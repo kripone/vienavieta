@@ -4,6 +4,8 @@
 // nospied mikrofonu, ierunā, un ierunātais teksts tiek ielikts laukā un meklēšana sākas pati
 // (transkripcija caur /api/chat/transcribe, kā AI čatā).
 // `compact` (auto lapās): lauks šaurāks un īsāks vietturis, lai rinda ir kompakta.
+// `ai`: datorā rindas galā rāda „Jautā AI” pogu, kas izvērš/sakļauj AI kartīti zem meklētāja
+// (notikums "vv:toggle-ai-card"); telefonā poga ir paslēpta ar CSS.
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useT } from "@/i18n/client";
@@ -12,7 +14,7 @@ import { MicIcon } from "./ai-chat";
 const MIN = [5, 10, 15, 20, 30, 45];
 const KM = [1, 2, 5, 10, 20, 50];
 
-export function SmartSearch({ flat, action, compact }: { flat: Record<string, string>; action: string; compact?: boolean }) {
+export function SmartSearch({ flat, action, compact, ai }: { flat: Record<string, string>; action: string; compact?: boolean; ai?: boolean }) {
   const { t } = useT();
   const router = useRouter();
   const zl = (flat.zl ?? "").split("|");
@@ -24,6 +26,18 @@ export function SmartSearch({ flat, action, compact }: { flat: Record<string, st
   const [listening, setListening] = useState(false);
   const [micOk, setMicOk] = useState(false);
   const [micErr, setMicErr] = useState("");
+  const [aiOpen, setAiOpen] = useState(false);
+  // AI kartītes stāvoklis: sinhronizējas ar kartīti caur to pašu notikumu
+  // (kartītes ✕ poga arī sūta "vv:toggle-ai-card" ar detail: false)
+  useEffect(() => {
+    const onToggle = (e: Event) => {
+      const next = (e as CustomEvent<boolean | undefined>).detail;
+      setAiOpen((cur) => (typeof next === "boolean" ? next : !cur));
+    };
+    window.addEventListener("vv:toggle-ai-card", onToggle);
+    return () => window.removeEventListener("vv:toggle-ai-card", onToggle);
+  }, []);
+  const toggleAi = () => window.dispatchEvent(new CustomEvent("vv:toggle-ai-card", { detail: !aiOpen }));
   const formRef = useRef<HTMLFormElement | null>(null);
   const recRef = useRef<MediaRecorder | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -131,6 +145,13 @@ export function SmartSearch({ flat, action, compact }: { flat: Record<string, st
           </button>
         )}
         <button className="btn primary">🔎 <span>{t("Meklēt")}</span></button>
+        {ai && (
+          <button type="button" className={`btn smart-ai-btn${aiOpen ? " on" : ""}`} onClick={toggleAi}
+            aria-expanded={aiOpen} aria-label={t("Jautā AI asistentam")} title={t("Jautā AI asistentam")}>
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round"><path d="M12 3l1.8 4.9L19 9.7l-5.2 1.9L12 16.5l-1.8-4.9L5 9.7l5.2-1.8z" /><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z" /></svg>
+            <span>{t("Jautā AI")}</span>
+          </button>
+        )}
       </form>
       {listening && <p className="err">{t("Klausos… runā tagad, tad nospied vēlreiz, lai beigtu.")}</p>}
       {micErr && <p className="err">{micErr}</p>}

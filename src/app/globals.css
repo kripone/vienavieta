@@ -1033,6 +1033,18 @@ table.cmp tr.best td.best { background: color-mix(in srgb, #2f8a64 14%, transpar
 .today a b { font-family: var(--f-display); font-size: 18px; white-space: nowrap; }
 .today .fine { margin: 6px 0 0; }
 @media (max-width: 860px) { .ai-card, .today { display: none; } }
+/* AI poga meklēšanas rindā (tikai datorā): nospiežot, AI kartīte izvēršas zem meklētāja */
+.smart-ai-btn { display: none; }
+@media (min-width: 861px) {
+  .smart-ai-btn { display: inline-flex; align-items: center; gap: 6px; flex: none; padding: 0 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--fg); font-weight: 600; cursor: pointer; white-space: nowrap; }
+  .smart-ai-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .smart-ai-btn.on { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+  /* AI kartīte datorā pēc noklusējuma sakļauta — redzama tikai tad, kad izvērsta ar pogu */
+  .ai-card { display: none; }
+  .ai-card.open { display: block; }
+}
+.ai-card-close { margin-left: auto; border: 0; background: transparent; color: var(--muted); font-size: 16px; line-height: 1; padding: 4px 6px; cursor: pointer; }
+.ai-card-close:hover { color: var(--fg); }
 .ai-pill { position: fixed; right: 16px; bottom: max(18px, env(safe-area-inset-bottom, 0px)); z-index: 60; height: 48px; padding: 0 16px 0 13px; border: 2px solid transparent; border-radius: 24px; display: flex; align-items: center; gap: 8px; color: #fff; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer;
   background:
     linear-gradient(135deg, #7b5cff, #d14b8f) padding-box,

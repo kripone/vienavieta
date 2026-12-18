@@ -143,7 +143,7 @@ export async function SearchView({ raw, landing }: { raw: SP; landing?: Landing 
             }} />
           </>
         )}
-        <SmartSearch flat={flat} action={lp("/mekle")} compact={s.cat === "vehicle"} />
+        <SmartSearch flat={flat} action={lp("/mekle")} compact={s.cat === "vehicle"} ai={Boolean(process.env.GEMINI_API_KEY)} />
         {s.cat === "vehicle" && <QuickVehicleFilters flat={flat} vc={(s.vc ?? "car") as VehicleClass} total={result?.total ?? 0} />}
         {/* „Jautā AI asistentam” — uzreiz zem meklēšanas, nevis zem rezultātiem */}
         {process.env.GEMINI_API_KEY && <AiCard />}
