@@ -18,7 +18,7 @@ import { Gallery } from "@/components/gallery";
 import { ExtThumb } from "@/components/ext-thumb";
 import { priceUnit } from "@/components/listing-card";
 import { OwnerActions } from "@/components/owner-actions";
-import { DEAL_LABEL, FINANCE, PROPERTY_PLURAL, SOURCE_LABEL, VEHICLE_CLASS_LABEL, type VehicleClass } from "@/lib/constants";
+import { COUNTRY_NAMES, DEAL_LABEL, FINANCE, PROPERTY_PLURAL, SOURCE_LABEL, VEHICLE_CLASS_LABEL, type VehicleClass } from "@/lib/constants";
 import { formatNumber, formatPrice, timeAgo } from "@/lib/format";
 import { listingIll } from "@/lib/illustrations";
 import { ssBigThumb } from "@/lib/ext-img";
@@ -91,6 +91,14 @@ export default async function ListingPage(props: Props) {
           ["Vietu skaits", l.seats],
           ["Bojājumi", l.defects ? l.defects.split(", ").map((x) => t(x)).join(", ") : null],
           ["Tehniskā apskate", l.inspectionUntil ? t("līdz {d}", { d: l.inspectionUntil }) : null],
+          ["Durvju skaits", l.doors],
+          ["Stūre", l.steering === "right" ? t("Labajā pusē") : l.steering === "left" ? t("Kreisajā pusē") : null],
+          ["Pirmā reģistrācija", l.firstRegistration],
+          ["Pirmās reģistrācijas valsts", l.firstRegCountry && COUNTRY_NAMES[l.firstRegCountry] ? t(COUNTRY_NAMES[l.firstRegCountry]) : null],
+          ["Euro standarts", l.euroStandard],
+          ["CO₂ izmeši", l.co2 ? `${l.co2} g/km` : null],
+          ["Pašmasa", l.curbWeightKg ? `${formatNumber(l.curbWeightKg)} kg` : null],
+          ["Riteņu izmērs", l.wheelSize],
         ]
       : [
           ["Īpašuma veids", l.propertyType],

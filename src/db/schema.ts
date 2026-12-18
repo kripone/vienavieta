@@ -241,6 +241,22 @@ export const listings = pgTable(
     drive: text("drive"),
     color: text("color"),
     vin: text("vin"),
+    /** autoplius publiskie tehniskie dati (2026-12-18): durvju skaits (lielākais no „4/5”) */
+    doors: smallint("doors"),
+    /** stūres puse: "left" | "right" */
+    steering: text("steering"),
+    /** piem. "Euro 6" */
+    euroStandard: text("euro_standard"),
+    /** CO₂ izmeši g/km */
+    co2: smallint("co2"),
+    /** pašmasa kg */
+    curbWeightKg: smallint("curb_weight_kg"),
+    /** riteņu diska izmērs, piem. "R18" */
+    wheelSize: text("wheel_size"),
+    /** pirmā reģistrācija "MM.YYYY" */
+    firstRegistration: text("first_registration"),
+    /** pirmās reģistrācijas valsts ISO kods (COUNTRY_NAMES) */
+    firstRegCountry: text("first_reg_country"),
 
     // nekustamais īpašums
     propertyType: text("property_type"),

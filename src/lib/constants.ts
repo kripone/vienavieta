@@ -22,6 +22,12 @@ export const BODY_TYPES: Record<VehicleClass, readonly string[]> = {
 export const FUELS = ["Benzīns", "Dīzelis", "Hibrīds", "Elektro", "Benzīns/gāze"] as const;
 export const GEARBOXES = ["Manuāla", "Automāts"] as const;
 export const DRIVES = ["Priekšpiedziņa", "Aizmugures", "Pilnpiedziņa"] as const;
+/** Valstu nosaukumi (pirmās reģistrācijas valsts); tulkojumi src/i18n/{en,ru,lt}.ts */
+export const COUNTRY_NAMES: Record<string, string> = {
+  LT: "Lietuva", LV: "Latvija", EE: "Igaunija", PL: "Polija", DE: "Vācija", NL: "Nīderlande", BE: "Beļģija", FR: "Francija",
+  IT: "Itālija", ES: "Spānija", CH: "Šveice", AT: "Austrija", DK: "Dānija", SE: "Zviedrija", NO: "Norvēģija", FI: "Somija",
+  GB: "Lielbritānija", IE: "Īrija", LU: "Luksemburga", CZ: "Čehija", US: "ASV", CA: "Kanāda", JP: "Japāna", KR: "Dienvidkoreja",
+};
 export const COLORS = ["Melna", "Balta", "Pelēka", "Sudraba", "Zila", "Sarkana", "Zaļa", "Brūna", "Cita"] as const;
 /** Ilustrāciju krāsa pēc sludinājuma krāsas ("Cita" un tukša: tēmas noklusētā). */
 export const COLOR_HEX: Partial<Record<(typeof COLORS)[number], string>> = {
@@ -398,6 +404,8 @@ export function detailRecheckPauseMs(now = new Date()) {
   return h >= 1 && h < 7 ? 30_000 : 3 * 60_000;
 }
 export const SELLER_FACTS_AT = new Date("2026-12-08T22:00:00Z");
+/** autoplius detaļu lapas, kas atvērtas pirms šī brīža, atver vēlreiz – publiskie tehniskie dati (lietotājs 2026-12-18) */
+export const AP_TECH_AT = new Date("2026-12-18T06:00:00Z");
 export const SS_COORDS_MIN_ZOOM = 15;
 
 /** Salonu sludinājumu plūsmas (src/lib/importers/dealer-feed.ts). */

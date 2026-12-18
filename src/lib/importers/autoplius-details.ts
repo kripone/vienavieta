@@ -1,12 +1,12 @@
 // autoplius.lt sarakstu kartītēs nav aprīkojuma, krāsas un daļas fakto, tāpēc katru sludinājuma lapu
 // atveram vienu reizi un nolasām TIKAI strukturētos laukus: parametru rindas (Ātrumkārba, Krāsa,
-// Virsbūves tips, Tehniskā apskate) un aprīkojuma grupas (feature-row). Pārdevēja aprakstu neglabājam – no tā
+// Virsbūves tips, Tehniskā apskate, kopš 2026-12-18 arī pārējie publiskie tehniskie lauki – apTech) un aprīkojuma grupas (feature-row). Pārdevēja aprakstu neglabājam – no tā
 // nolasām tikai konkrētus faktus (seller-facts.ts) un komplektāciju (lietotājs atļāva 2026-12-08).
 // Izslēdz ar AP_DETAILS=off.
 import { and, desc, eq, isNull, lt, or, sql } from "drizzle-orm";
 import { chromium, type Browser } from "playwright";
 import { db, schema } from "@/db";
-import { AP_DEFECTS, BODY_TYPES, SELLER_FACTS_AT, DETAIL_RECHECK_BATCH } from "../constants";
+import { AP_DEFECTS, AP_TECH_AT, BODY_TYPES, DETAIL_RECHECK_BATCH } from "../constants";
 import { detectSellerFacts } from "../seller-facts";
 import { detectTrim } from "../trims";
 import { mapBody } from "./autoplius-pages";
@@ -39,7 +39,7 @@ export function parseApDetails(html: string) {
       if (v) features.push(`${group}|${v}`);
     }
   }
-  const gearRaw = opts["Ātrumkārba"] ?? opts["Pavarų dėžė"] ?? "";
+  const gearRaw = opts["Ātrumkārba"] ?? opts["Ātrumkārbas tips"] ?? opts["Pavarų dėžė"] ?? "";
   const gearbox = /autom/i.test(gearRaw) ? "Automāts" : /mehān|manu|mechan/i.test(gearRaw) ? "Manuāla" : null;
   // Krāsas: LV lapās lauks "Krāsa", LT lapās "Spalva"; vērtības nāk abās valodās jaukti
   // (piem., "Juoda / grafito" vai "Melna, metālika") — tāpēc kartējam pirmo vārdu uz mūsu katalogu.
@@ -66,7 +66,55 @@ export function parseApDetails(html: string) {
     html.match(/class="announcement-description[^"]*"[^>]*>([\s\S]*?)<\/div>/)?.[1],
     html.match(/<template class="js-comment-original-html">([\s\S]*?)<\/template>/)?.[1],
   ].filter(Boolean).map((x) => decode(x!.replace(/<br\s*\/?>/gi, " "))).join(" \n ").slice(0, 6000);
-  return { desc, gearbox, color, body, inspectionUntil, defects, features: [...new Set(features)].slice(0, 150), photos: [...new Set(photos)].slice(0, 30) };
+  return { desc, gearbox, color, body, inspectionUntil, defects, ...apTech(opts), features: [...new Set(features)].slice(0, 150), photos: [...new Set(photos)].slice(0, 30) };
+}
+
+/** Pirmā vērtība, kuras nosaukums (LV vai LT lapā) atbilst izteiksmei. */
+const pick = (opts: Record<string, string>, re: RegExp) => Object.entries(opts).find(([k]) => re.test(k))?.[1] ?? "";
+const num = (s: string) => { const n = Number(s.replace(/\s/g, "").match(/\d+/)?.[0]); return Number.isFinite(n) && n > 0 ? n : null; };
+
+/** Valsts nosaukums (LV vai LT, autoplius) → ISO kods (COUNTRY_NAMES). */
+const COUNTRY_RE: [string, RegExp][] = [
+  ["LT", /^(lietuva)$/], ["LV", /^(latvija)$/], ["EE", /^(igaunija|estija)$/], ["PL", /^(polija|lenkija)$/],
+  ["DE", /^(vācija|vokietija)$/], ["NL", /^(nīderlande|holande|nyderlandai|olandija)$/], ["BE", /^(beļģija|belgija)$/],
+  ["FR", /^(francija|prancūzija)$/], ["IT", /^(itālija|italija)$/], ["ES", /^(spānija|ispanija)$/], ["CH", /^(šveice|šveicarija)$/],
+  ["AT", /^(austrija)$/], ["DK", /^(dānija|danija)$/], ["SE", /^(zviedrija|švedija)$/], ["NO", /^(norvēģija|norvegija)$/],
+  ["FI", /^(somija|suomija)$/], ["GB", /^(lielbritānija|anglija|didžioji britanija|jungtinė karalystė)$/], ["IE", /^(īrija|airija)$/],
+  ["LU", /^(luksemburga|liuksemburgas)$/], ["CZ", /^(čehija|čekija)$/], ["US", /^(asv|jav|amerikas savienotās valstis)$/],
+  ["CA", /^(kanāda|kanada)$/], ["JP", /^(japāna|japonija)$/], ["KR", /^(dienvidkoreja|pietų korėja)$/],
+];
+
+/** Publiskie tehniskie lauki (lietotājs 2026-12-18): piedziņa, sēdvietas, durvis, stūre, Euro, CO₂, pašmasa, riteņi,
+ *  pirmā reģistrācija un tās valsts, VIN – tikai, ja pārdevējs to rāda pilnu (nekad neatveram paslēptu). */
+export function apTech(opts: Record<string, string>) {
+  const driveRaw = pick(opts, /^(piedziņa|varantieji ratai)$/i).toLowerCase();
+  const drive = /pilnpiedz|visi|4x4|awd/.test(driveRaw) ? "Pilnpiedziņa" : /priek/.test(driveRaw) ? "Priekšpiedziņa" : /aizmug|galin/.test(driveRaw) ? "Aizmugures" : null;
+  const seatsN = num(pick(opts, /^(sēdvietu skaits|sėdimų vietų skaičius)$/i));
+  const doorsRaw = pick(opts, /^(durvju skaits|durų skaičius)$/i);
+  const doorsN = Math.max(0, ...(doorsRaw.match(/\d+/g) ?? []).map(Number)) || null;
+  const steerRaw = pick(opts, /^(stūr|vairo)/i).toLowerCase();
+  const steering = /kreis|kairė|left/.test(steerRaw) ? "left" : /lab|dešin|right/.test(steerRaw) ? "right" : null;
+  const euro = pick(opts, /^(eiro|euro)/i).match(/euro\s*(\d)/i)?.[1];
+  const co2N = num(pick(opts, /^co/i));
+  const weightN = num(pick(opts, /^(pašmasa|nuosava masė)/i));
+  const wheel = pick(opts, /^(riteņu|ratlankių)/i).match(/R\s?(\d{2})/i)?.[1];
+  const regRaw = pick(opts, /^(pirmā reģistrācija|pirma registracija)$/i);
+  const reg = regRaw.match(/^(\d{4})-(\d{2})/) ?? null;
+  const countryRaw = pick(opts, /(reģistrācijas valsts|registracijos šalis)$/i).toLowerCase().trim();
+  const vinRaw = pick(opts, /^vin/i).toUpperCase().replace(/\s/g, "");
+  return {
+    drive,
+    seats: seatsN && seatsN < 60 ? seatsN : null,
+    doors: doorsN && doorsN <= 6 ? doorsN : null,
+    steering,
+    euroStandard: euro ? `Euro ${euro}` : null,
+    co2: co2N && co2N < 1000 ? co2N : null,
+    curbWeightKg: weightN && weightN >= 300 && weightN < 30_000 ? weightN : null,
+    wheelSize: wheel ? `R${wheel}` : null,
+    firstRegistration: reg ? `${reg[2]}.${reg[1]}` : null,
+    firstRegCountry: COUNTRY_RE.find(([, re]) => re.test(countryRaw))?.[0] ?? null,
+    vin: /^[A-HJ-NPR-Z0-9]{17}$/.test(vinRaw) ? vinRaw : null,
+  };
 }
 
 /** „Sists, Dzinēja defekts” → mūsu apzīmējumi (AP_DEFECTS); nezināms bojājums → „Ar defektiem”; nebojāts → null. */
@@ -139,8 +187,8 @@ export async function fillAutopliusDetails(limit = AP_DETAILS_PER_TICK, fetchHtm
     .select({ id: listings.id, url: listings.externalUrl, thumb: listings.externalThumbUrl, trim: listings.trim, make: makes.name, kind: listings.vehicleClass, checkedAt: listings.detailCheckedAt })
     .from(listings)
     .leftJoin(makes, eq(makes.id, listings.makeId))
-    // vēl neatvērtie vispirms; tad agrāk atvērtie, kam vēl nav nolasīti apraksta fakti (SELLER_FACTS_AT)
-    .where(and(eq(listings.source, "autoplius.lt"), eq(listings.status, "active"), or(isNull(listings.detailCheckedAt), lt(listings.detailCheckedAt, SELLER_FACTS_AT))))
+    // vēl neatvērtie vispirms; tad agrāk atvērtie, kam vēl nav nolasīti publiskie tehniskie dati (AP_TECH_AT, vēlāks par SELLER_FACTS_AT)
+    .where(and(eq(listings.source, "autoplius.lt"), eq(listings.status, "active"), or(isNull(listings.detailCheckedAt), lt(listings.detailCheckedAt, AP_TECH_AT))))
     .orderBy(sql`${listings.detailCheckedAt} is null desc`, sql`${listings.externalThumbUrl} is null desc`, desc(listings.createdAt))
     .limit(limit);
   if (!todo.length) return null;
@@ -172,6 +220,10 @@ export async function fillAutopliusDetails(limit = AP_DETAILS_PER_TICK, fetchHtm
           ...(d.body ? { body: d.body } : {}),
           ...(d.inspectionUntil ? { inspectionUntil: d.inspectionUntil } : {}),
           ...(d.defects ? { defects: d.defects } : {}),
+          ...Object.fromEntries(
+            (["drive", "seats", "doors", "steering", "euroStandard", "co2", "curbWeightKg", "wheelSize", "firstRegistration", "firstRegCountry", "vin"] as const)
+              .filter((k) => d[k] != null).map((k) => [k, d[k]]),
+          ),
           ...(d.photos.length ? { remotePhotos: d.photos } : {}),
           ...(!t.thumb && d.photos.length ? { externalThumbUrl: d.photos[0] } : {}),
           features: d.features,
