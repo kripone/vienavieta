@@ -1071,6 +1071,12 @@ export const lt: Dict = {
     "many": "skelbimų",
     "other": "skelbimų"
   },
+  "auto": {
+    "one": "automobilis",
+    "few": "automobiliai",
+    "many": "automobilių",
+    "other": "automobilių"
+  },
   "diena": {
     "one": "diena",
     "few": "dienos",

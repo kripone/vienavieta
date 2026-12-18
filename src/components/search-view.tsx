@@ -22,6 +22,7 @@ import { areaPriceStats } from "@/lib/area-stats";
 import { VIEW_COOKIE, VIEW_COOKIE_M, type ListView, type MobileView } from "@/lib/constants";
 import { cookies } from "next/headers";
 import { SmartSearch } from "./smart-search";
+import { QuickVehicleFilters } from "./quick-vehicle-filters";
 import { PriceInsights } from "./price-insights";
 import { TypeStrip } from "./type-strip";
 import { SeoMoreLinks } from "./seo-more-links";
@@ -147,7 +148,8 @@ export async function SearchView({ raw, landing }: { raw: SP; landing?: Landing 
             }} />
           </>
         )}
-        <SmartSearch flat={flat} action={lp("/mekle")} />
+        <SmartSearch flat={flat} action={lp("/mekle")} compact={s.cat === "vehicle"} />
+        {s.cat === "vehicle" && <QuickVehicleFilters flat={flat} vc={(s.vc ?? "car") as VehicleClass} total={result?.total ?? 0} />}
         {flat.tq && !landing && (
           <div className="tq-note">
             <p>🔎 <b>„{flat.tq}”</b></p>

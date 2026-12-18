@@ -1068,6 +1068,10 @@ export const en: Dict = {
     "one": "listing",
     "other": "listings"
   },
+  "auto": {
+    "one": "car",
+    "other": "cars"
+  },
   "diena": {
     "one": "day",
     "other": "days"

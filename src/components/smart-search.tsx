@@ -1,8 +1,9 @@
 "use client";
 // Brīvā teksta meklēšana (→ /mekle) un attāluma / brauciena laika zona no adreses (→ /api/zone → parametrs `zone`).
-// Secība rindā: lauks, tad sarkanā meklēšanas poga (lupa), tad atsevišķa mikrofona poga:
-// nospied, ierunā, un ierunātais teksts tiek ielikts laukā un meklēšana sākas pati
+// Secība rindā: lauks, tad pa vidu atsevišķa mikrofona poga, un Meklēt poga PĒDĒJĀ:
+// nospied mikrofonu, ierunā, un ierunātais teksts tiek ielikts laukā un meklēšana sākas pati
 // (transkripcija caur /api/chat/transcribe, kā AI čatā).
+// `compact` (auto lapās): lauks šaurāks un īsāks vietturis, lai rinda ir kompakta.
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useT } from "@/i18n/client";
@@ -11,7 +12,7 @@ import { MicIcon } from "./ai-chat";
 const MIN = [5, 10, 15, 20, 30, 45];
 const KM = [1, 2, 5, 10, 20, 50];
 
-export function SmartSearch({ flat, action }: { flat: Record<string, string>; action: string }) {
+export function SmartSearch({ flat, action, compact }: { flat: Record<string, string>; action: string; compact?: boolean }) {
   const { t } = useT();
   const router = useRouter();
   const zl = (flat.zl ?? "").split("|");
@@ -117,19 +118,19 @@ export function SmartSearch({ flat, action }: { flat: Record<string, string>; ac
   }
 
   return (
-    <div className="smart">
+    <div className={`smart${compact ? " compact" : ""}`}>
       <form className="smart-text" action={action} method="get" role="search" ref={formRef}>
         <span className="smart-field">
           <input name="q" type="search" value={q} onChange={(e) => setQ(e.target.value)} maxLength={200} aria-label={t("Raksti, ko meklē")}
-            placeholder={t("Raksti, ko meklē: „dīzeļa universālis līdz 6000 € ar automātu” vai „3 istabu dzīvoklis Rīgas centrā”")} />
+            placeholder={compact ? t("Raksti, ko meklē") : t("Raksti, ko meklē: „dīzeļa universālis līdz 6000 € ar automātu” vai „3 istabu dzīvoklis Rīgas centrā”")} />
         </span>
-        <button className="btn primary">🔎 <span>{t("Meklēt")}</span></button>
         {micOk && (
           <button type="button" className={`btn smart-mic-btn${listening ? " listening" : ""}`} onClick={toggleMic}
             aria-label={t("Runāt")} title={t("Runāt — nospied un ierunā, ko meklē")}>
             <MicIcon />
           </button>
         )}
+        <button className="btn primary">🔎 <span>{t("Meklēt")}</span></button>
       </form>
       {listening && <p className="err">{t("Klausos… runā tagad, tad nospied vēlreiz, lai beigtu.")}</p>}
       {micErr && <p className="err">{micErr}</p>}

@@ -12,7 +12,10 @@ export function FiltersBox({ active, children }: { active: number; children: Rea
     const sync = () => { if (ref.current && mq.matches) ref.current.open = true; };
     sync();
     mq.addEventListener("change", sync);
-    return () => mq.removeEventListener("change", sync);
+    // ātro filtru apaļā Filtri poga: atver paneli un paritina līdz tam
+    const open = () => { if (ref.current) { ref.current.open = true; ref.current.scrollIntoView({ behavior: "smooth", block: "nearest" }); } };
+    window.addEventListener("vv:open-filters", open);
+    return () => { mq.removeEventListener("change", sync); window.removeEventListener("vv:open-filters", open); };
   }, []);
   return (
     <details ref={ref} className="filters-box">
