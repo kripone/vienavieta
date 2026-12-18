@@ -112,8 +112,8 @@ export async function SearchView({ raw, landing }: { raw: SP; landing?: Landing 
 
   return (
     <main className="wrap search">
-      <aside className="side">
-        {/* telefonā kategorijas redzamas uzreiz, virs aizvērtajiem filtriem */}
+      <div className="search-top">
+        {/* kategorijas redzamas uzreiz, virs meklētāja */}
         <nav className="quick-cats" aria-label={t("Kategorija")}>
           <div className="seg full">
             {([["", "Visi"], ["vehicle", "Transports"], ["property", "Īpašumi"]] as const).map(([c, l]) => (
@@ -129,12 +129,7 @@ export async function SearchView({ raw, landing }: { raw: SP; landing?: Landing 
           )}
         </nav>
         <MobileTools active={Object.keys(flat).filter((k) => !["cat", "vc", "sort", "page"].includes(k)).length} sort={<Suspense><SortSelect value={s.sort} base={flat} /></Suspense>} view={<MobileViewToggle initial={mView} />} />
-        <FiltersBox active={Object.keys(flat).filter((k) => !["cat", "vc", "sort", "page"].includes(k)).length}>
-          <SearchFilters initial={flat} regions={regions} sources={srcCounts} />
-        </FiltersBox>
-        {process.env.GEMINI_API_KEY && <AiCard />}
-        {!landing && Object.keys(flat).length === 0 && <TodayStats />}
-      </aside>
+      </div>
       <section className="results">
         {landing && (
           <>
@@ -150,6 +145,8 @@ export async function SearchView({ raw, landing }: { raw: SP; landing?: Landing 
         )}
         <SmartSearch flat={flat} action={lp("/mekle")} compact={s.cat === "vehicle"} />
         {s.cat === "vehicle" && <QuickVehicleFilters flat={flat} vc={(s.vc ?? "car") as VehicleClass} total={result?.total ?? 0} />}
+        {/* „Jautā AI asistentam” — uzreiz zem meklēšanas, nevis zem rezultātiem */}
+        {process.env.GEMINI_API_KEY && <AiCard />}
         {flat.tq && !landing && (
           <div className="tq-note">
             <p>🔎 <b>„{flat.tq}”</b></p>
@@ -235,6 +232,7 @@ export async function SearchView({ raw, landing }: { raw: SP; landing?: Landing 
             )}
           </>
         )}
+        {!landing && Object.keys(flat).length === 0 && <TodayStats />}
         {landing && (
           <div className="seo-box">
             <p>
@@ -313,6 +311,13 @@ export async function SearchView({ raw, landing }: { raw: SP; landing?: Landing 
           </div>
         )}
       </section>
+      {/* Filtru panelis — atsevišķa kolonna: datorā atveroties tas ieņem vietu labajā malā
+          un rezultātu kolonna sašaurinās; aizverot lapa atkal ir pilnā platumā. */}
+      <aside className="filter-col">
+        <FiltersBox active={Object.keys(flat).filter((k) => !["cat", "vc", "sort", "page"].includes(k)).length}>
+          <SearchFilters initial={flat} regions={regions} sources={srcCounts} />
+        </FiltersBox>
+      </aside>
     </main>
   );
 }
