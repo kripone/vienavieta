@@ -18,8 +18,8 @@ export function QuickVehicleFilters({ flat, vc, total }: { flat: Record<string, 
   const [modelId, setModelId] = useState(flat.model ?? "");
   const [count, setCount] = useState(total);
 
-  // ja URL mainās citur (paneļa „Notīrīt filtrus”, kategorijas maiņa), sinhronizē izvēli —
-  // marka/modelis panelī vairs nav, tāpēc šis ir vienīgais veids, kā tos notīrīt
+  // ja URL mainās citur (paneļa „Notīrīt filtrus”, kategorijas maiņa, marka/modelis
+  // pašā filtru panelī), sinhronizē izvēli — abas vietas raksta tos pašus parametrus
   useEffect(() => { setMakeId(flat.make ?? ""); setModelId(flat.model ?? ""); }, [flat.make, flat.model]); // eslint-disable-line react-hooks/exhaustive-deps
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
