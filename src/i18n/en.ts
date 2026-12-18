@@ -1408,4 +1408,7 @@ export const en: Dict = {
   "Kanāda": "Canada",
   "Japāna": "Japan",
   "Dienvidkoreja": "South Korea",
+  "Patēriņš vidēji (ražotāja dati)": "Average consumption (manufacturer data)",
+  "Patēriņš pilsētā": "Consumption in town",
+  "Patēriņš ārpus pilsētas": "Consumption out of town",
 };

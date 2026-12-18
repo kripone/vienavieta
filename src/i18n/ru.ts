@@ -1416,4 +1416,7 @@ export const ru: Dict = {
   "Kanāda": "Канада",
   "Japāna": "Япония",
   "Dienvidkoreja": "Южная Корея",
+  "Patēriņš vidēji (ražotāja dati)": "Средний расход (данные производителя)",
+  "Patēriņš pilsētā": "Расход в городе",
+  "Patēriņš ārpus pilsētas": "Расход за городом",
 };

@@ -48,7 +48,8 @@ export function parseApDetails(html: string) {
   const bodyRaw = opts["Virsbūves tips"] ?? opts["Kėbulo tipas"] ?? "";
   const body = (BODY_TYPES.car as readonly string[]).find((b) => b.toLowerCase() === bodyRaw.toLowerCase()) ?? mapBody(bodyRaw);
   // tehniskā apskate: "09.2027" vai "2027-09" → glabājam vienotā formātā "09.2027"
-  const inspRaw = opts["Tehniskā apskate"] ?? opts["Techninė apžiūra"] ?? "";
+  // LV lapās gan „Tehniskā apskate”, gan „Tehniskā skate līdz” (vērtība „2028-12”)
+  const inspRaw = pick(opts, /^(tehniskā (ap)?skate|techninė apžiūra)/i);
   const inspLv = inspRaw.match(/^(\d{2})\.(\d{4})$/);
   const inspIso = inspRaw.match(/^(\d{4})-(\d{2})$/);
   const inspectionUntil = inspLv ? inspLv[0] : inspIso ? `${inspIso[2]}.${inspIso[1]}` : null;
@@ -66,7 +67,21 @@ export function parseApDetails(html: string) {
     html.match(/class="announcement-description[^"]*"[^>]*>([\s\S]*?)<\/div>/)?.[1],
     html.match(/<template class="js-comment-original-html">([\s\S]*?)<\/template>/)?.[1],
   ].filter(Boolean).map((x) => decode(x!.replace(/<br\s*\/?>/gi, " "))).join(" \n ").slice(0, 6000);
-  return { desc, gearbox, color, body, inspectionUntil, defects, ...apTech(opts), features: [...new Set(features)].slice(0, 150), photos: [...new Set(photos)].slice(0, 30) };
+  return { desc, gearbox, color, body, inspectionUntil, defects, ...apTech(opts), ...apConsumption(html), features: [...new Set(features)].slice(0, 150), photos: [...new Set(photos)].slice(0, 30) };
+}
+
+/** Degvielas patēriņš l/100 km – tikai, ja autoplius bloku atzīmējis „Ražotāja dati” (manufacturer-data-badge),
+ *  nevis pārdevēja ievadītu (lietotājs 2026-12-18). Vērtības: fuel_cons_urban / extra_urban / combined. */
+export function apConsumption(html: string) {
+  const empty = { fuelCity: null, fuelHighway: null, fuelCombined: null } as { fuelCity: string | null; fuelHighway: string | null; fuelCombined: string | null };
+  const box = html.match(/class="announcement-content-title"[^>]*>([\s\S]{0,600}?)<\/div>\s*<div class="consumption-parameters">([\s\S]{0,4000}?)(?=class="announcement-content-box"|$)/);
+  if (!box || !/manufacturer-data-badge/.test(box[1]) || !/l\/100/i.test(box[1])) return empty;
+  const val = (key: string) => {
+    const v = box[2].match(new RegExp(`consumption-paramter-icon-${key}"[\\s\\S]{0,400}?class="consumption-parameter"[^>]*>\\s*([\\d]+(?:[.,]\\d+)?)`))?.[1];
+    const n = v ? Number(v.replace(",", ".")) : NaN;
+    return n > 0 && n < 50 ? n.toFixed(1) : null;
+  };
+  return { fuelCity: val("fuel_cons_urban"), fuelHighway: val("fuel_cons_extra_urban"), fuelCombined: val("fuel_cons_combined") };
 }
 
 /** Pirmā vērtība, kuras nosaukums (LV vai LT lapā) atbilst izteiksmei. */
@@ -221,7 +236,7 @@ export async function fillAutopliusDetails(limit = AP_DETAILS_PER_TICK, fetchHtm
           ...(d.inspectionUntil ? { inspectionUntil: d.inspectionUntil } : {}),
           ...(d.defects ? { defects: d.defects } : {}),
           ...Object.fromEntries(
-            (["drive", "seats", "doors", "steering", "euroStandard", "co2", "curbWeightKg", "wheelSize", "firstRegistration", "firstRegCountry", "vin"] as const)
+            (["drive", "seats", "doors", "steering", "euroStandard", "co2", "curbWeightKg", "wheelSize", "firstRegistration", "firstRegCountry", "vin", "fuelCity", "fuelHighway", "fuelCombined"] as const)
               .filter((k) => d[k] != null).map((k) => [k, d[k]]),
           ),
           ...(d.photos.length ? { remotePhotos: d.photos } : {}),

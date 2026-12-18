@@ -316,6 +316,13 @@
       "when": 1797553495383,
       "tag": "0044_autoplius_tech",
       "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "7",
+      "when": 1797553929834,
+      "tag": "0045_fuel_consumption",
+      "breakpoints": true
     }
   ]
 }

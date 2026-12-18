@@ -71,6 +71,7 @@ export default async function ListingPage(props: Props) {
   const isMod = isModerator(user);
   if (l.status === "deleted" || ((l.status === "hidden" || l.status === "pending") && !isOwner && !isMod)) notFound();
 
+  const fmtL = (v: string) => new Intl.NumberFormat(locale === "en" ? "en-GB" : locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(Number(v));
   const rows: [string, string | number | React.ReactElement | null | undefined][] =
     l.kind === "vehicle"
       ? [
@@ -99,6 +100,9 @@ export default async function ListingPage(props: Props) {
           ["CO₂ izmeši", l.co2 ? `${l.co2} g/km` : null],
           ["Pašmasa", l.curbWeightKg ? `${formatNumber(l.curbWeightKg)} kg` : null],
           ["Riteņu izmērs", l.wheelSize],
+          ["Patēriņš vidēji (ražotāja dati)", l.fuelCombined ? `${fmtL(l.fuelCombined)} l/100 km` : null],
+          ["Patēriņš pilsētā", l.fuelCity ? `${fmtL(l.fuelCity)} l/100 km` : null],
+          ["Patēriņš ārpus pilsētas", l.fuelHighway ? `${fmtL(l.fuelHighway)} l/100 km` : null],
         ]
       : [
           ["Īpašuma veids", l.propertyType],

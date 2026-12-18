@@ -257,6 +257,10 @@ export const listings = pgTable(
     firstRegistration: text("first_registration"),
     /** pirmās reģistrācijas valsts ISO kods (COUNTRY_NAMES) */
     firstRegCountry: text("first_reg_country"),
+    /** degvielas patēriņš l/100 km pēc ražotāja datiem (autoplius „Ražotāja dati”): pilsētā, ārpus pilsētas, vidējais */
+    fuelCity: numeric("fuel_city", { precision: 4, scale: 1 }),
+    fuelHighway: numeric("fuel_highway", { precision: 4, scale: 1 }),
+    fuelCombined: numeric("fuel_combined", { precision: 4, scale: 1 }),
 
     // nekustamais īpašums
     propertyType: text("property_type"),

@@ -1416,4 +1416,7 @@ export const lt: Dict = {
   "Kanāda": "Kanada",
   "Japāna": "Japonija",
   "Dienvidkoreja": "Pietų Korėja",
+  "Patēriņš vidēji (ražotāja dati)": "Vidutinės sąnaudos (gamintojo duomenys)",
+  "Patēriņš pilsētā": "Sąnaudos mieste",
+  "Patēriņš ārpus pilsētas": "Sąnaudos užmiestyje",
 };
