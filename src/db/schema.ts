@@ -705,3 +705,13 @@ export const visitsDaily = pgTable(
   },
   (t) => [primaryKey({ columns: [t.day, t.source, t.medium, t.campaign, t.path] })],
 );
+
+/**
+ * LVĢMC plūdu karšu pārbaužu kešs (lietotājs 2026-12-18; src/lib/flood.ts): atslēga = koordinātas, noapaļotas līdz
+ * 4 zīmēm (~10 m). result: { "spring:10": dziļuma klase 1–5 vai null, ... }. Atjauno pēc FLOOD.CACHE_DAYS.
+ */
+export const floodChecks = pgTable("flood_checks", {
+  key: text("key").primaryKey(),
+  result: jsonb("result").notNull().$type<Record<string, number | null>>(),
+  checkedAt: timestamp("checked_at", { withTimezone: true }).notNull().defaultNow(),
+});

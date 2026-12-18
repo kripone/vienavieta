@@ -10,7 +10,8 @@ import { dealsForListing } from "@/lib/vzd";
 import { priceEvals } from "@/lib/price-eval";
 import { soft } from "@/lib/errors";
 import { formatNumber, formatPrice } from "@/lib/format";
-import { SOURCE_LABEL } from "@/lib/constants";
+import { FLOOD, SOURCE_LABEL } from "@/lib/constants";
+import { floodAt } from "@/lib/flood";
 import { areaMarket, rentYield, sameObjectListings, vzdTrend } from "@/lib/property-report";
 import { PriceHistory } from "@/components/price-history";
 import { VzdDeals } from "@/components/vzd-deals";
@@ -34,7 +35,8 @@ export default async function PropertyReportPage(props: Props) {
   if (!d || d.l.kind !== "property" || d.l.status === "deleted" || d.l.status === "hidden" || d.l.status === "pending") notFound();
   const l = d.l;
   const page = "sludinajumi/[id]/atskaite";
-  const [history, same, market, yieldR, trend, vzd, evals] = await Promise.all([
+  const exactGeo = l.geoPrecision === "street" && l.lat != null && l.lon != null;
+  const [history, same, market, yieldR, trend, vzd, evals, flood] = await Promise.all([
     listingHistory({ id: l.id, price: l.price, createdAt: l.createdAt }).catch(soft(page, null)),
     sameObjectListings(l).catch(soft(page, [])),
     areaMarket(l).catch(soft(page, null)),
@@ -42,7 +44,10 @@ export default async function PropertyReportPage(props: Props) {
     vzdTrend(l).catch(soft(page, [])),
     l.propertyType === "Dzīvoklis" && l.deal === "sell" ? dealsForListing(l).catch(soft(page, null)) : Promise.resolve(null),
     priceEvals([l.id]).catch(soft(page, new Map())),
+    exactGeo ? floodAt(l.lat!, l.lon!).catch(soft(page, null)) : Promise.resolve(null),
   ]);
+  // plūdi: biežākais scenārijs, kurā punkts applūst (10 % → 1 % → 0,5 %)
+  const floodHit = flood ? FLOOD.SCENARIOS.filter((x) => flood[x.key] != null).sort((a, b) => b.p - a.p)[0] ?? null : null;
   const evaluation = evals.get(l.id) ?? null;
   const area = l.areaM2 ? Number(l.areaM2) : null;
   const perM2 = area && area >= 10 ? Math.round(l.price / area) : null;
@@ -68,6 +73,9 @@ export default async function PropertyReportPage(props: Props) {
     const p = Math.round(((perM2 - vzd.median) / vzd.median) * 100);
     summary.push(t(p < 0 ? "Par {p}% zem reālo darījumu mediānas šajā mājā (VZD)." : "Par {p}% virs reālo darījumu mediānas šajā mājā (VZD).", { p: Math.abs(p) }));
   }
+  if (flood) summary.push(floodHit
+    ? t(floodHit.kind === "sea" ? "Atrodas jūras vējuzplūdu zonā ({p}% varbūtība gadā, ūdens dziļums {d})." : "Atrodas pavasara palu zonā ({p}% varbūtība gadā, ūdens dziļums {d}).", { p: formatNumber(floodHit.p, 1), d: FLOOD.DEPTHS[flood[floodHit.key]! - 1] })
+    : t("Nav plūdu zonā nevienā LVĢMC scenārijā (līdz 0,5% varbūtībai)."));
   if (yieldR) summary.push(t("Aptuvenā bruto īres atdeve: {p}% gadā.", { p: formatNumber(yieldR.yieldPct, 1) }));
 
   return (
@@ -137,6 +145,36 @@ export default async function PropertyReportPage(props: Props) {
         </section>
       )}
 
+
+      {l.kind === "property" && (
+        <section className="report-sec">
+          <h2>{t("Plūdu risks")}</h2>
+          {!exactGeo ? (
+            <p className="muted">{t("Precīza adrese nav zināma — plūdu risku pēc koordinātām nevaram noteikt.")}</p>
+          ) : !flood ? (
+            <p className="muted">{t("Plūdu kartes šobrīd nav pieejamas. Mēģini vēlāk.")}</p>
+          ) : (
+            <>
+              <table className="report-table">
+                <thead><tr><th>{t("Scenārijs")}</th><th>{t("Pavasara pali")}</th><th>{t("Jūras vējuzplūdi")}</th></tr></thead>
+                <tbody>
+                  {[10, 1, 0.5].map((p) => (
+                    <tr key={p}>
+                      <td>{t(p === 10 ? "10% — reizi ~10 gados" : p === 1 ? "1% — reizi ~100 gados" : "0,5% — reizi ~200 gados")}</td>
+                      {(["spring", "sea"] as const).map((k) => {
+                        const v = flood[`${k}:${p}`];
+                        return <td key={k}>{v ? `${t("applūst")}, ${FLOOD.DEPTHS[v - 1]}` : t("neapplūst")}</td>;
+                      })}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              <p className="muted">{t("Pārbaudīts ēkas punktā. Augstākos stāvos ūdens dzīvokli tieši neskar, bet var applūst pagrabs, piebraucamais ceļš un komunikācijas.")}</p>
+            </>
+          )}
+          <p className="fine">{t("Avots: LVĢMC Plūdu riska informācijas sistēma (pris.lvgmc.lv), 3. cikla plūdu draudu kartes 2026–2031, licence CC BY-NC 4.0. Kartes ir modelētas un nav juridisks apliecinājums.")}</p>
+        </section>
+      )}
       {yieldR && (
         <section className="report-sec">
           <h2>{t("Īres atdeve")}</h2>

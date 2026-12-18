@@ -53,6 +53,9 @@ export const DATA_METHOD: Record<Locale, Doc> = {
         "Rūpnīcas nobraukums ir ražotāja norādītais WLTP skaitlis. Tos ņemam no ražotāju tehniskajām lapām un preses materiāliem, kā arī no modeļu specifikāciju tabulām. Ja ražotājs norāda diapazonu (piem., atkarībā no disku izmēra), rādām abus galus. Ja sludinājumā nav zināma versija (akumulators vai komplektācija), rādām visu tā gada versiju diapazonu. Ja kādai versijai skaitlis nav pārbaudīts, rādām tikai „līdz X km”.",
         "Reālais nobraukums ir mūsu aplēse, nevis mērījums: vasarā ~83 % no WLTP, ziemā ~70 % no WLTP. Tā balstās uz neatkarīgiem testiem: Which? testos reālais nobraukums vidēji bija 18 % mazāks par WLTP, What Car? vasaras testā – 14,8 % mazāks, un ziemā auto nobrauca vidēji vēl ~18 % mazāk nekā vasarā. Konkrētais auto var nobraukt vairāk vai mazāk – atkarībā no ātruma, temperatūras, siltumsūkņa un akumulatora stāvokļa (lietotam auto tas parasti ir zaudējis daļu ietilpības).",
       ] },
+      { id: "pludi", h: "Plūdu risks īpašuma atskaitē", p: [
+        "Īpašuma atskaitē pārbaudām, vai ēkas punkts atrodas LVĢMC plūdu draudu kartēs (3. cikls, 2026–2031): pavasara pali un jūras vējuzplūdi ar 10 %, 1 % un 0,5 % varbūtību gadā, kā arī ūdens dziļuma klasi. Pārbaudām tikai sludinājumiem ar precīzu adresi. Avots: LVĢMC Plūdu riska informācijas sistēma (pris.lvgmc.lv), licence CC BY-NC 4.0. Kartes ir modelētas un nav juridisks apliecinājums.",
+      ] },
     ],
     citeH: "Citēšana",
     cite: "Skaitļus drīkst citēt, norādot avotu „VienāVietā (vienavieta.lv)” un datumu, jo dati mainās katru dienu. Jautājumiem par datiem raksti uz info@vienavieta.lv.",
@@ -92,6 +95,9 @@ export const DATA_METHOD: Record<Locale, Doc> = {
       { id: "ev", h: "Electric car range per charge", p: [
         "Factory range is the manufacturer's WLTP figure, taken from manufacturers' technical pages and press materials and from model specification tables. Where the manufacturer gives a range (e.g. depending on wheel size), we show both ends. If the listing does not tell us the version (battery or trim), we show the span of all versions for that year. If a figure for some version is not verified, we only show “up to X km”.",
         "Real-world range is our estimate, not a measurement: ~83% of WLTP in summer and ~70% in winter. It is based on independent tests: in Which? tests real range was on average 18% below WLTP, in What Car?'s summer test 14.8% below, and in winter cars covered ~18% less again than in summer. A particular car may do more or less depending on speed, temperature, heat pump and battery health (a used car has usually lost some capacity).",
+      ] },
+      { id: "pludi", h: "Flood risk in the property report", p: [
+        "In the property report we check whether the building point lies in LVĢMC flood hazard maps (3rd cycle, 2026–2031): spring floods and sea storm surge with 10%, 1% and 0.5% annual probability, plus the water depth class. We check only listings with an exact address. Source: LVĢMC Flood Risk Information System (pris.lvgmc.lv), licence CC BY-NC 4.0. The maps are modelled and are not a legal certificate.",
       ] },
     ],
     citeH: "Citing",
@@ -133,6 +139,9 @@ export const DATA_METHOD: Record<Locale, Doc> = {
         "Заводской запас хода — это цифра WLTP, заявленная производителем. Мы берём её из технических страниц и пресс-материалов производителей, а также из таблиц характеристик моделей. Если производитель указывает диапазон (например, в зависимости от размера дисков), показываем оба значения. Если в объявлении неизвестна версия (батарея или комплектация), показываем диапазон всех версий этого года. Если для какой-то версии цифра не проверена, показываем только «до X км».",
         "Реальный запас хода — наша оценка, а не измерение: летом ~83% от WLTP, зимой ~70% от WLTP. Она основана на независимых тестах: в тестах Which? реальный запас хода в среднем был на 18% ниже WLTP, в летнем тесте What Car? — на 14,8% ниже, а зимой машины проезжали в среднем ещё ~18% меньше, чем летом. Конкретный автомобиль может проехать больше или меньше — в зависимости от скорости, температуры, теплового насоса и состояния батареи (у подержанного авто ёмкость обычно частично снижена).",
       ] },
+      { id: "pludi", h: "Риск наводнения в отчёте об объекте", p: [
+        "В отчёте об объекте мы проверяем, находится ли точка здания на картах угроз наводнений LVĢMC (3-й цикл, 2026–2031): весеннее половодье и нагонные наводнения с моря с вероятностью 10%, 1% и 0,5% в год, а также класс глубины воды. Проверяем только объявления с точным адресом. Источник: Информационная система рисков наводнений LVĢMC (pris.lvgmc.lv), лицензия CC BY-NC 4.0. Карты смоделированы и не являются юридическим подтверждением.",
+      ] },
     ],
     citeH: "Цитирование",
     cite: "Цифры можно цитировать, указав источник «VienāVietā (vienavieta.lv)» и дату, так как данные меняются ежедневно. Вопросы о данных: info@vienavieta.lv.",
@@ -172,6 +181,9 @@ export const DATA_METHOD: Record<Locale, Doc> = {
       { id: "ev", h: "Elektromobilio nuvažiuojamas atstumas su vienu įkrovimu", p: [
         "Gamyklinis atstumas – tai gamintojo nurodytas WLTP skaičius. Jį imame iš gamintojų techninių puslapių ir pranešimų spaudai bei modelių specifikacijų lentelių. Jei gamintojas nurodo intervalą (pvz., pagal ratlankių dydį), rodome abu galus. Jei skelbime versija nežinoma (baterija ar komplektacija), rodome visų tų metų versijų intervalą. Jei kurios nors versijos skaičius nepatikrintas, rodome tik „iki X km“.",
         "Realus atstumas yra mūsų įvertis, o ne matavimas: vasarą ~83 % WLTP, žiemą ~70 % WLTP. Jis pagrįstas nepriklausomais bandymais: Which? bandymuose realus atstumas vidutiniškai buvo 18 % mažesnis už WLTP, What Car? vasaros bandyme – 14,8 % mažesnis, o žiemą automobiliai nuvažiavo vidutiniškai dar ~18 % mažiau nei vasarą. Konkretus automobilis gali nuvažiuoti daugiau ar mažiau – priklausomai nuo greičio, temperatūros, šilumos siurblio ir baterijos būklės (naudoto automobilio talpa paprastai šiek tiek sumažėjusi).",
+      ] },
+      { id: "pludi", h: "Potvynių rizika turto ataskaitoje", p: [
+        "Turto ataskaitoje tikriname, ar pastato taškas yra LVĢMC potvynių grėsmės žemėlapiuose (3-iasis ciklas, 2026–2031): pavasario potvyniai ir jūros vėjo potvyniai su 10 %, 1 % ir 0,5 % metine tikimybe bei vandens gylio klasė. Tikriname tik skelbimus su tiksliu adresu. Šaltinis: LVĢMC potvynių rizikos informacinė sistema (pris.lvgmc.lv), licencija CC BY-NC 4.0. Žemėlapiai sumodeliuoti ir nėra teisinis patvirtinimas.",
       ] },
     ],
     citeH: "Citavimas",

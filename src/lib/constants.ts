@@ -614,3 +614,22 @@ export const VIN_CHECK = {
   /** jaunas (ne kešotas) pārbaudes visai vietnei diennaktī */
   DAILY_MAX: 100,
 } as const;
+
+/** LVĢMC plūdu riska informācijas sistēma (PRIS, pris.lvgmc.lv), 3. cikla kartes 2026–2031 (lietotājs 2026-12-18).
+ *  ArcGIS MapServer „identify” pēc punkta rastra slānim „Ūdens dziļums”; pikseļa vērtība 1–5 = DEPTHS[n-1].
+ *  Licence: CC BY-NC 4.0 (Geolatvija) – avots jānorāda; ja LVĢMC lūgs, noņemam (izslēdz ar FLOOD=off). */
+export const FLOOD = {
+  BASE: "https://geodata.lvgmc.lv/server/rest/services/PRIS_Slani/",
+  SCENARIOS: [
+    { key: "spring:10", kind: "spring", p: 10, svc: "3_cikla_pavasara_ar_10_proc_varbūtību", layer: 14 },
+    { key: "spring:1", kind: "spring", p: 1, svc: "3__cikla_pavasara_pali_ar_1__varbūtību", layer: 13 },
+    { key: "spring:0.5", kind: "spring", p: 0.5, svc: "3__cikla_pavasara_pali_ar_0_5_proc_varbutibu", layer: 13 },
+    { key: "sea:10", kind: "sea", p: 10, svc: "3__cikla_vejuzpludi_ar_10_proc_varbutibu", layer: 11 },
+    { key: "sea:1", kind: "sea", p: 1, svc: "3__cikla_vejuzpludi_ar_1_proc_varbutibu", layer: 12 },
+    { key: "sea:0.5", kind: "sea", p: 0.5, svc: "3__cikla_vejuzpludi_ar_0_5_proc_varbutibu", layer: 12 },
+  ],
+  DEPTHS: ["0–0,5 m", "0,5–1 m", "1–2 m", "2–3 m", "> 3 m"],
+  CACHE_DAYS: 90,
+  TIMEOUT_MS: 8000,
+} as const;
+
