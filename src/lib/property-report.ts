@@ -13,14 +13,14 @@ type L = {
   price: number; createdAt: Date; groupKey: string | null; lat: number | null; lon: number | null; geoPrecision: string | null;
 };
 
-export type EarlierListing = { id: string; source: string; firstSeen: Date; lastSeen: Date; firstPrice: number; lastPrice: number; status: string };
+export type EarlierListing = { id: string; source: string; externalUrl: string | null; firstSeen: Date; lastSeen: Date; firstPrice: number; lastPrice: number; status: string };
 
 /** Tas pats objekts agrāk vai citā portālā: tā pati vieta, tips, darījums, istabas, platība ±1,5 %, stāvs/adrese, ja zināmi. */
 export async function sameObjectListings(l: L): Promise<EarlierListing[]> {
   const area = l.areaM2 ? Number(l.areaM2) : null;
   if (!l.placeId || !l.propertyType || !l.deal || !area) return [];
-  const r = await db.execute<{ id: string; source: string; created_at: string; updated_at: string; first_price: number | null; price: number; status: string }>(sql`
-    select l.id, l.source, l.created_at, l.updated_at, l.first_price, l.price, l.status
+  const r = await db.execute<{ id: string; source: string; created_at: string; updated_at: string; first_price: number | null; price: number; status: string; external_url: string | null }>(sql`
+    select l.id, l.source, l.external_url, l.created_at, l.updated_at, l.first_price, l.price, l.status
     from listings l
     where l.id <> ${l.id} and l.kind = 'property' and l.place_id = ${l.placeId} and l.property_type = ${l.propertyType} and l.deal = ${l.deal}
       and l.area_m2 between ${area * 0.985} and ${area * 1.015}
@@ -30,7 +30,7 @@ export async function sameObjectListings(l: L): Promise<EarlierListing[]> {
       and l.status <> 'hidden'
     order by l.created_at asc limit 12`);
   return r.rows.map((x) => ({
-    id: x.id, source: x.source, firstSeen: new Date(x.created_at), lastSeen: new Date(x.updated_at),
+    id: x.id, source: x.source, externalUrl: x.external_url, firstSeen: new Date(x.created_at), lastSeen: new Date(x.updated_at),
     firstPrice: x.first_price ?? x.price, lastPrice: x.price, status: x.status,
   }));
 }

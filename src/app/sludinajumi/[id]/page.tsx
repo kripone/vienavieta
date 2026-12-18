@@ -188,7 +188,8 @@ export default async function ListingPage(props: Props) {
   // kadastrakarte.lv (lietotājs 2026-12-18): karte atveras uz sludinājuma vietas ar zemes vienību robežām
   // (`/ipasumu-karte?ll=<lat>,<lon>&z=<tālummaiņa>`); bez precīzas adreses – apkārtne, tālāka tālummaiņa
   const exactGeo = l.geoPrecision === "street";
-  const kadastraKarteUrl = l.kind === "property" && l.lat != null && l.lon != null
+  // dzīvokļiem saite ir tikai īpašuma atskaitē (lietotājs 2026-12-18), sludinājumā – zemei, mājām u.c.
+  const kadastraKarteUrl = l.kind === "property" && l.propertyType !== "Dzīvoklis" && l.propertyType !== "Istaba" && l.lat != null && l.lon != null
     ? `https://kadastrakarte.lv/ipasumu-karte?ll=${l.lat.toFixed(5)}%2C${l.lon.toFixed(5)}&z=${exactGeo ? 18 : 15}`
     : null;
   return (

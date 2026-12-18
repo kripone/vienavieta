@@ -1552,4 +1552,7 @@ export const lt: Dict = {
   "800 m rādiusā nav sabiedriskā transporta pieturu ar darbdienas reisiem.": "800 m spinduliu nėra viešojo transporto stotelių su darbo dienų reisais.",
   "Tuvākā pietura „{s}” {m} m attālumā.": "Artimiausia stotelė „{s}“ už {m} m.",
   "Ēkas energoefektivitātes klase: {c}.": "Pastato energinio naudingumo klasė: {c}.",
+  "Vēsture pirms 2026. gada novembra:": "Istorija iki 2026 m. lapkričio:",
+  "Kadastra karte": "Kadastro žemėlapis",
+  "Zemes vienību robežas, kadastra dati, apgrūtinājumi un teritorijas plānojums kartē — kadastrakarte.lv.": "Žemės sklypų ribos, kadastro duomenys, apribojimai ir teritorijų planavimas žemėlapyje — kadastrakarte.lv.",
 };

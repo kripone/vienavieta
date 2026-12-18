@@ -1542,4 +1542,7 @@ export const en: Dict = {
   "800 m rādiusā nav sabiedriskā transporta pieturu ar darbdienas reisiem.": "No public transport stops with weekday services within 800 m.",
   "Tuvākā pietura „{s}” {m} m attālumā.": "Nearest stop “{s}” is {m} m away.",
   "Ēkas energoefektivitātes klase: {c}.": "Building energy efficiency class: {c}.",
+  "Vēsture pirms 2026. gada novembra:": "History before November 2026:",
+  "Kadastra karte": "Cadastral map",
+  "Zemes vienību robežas, kadastra dati, apgrūtinājumi un teritorijas plānojums kartē — kadastrakarte.lv.": "Land parcel boundaries, cadastral data, encumbrances and zoning on a map — kadastrakarte.lv.",
 };

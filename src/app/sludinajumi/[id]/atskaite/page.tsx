@@ -10,6 +10,7 @@ import { dealsForListing } from "@/lib/vzd";
 import { priceEvals } from "@/lib/price-eval";
 import { soft } from "@/lib/errors";
 import { formatNumber, formatPrice } from "@/lib/format";
+import { safeHref } from "@/lib/safe-url";
 import { FLOOD, NOISE, SOURCE_LABEL } from "@/lib/constants";
 import { floodAt } from "@/lib/flood";
 import { noiseAt, noiseRange } from "@/lib/noise";
@@ -60,6 +61,14 @@ export default async function PropertyReportPage(props: Props) {
   // plūdi: biežākais scenārijs, kurā punkts applūst (10 % → 1 % → 0,5 %)
   const floodHit = flood ? FLOOD.SCENARIOS.filter((x) => flood[x.key] != null).sort((a, b) => b.p - a.p)[0] ?? null : null;
   const evaluation = evals.get(l.id) ?? null;
+  // tirgusdati.lv (lietotājs 2026-12-18): vēsture arī pirms 2026. gada novembra – pēc šī vai tā paša objekta
+  // ss.com/city24 sludinājuma adreses (viņu datus neievācam, tikai saite)
+  const tdSrc = [{ source: l.source, externalUrl: l.externalUrl }, ...same].find((x) => (x.source === "ss.com" || x.source === "city24.lv") && safeHref(x.externalUrl));
+  const tirgusDatiUrl = tdSrc ? `https://tirgusdati.lv/vesture?q=${encodeURIComponent(safeHref(tdSrc.externalUrl)!)}` : null;
+  // kadastrakarte.lv: zemes vienību robežas kartē (mūsu atskaitē karte apzināti nav)
+  const kadastraKarteUrl = l.lat != null && l.lon != null
+    ? `https://kadastrakarte.lv/ipasumu-karte?ll=${l.lat.toFixed(5)}%2C${l.lon.toFixed(5)}&z=${exactGeo ? 18 : 15}`
+    : null;
   const area = l.areaM2 ? Number(l.areaM2) : null;
   const perM2 = area && area >= 10 ? Math.round(l.price / area) : null;
   const dateFmt = new Intl.DateTimeFormat(locale === "en" ? "en-GB" : locale, { day: "numeric", month: "short", year: "numeric" });
@@ -131,6 +140,12 @@ export default async function PropertyReportPage(props: Props) {
           </table>
         ) : (
           <p className="muted">{t("Citos portālos vai agrāk šo objektu neatradām (salīdzinām vietu, platību, istabas un stāvu).")}</p>
+        )}
+        {tirgusDatiUrl && (
+          <p>
+            {t("Vēsture pirms 2026. gada novembra:")} <a className="btn" href={tirgusDatiUrl} rel="nofollow">{t("Pārbaudīt vēsturi tirgusdati.lv")} ↗</a>
+            <span className="fine"> {t("Atvērsies tajā pašā logā; atpakaļ tiksi ar pārlūka bultiņu. Saite jau ir ielikta, nekas nav jākopē.")}</span>
+          </p>
         )}
       </section>
 
@@ -297,6 +312,15 @@ export default async function PropertyReportPage(props: Props) {
         <section className="report-sec">
           <h2>{t("Īres atdeve")}</h2>
           <p>{t("Īres sludinājumu mediāna šajā vietā: {v} €/m² mēnesī ({n} sludinājumi). Ja izīrētu par šādu cenu, bruto atdeve būtu ~{p}% gadā (bez nodokļiem, apsaimniekošanas un tukšajiem mēnešiem).", { v: formatNumber(yieldR.rentPerM2, 1), n: yieldR.n, p: formatNumber(yieldR.yieldPct, 1) })}</p>
+        </section>
+      )}
+
+      {kadastraKarteUrl && (
+        <section className="report-sec">
+          <h2>{t("Kadastra karte")}</h2>
+          <p>{t("Zemes vienību robežas, kadastra dati, apgrūtinājumi un teritorijas plānojums kartē — kadastrakarte.lv.")}</p>
+          <a className="btn" href={kadastraKarteUrl} rel="nofollow">{t("Skatīt kadastra kartē")} ↗</a>
+          <p className="fine">{exactGeo ? t("Karte atvērsies tieši pie šīs adreses.") : t("Precīza adrese nav zināma — karte atvērsies apkārtnē.")}</p>
         </section>
       )}
 
