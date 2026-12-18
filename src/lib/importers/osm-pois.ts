@@ -1,10 +1,12 @@
 // Objekti tuvumā no OpenStreetMap (dati ODbL – „© OpenStreetMap līdzautori” jānorāda).
-// Galvenais avots: Geofabrik Latvijas .osm.pbf, ko lasām plūsmā divās kārtās (1. – atlasām punktus un ceļu (way)
-// objektus pēc POI_KINDS.tags; 2. – tikai vajadzīgo punktu koordinātas ceļu centriem). Relācijas (multipoligonus)
-// izlaižam. Ja lejupielāde neizdodas – Overpass pa kategorijām (serveri bieži pārslogoti).
+// Galvenais avots: Geofabrik Latvijas .osm.pbf, ko atsevišķā procesā (scripts/osm-pois-child.mjs) lasām divās kārtās
+// (1. – punkti un ceļu (way) objekti pēc POI_KINDS.tags; 2. – vajadzīgo punktu koordinātas ceļu centriem).
+// Relācijas (multipoligonus) izlaižam. Palaiž tikai naktī (open-data-sync). Ja lejupielāde neizdodas – Overpass pa kategorijām (serveri bieži pārslogoti).
 // Atjauno reizi NEARBY.POI_REFRESH_DAYS dienās; kategorijas ierakstus, ko kārtā vairs neredz, dzēš.
 import { createWriteStream } from "node:fs";
-import { rm } from "node:fs/promises";
+import { readFile, rm } from "node:fs/promises";
+import { spawn } from "node:child_process";
+import { setPriority } from "node:os";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Readable } from "node:stream";
@@ -64,49 +66,32 @@ export function kindOf(tags: Record<string, string> | undefined): string | null 
 
 const nameOf = (tags: Record<string, string>) => (tags["name:lv"] || tags.name || "").slice(0, 120) || null;
 
-type OsmItem = { type: "node" | "way" | "relation"; id: number; lat?: number; lon?: number; refs?: number[]; tags?: Record<string, string> };
-
-/** .osm.pbf → POI ieraksti (divas kārtas, atmiņā tikai atlasītie objekti un to punktu koordinātas) */
+/**
+ * .osm.pbf → POI ieraksti atsevišķā Node procesā ar zemāko prioritāti (scripts/osm-pois-child.mjs), lai faila
+ * apstrāde (~140 MB, vairākas minūtes CPU) nebloķētu web servera notikumu cilpu (2026-12-18 tas izraisīja DB taimautus).
+ */
 export async function poisFromPbf(file: string, started = new Date()): Promise<Row[]> {
-  const { createOSMStream } = (await import("osm-pbf-parser-node")) as unknown as { createOSMStream: (f: string, o?: object) => AsyncGenerator<OsmItem> };
-  const keys = [...new Set(POI_KINDS.flatMap((k) => Object.keys(k.tags))), "name", "name:lv"];
-  const opts = { withInfo: false, withTags: { node: keys, way: keys, relation: false } };
-  const rows: Row[] = [];
-  const ways: { id: number; kind: string; name: string | null; refs: number[] }[] = [];
-  const need = new Set<number>();
-  for await (const it of createOSMStream(file, opts)) {
-    if (it.type === "relation") break; // relācijas nāk beigās
-    const kind = kindOf(it.tags);
-    if (!kind) continue;
-    if (it.type === "node" && it.lat != null && it.lon != null) rows.push({ id: `${kind}:n${it.id}`, kind, name: nameOf(it.tags!), lat: it.lat, lon: it.lon, seenAt: started });
-    else if (it.type === "way" && it.refs?.length) {
-      ways.push({ id: it.id, kind, name: nameOf(it.tags!), refs: it.refs });
-      for (const r of it.refs) need.add(r);
-    }
+  const out = `${file}.json`;
+  const script = join(process.cwd(), "scripts", "osm-pois-child.mjs");
+  const kinds = JSON.stringify(POI_KINDS.map((k) => ({ key: k.key, tags: k.tags })));
+  await new Promise<void>((resolve, reject) => {
+    const child = spawn(process.execPath, ["--max-old-space-size=384", script, file, out, kinds], { stdio: ["ignore", "ignore", "pipe"] });
+    if (child.pid) try { setPriority(child.pid, 19); } catch { /* ne visur atļauts */ }
+    let err = "";
+    child.stderr?.on("data", (d) => (err = (err + String(d)).slice(-500)));
+    const timer = setTimeout(() => child.kill("SIGKILL"), 30 * 60_000);
+    child.on("error", reject);
+    child.on("exit", (code) => {
+      clearTimeout(timer);
+      code === 0 ? resolve() : reject(new Error(`osm-pois-child ${code}: ${err}`));
+    });
+  });
+  try {
+    const list = JSON.parse(await readFile(out, "utf8")) as Omit<Row, "seenAt">[];
+    return list.map((r) => ({ ...r, seenAt: started }));
+  } finally {
+    await rm(out, { force: true }).catch(() => {});
   }
-  const coords = new Map<number, [number, number]>();
-  if (need.size) {
-    for await (const it of createOSMStream(file, { withInfo: false, withTags: false })) {
-      if (!it.type) continue; // galvene
-      if (it.type !== "node") break; // punkti nāk pirmie
-      if (need.has(it.id)) coords.set(it.id, [it.lat!, it.lon!]);
-    }
-  }
-  for (const w of ways) {
-    // apgabala centrs = punktu robežu centrs (pietiek attālumam līdz objektam)
-    let minLat = 90, maxLat = -90, minLon = 180, maxLon = -180, n = 0;
-    for (const r of w.refs) {
-      const c = coords.get(r);
-      if (!c) continue;
-      n++;
-      if (c[0] < minLat) minLat = c[0];
-      if (c[0] > maxLat) maxLat = c[0];
-      if (c[1] < minLon) minLon = c[1];
-      if (c[1] > maxLon) maxLon = c[1];
-    }
-    if (n) rows.push({ id: `${w.kind}:w${w.id}`, kind: w.kind, name: w.name, lat: (minLat + maxLat) / 2, lon: (minLon + maxLon) / 2, seenAt: started });
-  }
-  return rows;
 }
 
 async function save(rows: Row[], kinds: string[], started: Date) {
