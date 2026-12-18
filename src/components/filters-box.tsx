@@ -5,9 +5,9 @@ import { useT } from "@/i18n/client";
 /** Filtru bloks.
  *  Telefonā: aizvērts panelis lapā (atver ar „Filtri” pogu), lai uzreiz redzami rezultāti;
  *  virsraksts izskatās kā poga ar ikonu un norādi „Atvērt” / „Aizvērt”.
- *  Datorā: panelis ir sānu panelis (drawer) no labās malas VIRUS lapai — aizvērts
- *  sludinājumu lapa ir pilnā platumā, nevis pastāvīgi sašaurināta; atver ar „Filtri”
- *  pogu (apaļo ātros filtros vai rezultātu joslā), aizver ar virsrakstu vai Escape. */
+ *  Datorā: panelis ir kolonna labajā malā BLAKUS saturam — atveroties rezultātu kolonna
+ *  sašaurinās, aizverot lapa atkal ir pilnā platumā; atver ar „Filtri” pogu (apaļo
+ *  ātros filtros vai rezultātu joslā), aizver ar virsrakstu vai Escape. */
 export function FiltersBox({ active, children }: { active: number; children: React.ReactNode }) {
   const { t } = useT();
   const ref = useRef<HTMLDetailsElement>(null);
