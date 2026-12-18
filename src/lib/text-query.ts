@@ -118,6 +118,9 @@ export function parseTextQuery(text: string, cat: TqCatalog): TqResult {
   };
 
   // --- skaitļi ar mērvienību (pirms cenas, lai "līdz 200000 km" nekļūst par cenu)
+  // nobraukums ar uzlādi (pirms „km” = nobraukuma): „500 km ar uzlādi”, „range 400 km”, „запас хода 500 км”
+  take(/\b(?:range|nobrauc\S* ar (?:vienu )?uzlad\S*|ar (?:vienu )?uzlad\S*|запас\S* ход\S*)\s*(?:no |от |from )?(\d{3})\s*(?:km|км)\b/, (m) => { p.rangemin = m[1]; p.el ??= "1"; kind = "vehicle"; });
+  take(/\b(\d{3})\s*(?:km|км)\s*(?:range|ar (?:vienu )?uzlad\S*|на (?:одном )?заряд\S*|запас\S* ход\S*)/, (m) => { p.rangemin = m[1]; p.el ??= "1"; kind = "vehicle"; });
   take(new RegExp(`${UPTO}?\\s*${NUM}\\s*(?:km|tkm|км)\\b`), (m) => { p.kmmax = String(num(m[1], m[2] || (/tkm/.test(m[0]) ? "k" : ""))); kind = "vehicle"; });
   take(new RegExp(`(${UPTO}|${FROM})?\\s*${NUM}\\s*(?:m2|m²|kv\\.? ?m\\w*|kvadr\\w*|кв\\.? ?м\\w*|м2)`), (m) => {
     const a = num(m[2]);
@@ -241,7 +244,7 @@ export function parseTextQuery(text: string, cat: TqCatalog): TqResult {
     if (!p.deal && p.pmax && (p.ptype === "Dzīvoklis" || p.ptype === "Māja" || p.ptype === "Istaba")) p.deal = Number(p.pmax) <= 3000 ? "rent" : "sell";
   }
   // transporta filtri bez jēgas īpašumiem un otrādi
-  if (p.cat !== "vehicle") for (const k of ["fuel", "gear", "trim", "batmin", "boj", "el", "body", "drive", "color", "ccmax", "kmmax", "ymin", "ymax", "vc", "make", "model"]) delete p[k];
+  if (p.cat !== "vehicle") for (const k of ["fuel", "gear", "trim", "batmin", "rangemin", "boj", "el", "body", "drive", "color", "ccmax", "kmmax", "ymin", "ymax", "vc", "make", "model"]) delete p[k];
   if (p.cat !== "property") for (const k of ["ptype", "rmin", "rmax", "amin", "amax", "fmin", "fmax", "series"]) delete p[k];
   if (p.cat !== "property" && p.deal) delete p.deal;
   if (p.body && p.vc && p.vc !== "car") delete p.body;

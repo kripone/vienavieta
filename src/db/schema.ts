@@ -261,6 +261,9 @@ export const listings = pgTable(
     fuelCity: numeric("fuel_city", { precision: 4, scale: 1 }),
     fuelHighway: numeric("fuel_highway", { precision: 4, scale: 1 }),
     fuelCombined: numeric("fuel_combined", { precision: 4, scale: 1 }),
+    /** elektroauto nobraukums ar uzlādi pēc WLTP (src/content/ev-range.ts; aizpilda fona darbs ev-range-sync.ts) */
+    evRangeMin: smallint("ev_range_min"),
+    evRangeMax: smallint("ev_range_max"),
 
     // nekustamais īpašums
     propertyType: text("property_type"),

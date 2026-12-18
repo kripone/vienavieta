@@ -26,6 +26,9 @@ export async function startBackgroundJobs() {
   startNotifyLoop();
   const { startIndexNowDaily } = await import("./indexnow");
   startIndexNowDaily();
+  // elektroauto WLTP nobraukums filtram (src/content/ev-range.ts) – 3 min pēc starta, tad ik stundu
+  const { startEvRangeSync } = await import("./ev-range-sync");
+  startEvRangeSync();
   // Vecās sēriju vērtības (portālu saīsinājumi) → mūsu SERIES; idempotents, pēc normalizēšanas neko nedara
   import("./series-stats").then((m) => m.normalizeStoredSeries()).catch((e) => console.error("[series]", e));
 }

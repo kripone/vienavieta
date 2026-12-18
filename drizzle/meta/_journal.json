@@ -323,6 +323,13 @@
       "when": 1797553929834,
       "tag": "0045_fuel_consumption",
       "breakpoints": true
+    },
+    {
+      "idx": 46,
+      "version": "7",
+      "when": 1797579800372,
+      "tag": "0046_ev_range",
+      "breakpoints": true
     }
   ]
 }

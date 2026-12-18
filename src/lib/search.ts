@@ -94,6 +94,8 @@ export function parseSearch(raw: Raw) {
     kwmin: int(raw.kwmin, 1),
     /** akumulatora ietilpība no, kWh (src/lib/battery.ts) */
     batmin: int(raw.batmin, 1, 300),
+    /** elektroauto nobraukums ar uzlādi (WLTP) no, km (listings.ev_range_max, src/content/ev-range.ts) */
+    rangemin: int(raw.rangemin, 50, 1500),
     /** bojājumi: "0" = bez atzīmētiem bojājumiem, "1" = tikai bojātie (listings.defects) */
     boj: pick(raw.boj, ["0", "1"] as const),
     ccmin: dec(raw.ccmin),
@@ -202,6 +204,7 @@ function conditions(s: SearchParams): SQL[] {
     if (s.drive) add(eq(listings.drive, s.drive));
     if (s.kwmin) add(gte(listings.powerKw, s.kwmin));
     if (s.batmin) add(gte(listings.batteryKwh, s.batmin));
+    if (s.rangemin) add(gte(listings.evRangeMax, s.rangemin));
     if (s.boj === "0") add(isNull(listings.defects));
     if (s.boj === "1") add(isNotNull(listings.defects));
     if (s.ccmin != null) add(gte(listings.engineL, String(s.ccmin)));
@@ -472,6 +475,7 @@ export async function describeSearch(s: SearchParams, tr?: { t: T; locale: Local
     if (s.ccmax != null) parts.push(t("dzinējs līdz {v} l", { v: dec(s.ccmax) }));
     if (s.kmmax != null) parts.push(t("līdz {v} km", { v: nf.format(s.kmmax) }));
     if (s.batmin) parts.push(t("akumulators no {v} kWh", { v: s.batmin }));
+    if (s.rangemin) parts.push(t("nobraukums ar uzlādi no {v} km", { v: s.rangemin }));
     if (s.boj) parts.push(t(s.boj === "0" ? "bez bojājumiem" : "bojātie"));
     for (const f of s.ff) { const l = sellerFactLabel(f); if (l) parts.push(t(l).toLocaleLowerCase(tr?.locale ?? "lv")); }
   }

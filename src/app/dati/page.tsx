@@ -52,7 +52,7 @@ export default async function DataPage() {
         )}
       </section>
       {d.sections.map((s) => (
-        <section key={s.h}>
+        <section key={s.h} id={s.id}>
           <h2>{s.h}</h2>
           {s.p.map((p) => <p key={p.slice(0, 40)}>{p}</p>)}
         </section>

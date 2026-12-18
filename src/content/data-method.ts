@@ -11,7 +11,7 @@ type Doc = {
   colSource: string;
   colVehicles: string;
   colProperty: string;
-  sections: { h: string; p: string[] }[];
+  sections: { h: string; p: string[]; id?: string }[];
   citeH: string;
   cite: string;
 };
@@ -49,6 +49,10 @@ export const DATA_METHOD: Record<Locale, Doc> = {
         "Transportam vieta parasti zināma tikai pilsētas vai novada līmenī. Lapas, kurās ir mazāk nekā 3 sludinājumi, meklētājiem nerādām, jo tik mazs skaits neko neizsaka.",
         "Mēneša pārskatā skaitām visus sludinājumus, kas tajā mēnesī bija pieejami; kamēr mēnesis turpinās, skaitļi mainās katru dienu.",
       ] },
+      { id: "ev", h: "Elektroauto nobraukums ar uzlādi", p: [
+        "Rūpnīcas nobraukums ir ražotāja norādītais WLTP skaitlis. Tos ņemam no ražotāju tehniskajām lapām un preses materiāliem, kā arī no modeļu specifikāciju tabulām. Ja ražotājs norāda diapazonu (piem., atkarībā no disku izmēra), rādām abus galus. Ja sludinājumā nav zināma versija (akumulators vai komplektācija), rādām visu tā gada versiju diapazonu. Ja kādai versijai skaitlis nav pārbaudīts, rādām tikai „līdz X km”.",
+        "Reālais nobraukums ir mūsu aplēse, nevis mērījums: vasarā ~83 % no WLTP, ziemā ~70 % no WLTP. Tā balstās uz neatkarīgiem testiem: Which? testos reālais nobraukums vidēji bija 18 % mazāks par WLTP, What Car? vasaras testā – 14,8 % mazāks, un ziemā auto nobrauca vidēji vēl ~18 % mazāk nekā vasarā. Konkrētais auto var nobraukt vairāk vai mazāk – atkarībā no ātruma, temperatūras, siltumsūkņa un akumulatora stāvokļa (lietotam auto tas parasti ir zaudējis daļu ietilpības).",
+      ] },
     ],
     citeH: "Citēšana",
     cite: "Skaitļus drīkst citēt, norādot avotu „VienāVietā (vienavieta.lv)” un datumu, jo dati mainās katru dienu. Jautājumiem par datiem raksti uz info@vienavieta.lv.",
@@ -84,6 +88,10 @@ export const DATA_METHOD: Record<Locale, Doc> = {
         "Listing prices are asking prices, not transaction prices. Actual apartment transaction prices come from State Land Service data, which is published with a delay of a few months.",
         "For vehicles the location is usually known only at the town or municipality level. Pages with fewer than 3 listings are not shown to search engines, as such small numbers say little.",
         "The monthly report counts all listings available during that month; while the month is in progress the figures change every day.",
+      ] },
+      { id: "ev", h: "Electric car range per charge", p: [
+        "Factory range is the manufacturer's WLTP figure, taken from manufacturers' technical pages and press materials and from model specification tables. Where the manufacturer gives a range (e.g. depending on wheel size), we show both ends. If the listing does not tell us the version (battery or trim), we show the span of all versions for that year. If a figure for some version is not verified, we only show “up to X km”.",
+        "Real-world range is our estimate, not a measurement: ~83% of WLTP in summer and ~70% in winter. It is based on independent tests: in Which? tests real range was on average 18% below WLTP, in What Car?'s summer test 14.8% below, and in winter cars covered ~18% less again than in summer. A particular car may do more or less depending on speed, temperature, heat pump and battery health (a used car has usually lost some capacity).",
       ] },
     ],
     citeH: "Citing",
@@ -121,6 +129,10 @@ export const DATA_METHOD: Record<Locale, Doc> = {
         "Для транспорта место обычно известно только на уровне города или края. Страницы, где меньше 3 объявлений, поисковикам не показываются, так как такое малое число мало что говорит.",
         "В ежемесячном обзоре учитываются все объявления, доступные в этом месяце; пока месяц не закончился, цифры меняются каждый день.",
       ] },
+      { id: "ev", h: "Запас хода электромобиля", p: [
+        "Заводской запас хода — это цифра WLTP, заявленная производителем. Мы берём её из технических страниц и пресс-материалов производителей, а также из таблиц характеристик моделей. Если производитель указывает диапазон (например, в зависимости от размера дисков), показываем оба значения. Если в объявлении неизвестна версия (батарея или комплектация), показываем диапазон всех версий этого года. Если для какой-то версии цифра не проверена, показываем только «до X км».",
+        "Реальный запас хода — наша оценка, а не измерение: летом ~83% от WLTP, зимой ~70% от WLTP. Она основана на независимых тестах: в тестах Which? реальный запас хода в среднем был на 18% ниже WLTP, в летнем тесте What Car? — на 14,8% ниже, а зимой машины проезжали в среднем ещё ~18% меньше, чем летом. Конкретный автомобиль может проехать больше или меньше — в зависимости от скорости, температуры, теплового насоса и состояния батареи (у подержанного авто ёмкость обычно частично снижена).",
+      ] },
     ],
     citeH: "Цитирование",
     cite: "Цифры можно цитировать, указав источник «VienāVietā (vienavieta.lv)» и дату, так как данные меняются ежедневно. Вопросы о данных: info@vienavieta.lv.",
@@ -156,6 +168,10 @@ export const DATA_METHOD: Record<Locale, Doc> = {
         "Skelbimų kainos yra siūlomos, o ne sandorių kainos. Tikrosios butų sandorių kainos imamos iš Valstybinės žemės tarnybos duomenų, skelbiamų kelių mėnesių vėlavimu.",
         "Transportui vieta paprastai žinoma tik miesto ar savivaldybės lygmeniu. Puslapiai, kuriuose mažiau nei 3 skelbimai, paieškos sistemoms nerodomi, nes toks mažas skaičius mažai ką pasako.",
         "Mėnesio apžvalgoje skaičiuojami visi tą mėnesį prieinami skelbimai; kol mėnuo tęsiasi, skaičiai keičiasi kasdien.",
+      ] },
+      { id: "ev", h: "Elektromobilio nuvažiuojamas atstumas su vienu įkrovimu", p: [
+        "Gamyklinis atstumas – tai gamintojo nurodytas WLTP skaičius. Jį imame iš gamintojų techninių puslapių ir pranešimų spaudai bei modelių specifikacijų lentelių. Jei gamintojas nurodo intervalą (pvz., pagal ratlankių dydį), rodome abu galus. Jei skelbime versija nežinoma (baterija ar komplektacija), rodome visų tų metų versijų intervalą. Jei kurios nors versijos skaičius nepatikrintas, rodome tik „iki X km“.",
+        "Realus atstumas yra mūsų įvertis, o ne matavimas: vasarą ~83 % WLTP, žiemą ~70 % WLTP. Jis pagrįstas nepriklausomais bandymais: Which? bandymuose realus atstumas vidutiniškai buvo 18 % mažesnis už WLTP, What Car? vasaros bandyme – 14,8 % mažesnis, o žiemą automobiliai nuvažiavo vidutiniškai dar ~18 % mažiau nei vasarą. Konkretus automobilis gali nuvažiuoti daugiau ar mažiau – priklausomai nuo greičio, temperatūros, šilumos siurblio ir baterijos būklės (naudoto automobilio talpa paprastai šiek tiek sumažėjusi).",
       ] },
     ],
     citeH: "Citavimas",

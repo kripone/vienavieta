@@ -1386,5 +1386,12 @@ export const ru: Dict = {
   "Lielākie cenu kritumi Latvijā šonedēļ": "Самые большие снижения цен в Латвии на этой неделе",
   "Pēdējās {period} cena samazināta {n} sludinājumiem, paaugstināta {m} sludinājumiem.": "За последние {period} цена снижена в {n} объявлениях и повышена в {m} объявлениях.",
   "Lielākie cenu kritumi Latvijā šonedēļ: auto un nekustamā īpašuma sludinājumi, kuriem samazināta cena, ar veco un jauno cenu.": "Самые большие снижения цен в Латвии на этой неделе: объявления авто и недвижимости со сниженной ценой, старая и новая цена.",
-
+  // elektroauto nobraukums (2026-12-18)
+  "Nobraukums ar uzlādi (WLTP)": "Запас хода (WLTP)",
+  "atkarībā no versijas": "в зависимости от версии",
+  "Reāli (aplēse)": "Реально (оценка)",
+  "vasarā ~{s} km, ziemā ~{w} km": "летом ~{s} км, зимой ~{w} км",
+  "Kā rēķinām?": "Как считаем?",
+  "Nobraukums ar uzlādi no (WLTP)": "Запас хода от (WLTP)",
+  "nobraukums ar uzlādi no {v} km": "запас хода от {v} км",
 };

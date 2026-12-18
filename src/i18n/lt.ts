@@ -1386,5 +1386,12 @@ export const lt: Dict = {
   "Lielākie cenu kritumi Latvijā šonedēļ": "Didžiausi kainų kritimai Latvijoje šią savaitę",
   "Pēdējās {period} cena samazināta {n} sludinājumiem, paaugstināta {m} sludinājumiem.": "Per pastarąsias {period} kaina sumažinta {n} skelbimuose, padidinta {m} skelbimuose.",
   "Lielākie cenu kritumi Latvijā šonedēļ: auto un nekustamā īpašuma sludinājumi, kuriem samazināta cena, ar veco un jauno cenu.": "Didžiausi kainų kritimai Latvijoje šią savaitę: automobilių ir nekilnojamojo turto skelbimai su sumažinta kaina, sena ir nauja kaina.",
-
+  // elektroauto nobraukums (2026-12-18)
+  "Nobraukums ar uzlādi (WLTP)": "Atstumas su vienu įkrovimu (WLTP)",
+  "atkarībā no versijas": "priklausomai nuo versijos",
+  "Reāli (aplēse)": "Realiai (įvertis)",
+  "vasarā ~{s} km, ziemā ~{w} km": "vasarą ~{s} km, žiemą ~{w} km",
+  "Kā rēķinām?": "Kaip skaičiuojame?",
+  "Nobraukums ar uzlādi no (WLTP)": "Atstumas su įkrovimu nuo (WLTP)",
+  "nobraukums ar uzlādi no {v} km": "atstumas su įkrovimu nuo {v} km",
 };

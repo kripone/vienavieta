@@ -18,6 +18,7 @@ import { Gallery } from "@/components/gallery";
 import { ExtThumb } from "@/components/ext-thumb";
 import { priceUnit } from "@/components/listing-card";
 import { OwnerActions } from "@/components/owner-actions";
+import { evRange, EV_REAL, roundKm } from "@/content/ev-range";
 import { COUNTRY_NAMES, DEAL_LABEL, FINANCE, PROPERTY_PLURAL, SOURCE_LABEL, VEHICLE_CLASS_LABEL, type VehicleClass } from "@/lib/constants";
 import { formatNumber, formatPrice, timeAgo } from "@/lib/format";
 import { listingIll } from "@/lib/illustrations";
@@ -71,6 +72,8 @@ export default async function ListingPage(props: Props) {
   const isMod = isModerator(user);
   if (l.status === "deleted" || ((l.status === "hidden" || l.status === "pending") && !isOwner && !isMod)) notFound();
 
+  const ev = l.kind === "vehicle" && l.fuel === "Elektro" ? evRange(d.make, d.model, l) : null;
+  const kmSpan = (e: NonNullable<typeof ev>, f: number) => (e.upTo || e.min === e.max ? `${roundKm(e.max * f)}` : `${roundKm(e.min * f)}–${roundKm(e.max * f)}`);
   const fmtL = (v: string) => new Intl.NumberFormat(locale === "en" ? "en-GB" : locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(Number(v));
   const rows: [string, string | number | React.ReactElement | null | undefined][] =
     l.kind === "vehicle"
@@ -87,6 +90,8 @@ export default async function ListingPage(props: Props) {
           ["Tilpums", l.engineL ? `${Number(l.engineL).toFixed(1)} L` : null],
           ["Jauda", l.powerKw ? `${l.powerKw} kW (${Math.round(l.powerKw * 1.36)} ZS)` : null],
           ["Akumulators", l.batteryKwh ? `${l.batteryKwh} kWh` : null],
+          ["Nobraukums ar uzlādi (WLTP)", ev ? (ev.upTo ? t("līdz {v} km", { v: ev.max }) : ev.min === ev.max ? `${ev.max} km` : `${ev.min}–${ev.max} km · ${t("atkarībā no versijas")}`) + (ev.variant ? ` (${ev.variant})` : "") : null],
+          ["Reāli (aplēse)", ev ? <>{t("vasarā ~{s} km, ziemā ~{w} km", { s: kmSpan(ev, EV_REAL.SUMMER), w: kmSpan(ev, EV_REAL.WINTER) })} <a href={lp("/dati#ev")} className="muted">{t("Kā rēķinām?")}</a></> : null],
           ["Piedziņa", l.drive],
           ["Krāsa", l.color],
           ["Vietu skaits", l.seats],

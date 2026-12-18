@@ -18,7 +18,7 @@ function factsFromText(q: string, p: URLSearchParams) {
 
 /** AI filtros nav krāsas, piedziņas, bojājumu u.c. („sarkana tesla” → visas Teslas, 2026-12-18):
  *  pēc AI palaižam arī lokālo parsētāju un pievienojam transporta filtrus, kurus AI neiestatīja. */
-const LOCAL_VEHICLE_KEYS = ["make", "model", "vc", "el", "fuel", "gear", "body", "drive", "color", "boj", "batmin", "trim"];
+const LOCAL_VEHICLE_KEYS = ["make", "model", "vc", "el", "fuel", "gear", "body", "drive", "color", "boj", "batmin", "rangemin", "trim"];
 async function addLocalVehicleParams(q: string, p: URLSearchParams) {
   if (p.get("cat") === "property") return;
   const r = parseTextQuery(q, await textQueryCatalog());
