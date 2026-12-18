@@ -11,7 +11,8 @@ const JOBS: { name: string; every: number; run: () => Promise<object>; complete?
     // nepilna kārta (kāds avots kļūdains vai tukšs) – nav pabeigta
     complete: (r: Record<string, unknown> | null | undefined) => !!r && [r.rs, r.atd].every((v) => typeof v === "number" && v > 0) },
   { name: "open:energy-certs", every: ENERGY_CERTS.REFRESH_HOURS * 3600_000, run: async () => (await import("./importers/energy-certs")).importEnergyCerts() },
-  { name: "open:osm-pois", every: NEARBY.POI_REFRESH_DAYS * 86_400_000, run: async () => (await import("./importers/osm-pois")).importPois() },
+  // OSM: pagaidām izslēgts – PBF apstrāde web procesā bloķēja vietni (2026-12-18), pārceļam uz atsevišķu procesu
+  ...(process.env.OSM_IMPORT === "on" ? [{ name: "open:osm-pois", every: NEARBY.POI_REFRESH_DAYS * 86_400_000, run: async () => (await import("./importers/osm-pois")).importPois() }] : []),
 ];
 
 let running = false;
