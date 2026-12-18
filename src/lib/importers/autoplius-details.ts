@@ -44,7 +44,7 @@ export function parseApDetails(html: string) {
   // Krāsas: LV lapās lauks "Krāsa", LT lapās "Spalva"; vērtības nāk abās valodās jaukti
   // (piem., "Juoda / grafito" vai "Melna, metālika") — tāpēc kartējam pirmo vārdu uz mūsu katalogu.
   const colorRaw = (opts["Krāsa"] ?? opts["Spalva"] ?? "").split(/[\s/,]+/)[0]?.toLowerCase() ?? "";
-  const color = colorRaw ? (AP_COLOR_MAP[colorRaw] ?? "Cita") : null;
+  const color = colorRaw ? apColor(colorRaw) : null;
   const bodyRaw = opts["Virsbūves tips"] ?? opts["Kėbulo tipas"] ?? "";
   const body = (BODY_TYPES.car as readonly string[]).find((b) => b.toLowerCase() === bodyRaw.toLowerCase()) ?? mapBody(bodyRaw);
   // tehniskā apskate: "09.2027" vai "2027-09" → glabājam vienotā formātā "09.2027"
@@ -143,17 +143,19 @@ export function apDefects(raw: string): string | null {
   return out.size ? [...out].join(", ") : null;
 }
 
-/** autoplius krāsu pieraksti (lv/lt, pirmais vārds, mazie burti) → mūsu katalogs. */
-const AP_COLOR_MAP: Record<string, string> = {
-  melna: "Melna", juoda: "Melna",
-  balta: "Balta",
-  "pelēka": "Pelēka", pilka: "Pelēka",
-  sudraba: "Sudraba", "sidabrinė": "Sudraba", "sidabrinis": "Sudraba",
-  zila: "Zila", "mėlyna": "Zila",
-  sarkana: "Sarkana", raudona: "Sarkana",
-  "zaļa": "Zaļa", "žalia": "Zaļa",
-  "brūna": "Brūna", ruda: "Brūna",
-};
+/** autoplius krāsu pieraksti (lv/lt, pirmais vārds, mazie burti) → mūsu katalogs. Pēc saknes, jo LV lapās
+ *  krāsa ir vīriešu dzimtē („Sarkans / ķiršu sarkans”, „Zils”) – agrāk tās visas kļuva par „Cita” (2026-12-18). */
+const AP_COLOR_RULES: [RegExp, string][] = [
+  [/^(meln|juod)/, "Melna"],
+  [/^balt/, "Balta"],
+  [/^(pelēk|pilk|graf)/, "Pelēka"],
+  [/^(sudrab|sidabr)/, "Sudraba"],
+  [/^(zil|mėlyn|tumšzil|gaišzil)/, "Zila"],
+  [/^(sarkan|raudon|ķirš|bordo|vyšn)/, "Sarkana"],
+  [/^(zaļ|žali)/, "Zaļa"],
+  [/^(brūn|rud)/, "Brūna"],
+];
+export const apColor = (word: string) => AP_COLOR_RULES.find(([re]) => re.test(word))?.[1] ?? "Cita";
 
 // Detaļu lapām sarakstu kartīšu selektora nav — tāpēc atsevišķs pārlūks bez announcement-item gaidīšanas.
 let browser: Browser | null = null;
@@ -194,8 +196,18 @@ export async function closeApDetailsBrowser() {
   browser = null;
 }
 
+let staleColorsCleared = false;
+
 /** Apstrādā nākamos vēl neatvērtos autoplius sludinājumus, jaunākos vispirms. */
 export async function fillAutopliusDetails(limit = AP_DETAILS_PER_TICK, fetchHtml = fetchDetail, delayMs = AP_DETAIL_DELAY_MS) {
+  // Līdz 2026-12-18 vīriešu dzimtes krāsas („Sarkans”) kļuva par „Cita”: kamēr lapa nav atvērta no jauna,
+  // krāsu nerādām (labāk nekā nepareiza); atverot atkārtoti (AP_TECH_AT), iestatīs pareizo.
+  if (!staleColorsCleared) {
+    staleColorsCleared = true;
+    await db.update(listings).set({ color: null })
+      .where(and(eq(listings.source, "autoplius.lt"), eq(listings.color, "Cita"), lt(listings.detailCheckedAt, AP_TECH_AT)))
+      .catch((e) => console.error("autoplius krāsu tīrīšana:", e));
+  }
   // Bezbilžu sludinājumi rindas sākumā (galerijas nolasīšana tiem dod arī pirmo bildi),
   // tad jaunākie vispirms.
   const todo = await db

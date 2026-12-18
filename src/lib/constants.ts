@@ -405,7 +405,7 @@ export function detailRecheckPauseMs(now = new Date()) {
 }
 export const SELLER_FACTS_AT = new Date("2026-12-08T22:00:00Z");
 /** autoplius detaļu lapas, kas atvērtas pirms šī brīža, atver vēlreiz – publiskie tehniskie dati (lietotājs 2026-12-18) */
-export const AP_TECH_AT = new Date("2026-12-18T06:00:00Z");
+export const AP_TECH_AT = new Date("2026-12-18T08:30:00Z"); // 2026-12-18: arī krāsas (vīriešu dzimte → bija „Cita”)
 export const SS_COORDS_MIN_ZOOM = 15;
 
 /** Salonu sludinājumu plūsmas (src/lib/importers/dealer-feed.ts). */
