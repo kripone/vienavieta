@@ -20,7 +20,7 @@ export function modeOf(t: number): string {
 
 function rows(text: string) {
   const lines = text.replace(/^\uFEFF/, "").split(/\r?\n/);
-  const head = parseCsvLine(lines[0]).map((h) => h.trim());
+  const head = parseCsvLine(lines[0]).map((h) => h.trim().toLowerCase());
   const out: Record<string, string>[] = [];
   for (let i = 1; i < lines.length; i++) {
     if (!lines[i]) continue;
@@ -74,12 +74,13 @@ export function parseGtfs(zip: Uint8Array, source: string, now = new Date()): St
   for (const t of rows(get("trips.txt"))) if (services.has(t.service_id)) trips.set(t.trip_id, t.route_id);
   // stop_times var būt liels – lasām rindas bez objektiem
   const st = get("stop_times.txt").replace(/^\uFEFF/, "").split(/\r?\n/);
-  const h = parseCsvLine(st[0]);
+  const h = parseCsvLine(st[0]).map((x) => x.trim().toLowerCase());
   const iTrip = h.indexOf("trip_id"), iStop = h.indexOf("stop_id"), iPick = h.indexOf("pickup_type");
+  if (iTrip < 0 || iStop < 0) throw new Error(`${source}: stop_times galvene ${h.join("|").slice(0, 120)}`);
   const agg = new Map<string, { n: number; routes: Set<string>; modes: Set<string> }>();
   for (let i = 1; i < st.length; i++) {
     if (!st[i]) continue;
-    const c = st[i].includes('"') ? parseCsvLine(st[i]) : st[i].split(",");
+    const c = (st[i].includes('"') ? parseCsvLine(st[i]) : st[i].split(",")).map((x) => x.trim());
     const rid = trips.get(c[iTrip]);
     if (!rid || (iPick >= 0 && c[iPick] === "1")) continue; // nav reiss šajā dienā / neiekāpj
     const r = routes.get(rid);
@@ -90,7 +91,7 @@ export function parseGtfs(zip: Uint8Array, source: string, now = new Date()): St
     if (r) a.modes.add(r.mode);
   }
   const stopRows = rows(get("stops.txt"));
-  lastGtfsStats[source] = { files: Object.keys(files).length, calendar: cal.length, calendarDates: dates.length, services: services.size, trips: trips.size, stopTimes: st.length, stopsWithTrips: agg.size, stops: stopRows.length };
+  lastGtfsStats[source] = { files: Object.keys(files).length, calendar: cal.length, calendarDates: dates.length, services: services.size, trips: trips.size, stopTimes: st.length, stopsWithTrips: agg.size, stops: stopRows.length, stHead: h.join("|").slice(0, 120), stSample: st[1]?.slice(0, 120), stopSample: JSON.stringify(stopRows[0]).slice(0, 200) };
   if (!services.size) lastGtfsStats[source].sample = JSON.stringify({ cal: cal[0], date: dates[0] }).slice(0, 400);
   const out: StopRow[] = [];
   for (const s of stopRows) {
