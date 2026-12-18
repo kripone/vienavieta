@@ -1,0 +1,149 @@
+// Īpašuma atskaite (lietotājs 2026-12-18): vēsture un tirgus dati par vienu īpašuma sludinājumu.
+// Dati: src/lib/property-report.ts, src/lib/history.ts, src/lib/vzd.ts (VZD atvērtie dati, CC BY 4.0). Bez kartes.
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { getT } from "@/i18n/server";
+import { trTitle } from "@/i18n/content";
+import { getListing } from "@/lib/listings";
+import { listingHistory } from "@/lib/history";
+import { dealsForListing } from "@/lib/vzd";
+import { priceEvals } from "@/lib/price-eval";
+import { soft } from "@/lib/errors";
+import { formatNumber, formatPrice } from "@/lib/format";
+import { SOURCE_LABEL } from "@/lib/constants";
+import { areaMarket, rentYield, sameObjectListings, vzdTrend } from "@/lib/property-report";
+import { PriceHistory } from "@/components/price-history";
+import { VzdDeals } from "@/components/vzd-deals";
+
+export const dynamic = "force-dynamic";
+type Props = { params: Promise<{ id: string }> };
+
+export async function generateMetadata(props: Props): Promise<Metadata> {
+  const { t } = await getT();
+  const { id } = await props.params;
+  const d = await getListing(id).catch(() => null);
+  return { title: d ? `${t("Īpašuma atskaite")}: ${trTitle(d.l.title, t)}` : t("Īpašuma atskaite"), robots: { index: false, follow: true } };
+}
+
+const DAY = 86_400_000;
+
+export default async function PropertyReportPage(props: Props) {
+  const { t, lp, locale } = await getT();
+  const { id } = await props.params;
+  const d = await getListing(id).catch(() => null);
+  if (!d || d.l.kind !== "property" || d.l.status === "deleted" || d.l.status === "hidden" || d.l.status === "pending") notFound();
+  const l = d.l;
+  const page = "sludinajumi/[id]/atskaite";
+  const [history, same, market, yieldR, trend, vzd, evals] = await Promise.all([
+    listingHistory({ id: l.id, price: l.price, createdAt: l.createdAt }).catch(soft(page, null)),
+    sameObjectListings(l).catch(soft(page, [])),
+    areaMarket(l).catch(soft(page, null)),
+    rentYield(l).catch(soft(page, null)),
+    vzdTrend(l).catch(soft(page, [])),
+    l.propertyType === "Dzīvoklis" && l.deal === "sell" ? dealsForListing(l).catch(soft(page, null)) : Promise.resolve(null),
+    priceEvals([l.id]).catch(soft(page, new Map())),
+  ]);
+  const evaluation = evals.get(l.id) ?? null;
+  const area = l.areaM2 ? Number(l.areaM2) : null;
+  const perM2 = area && area >= 10 ? Math.round(l.price / area) : null;
+  const dateFmt = new Intl.DateTimeFormat(locale === "en" ? "en-GB" : locale, { day: "numeric", month: "short", year: "numeric" });
+  const firstSeen = [l.createdAt, ...same.map((s) => s.firstSeen)].reduce((a, b) => (b < a ? b : a));
+  const daysOnMarket = Math.max(0, Math.round((Date.now() - firstSeen.getTime()) / DAY));
+  const firstPrice = same.length && same[0].firstSeen < l.createdAt ? same[0].firstPrice : history?.first ?? l.price;
+  const changePct = firstPrice ? Math.round(((l.price - firstPrice) / firstPrice) * 100) : 0;
+  const unit = market?.perM2 ? " €/m²" : " €";
+  const rent = l.deal === "rent";
+  const money = (v: number) => (market?.perM2 && rent ? `${formatNumber(Math.round(v * 10) / 10, 1)}${unit}` : `${formatNumber(Math.round(v))}${unit}`);
+  const mine = market?.perM2 ? perM2 : l.price;
+  const vsMedian = market && mine ? Math.round(((mine - market.median) / market.median) * 100) : null;
+
+  // kopsavilkums – tikai teikumi, kuriem ir dati
+  const summary: string[] = [];
+  summary.push(t("Tirgū vismaz {n} dienas (pirmoreiz redzēts {d}).", { n: daysOnMarket, d: dateFmt.format(firstSeen) }));
+  if (changePct) summary.push(t(changePct < 0 ? "Cena kopš pirmās reizes samazināta par {p}%." : "Cena kopš pirmās reizes palielināta par {p}%.", { p: Math.abs(changePct) }));
+  if (same.length) summary.push(t("Šis objekts atrasts vēl {n} sludinājumos (citos portālos vai agrāk).", { n: same.length }));
+  if (vsMedian != null && Math.abs(vsMedian) >= 3) summary.push(t(vsMedian < 0 ? "Par {p}% lētāk nekā līdzīgu piedāvājumu mediāna šajā vietā." : "Par {p}% dārgāk nekā līdzīgu piedāvājumu mediāna šajā vietā.", { p: Math.abs(vsMedian) }));
+  else if (vsMedian != null) summary.push(t("Cena atbilst līdzīgu piedāvājumu mediānai šajā vietā."));
+  if (vzd?.median && perM2) {
+    const p = Math.round(((perM2 - vzd.median) / vzd.median) * 100);
+    summary.push(t(p < 0 ? "Par {p}% zem reālo darījumu mediānas šajā mājā (VZD)." : "Par {p}% virs reālo darījumu mediānas šajā mājā (VZD).", { p: Math.abs(p) }));
+  }
+  if (yieldR) summary.push(t("Aptuvenā bruto īres atdeve: {p}% gadā.", { p: formatNumber(yieldR.yieldPct, 1) }));
+
+  return (
+    <main className="wrap mid report-page">
+      <p className="crumbs"><a href={lp(`/sludinajumi/${l.id}`)}>← {t("Atpakaļ uz sludinājumu")}</a></p>
+      <h1>{t("Īpašuma atskaite")}</h1>
+      <p className="lead"><strong>{trTitle(l.title, t)}</strong> · {formatPrice(l.price)}{perM2 ? ` · ${formatNumber(perM2)} €/m²` : ""}{d.place ? ` · ${d.place}` : ""}</p>
+
+      <section className="report-sec">
+        <h2>{t("Kopsavilkums")}</h2>
+        <ul className="report-list">{summary.map((s) => <li key={s}>{s}</li>)}</ul>
+        {evaluation && <p className="muted">{t("Salīdzināts ar {n} līdzīgiem sludinājumiem.", { n: evaluation.n })}</p>}
+      </section>
+
+      {history && (
+        <section className="report-sec">
+          <PriceHistory h={history} external={l.source !== "own"} speed={null} />
+        </section>
+      )}
+
+      <section className="report-sec">
+        <h2>{t("Šis objekts citur un agrāk")}</h2>
+        {same.length ? (
+          <table className="report-table">
+            <thead><tr><th>{t("Avots")}</th><th>{t("Pirmoreiz")}</th><th>{t("Sākuma cena")}</th><th>{t("Pēdējā cena")}</th><th>{t("Statuss")}</th></tr></thead>
+            <tbody>
+              {same.map((s) => (
+                <tr key={s.id}>
+                  <td><a href={lp(`/sludinajumi/${s.id}`)}>{SOURCE_LABEL[s.source] ?? s.source}</a></td>
+                  <td>{dateFmt.format(s.firstSeen)}</td>
+                  <td>{formatPrice(s.firstPrice)}</td>
+                  <td>{formatPrice(s.lastPrice)}</td>
+                  <td>{s.status === "active" ? t("Aktīvs") : t("Noņemts")}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        ) : (
+          <p className="muted">{t("Citos portālos vai agrāk šo objektu neatradām (salīdzinām vietu, platību, istabas un stāvu).")}</p>
+        )}
+      </section>
+
+      {market && (
+        <section className="report-sec">
+          <h2>{t("Piedāvājums šajā vietā")}</h2>
+          <ul className="report-list">
+            <li>{t("Līdzīgi sludinājumi tagad: {n}", { n: market.n })}</li>
+            <li>{t("Mediāna: {v}", { v: money(market.median) })}{mine ? ` · ${t("šis: {v}", { v: money(mine) })}` : ""}</li>
+            <li>{t("Lētākie 10% līdz {a}, dārgākie 10% no {b}", { a: money(market.p10), b: money(market.p90) })}</li>
+            {market.rank != null && <li>{t("Šis ir lētāks nekā {p}% līdzīgu piedāvājumu.", { p: 100 - market.rank })}</li>}
+            {market.roomsMedian != null && l.rooms != null && <li>{t("{r} istabu dzīvokļu mediāna: {v} ({n} sludinājumi)", { r: l.rooms, v: money(market.roomsMedian), n: market.roomsN })}</li>}
+          </ul>
+        </section>
+      )}
+
+      {vzd && <VzdDeals data={vzd} perM2={perM2} />}
+
+      {trend.length > 1 && (
+        <section className="report-sec">
+          <h2>{t("Darījumu cenas apkārtnē pa gadiem")}</h2>
+          <table className="report-table">
+            <thead><tr><th>{t("Gads")}</th><th>{t("Darījumi")}</th><th>{t("Mediāna €/m²")}</th></tr></thead>
+            <tbody>{trend.map((y) => <tr key={y.year}><td>{y.year}</td><td>{y.n}</td><td>{formatNumber(y.median)}</td></tr>)}</tbody>
+          </table>
+          <p className="muted">{t("Dzīvokļu pirkuma darījumi ~400 m rādiusā. Avots: Valsts zemes dienests (data.gov.lv, CC BY 4.0).")}</p>
+        </section>
+      )}
+
+      {yieldR && (
+        <section className="report-sec">
+          <h2>{t("Īres atdeve")}</h2>
+          <p>{t("Īres sludinājumu mediāna šajā vietā: {v} €/m² mēnesī ({n} sludinājumi). Ja izīrētu par šādu cenu, bruto atdeve būtu ~{p}% gadā (bez nodokļiem, apsaimniekošanas un tukšajiem mēnešiem).", { v: formatNumber(yieldR.rentPerM2, 1), n: yieldR.n, p: formatNumber(yieldR.yieldPct, 1) })}</p>
+        </section>
+      )}
+
+      <p className="fine">{t("Atskaite veidota no VienāVietā datiem (sludinājumi kopš 2026. gada novembra) un Valsts zemes dienesta atvērtajiem datiem. Tā ir informatīva un neaizstāj vērtētāja atzinumu.")}</p>
+    </main>
+  );
+}

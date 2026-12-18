@@ -315,6 +315,13 @@ export default async function ListingPage(props: Props) {
         {l.kind === "property" && l.lat != null && l.lon != null && <ListingMapLazy lat={l.lat} lon={l.lon} exact={l.geoPrecision === "street"} />}
         {vzd && <VzdDeals data={vzd} perM2={l.areaM2 ? Math.round(l.price / Number(l.areaM2)) : null} />}
         {history && <PriceHistory h={history} external={l.source !== "own"} speed={speed} />}
+        {l.kind === "property" && l.status === "active" && (
+          <section className="partner-box">
+            <h2>{t("Īpašuma atskaite")}</h2>
+            <p>{t("Cenu vēsture, vai objekts bijis tirgū agrāk, salīdzinājums ar piedāvājumu un reālajiem darījumiem apkārtnē, īres atdeve — vienā lapā.")}</p>
+            <a className="btn" href={lp(`/sludinajumi/${l.id}/atskaite`)}>{t("Atvērt atskaiti")}</a>
+          </section>
+        )}
         {kadastraKarteUrl && (
           <section className="partner-box">
             <h2>{t("Zemes robežas un apkārtne kadastra kartē")}</h2>

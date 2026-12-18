@@ -1299,3 +1299,12 @@ html { scroll-padding-top: 84px; }
   .mapwrap.full .maptools { gap: 6px; }
   .mapwrap.full .maptools .btn { min-height: 40px; }
 }
+
+/* Īpašuma atskaite (/sludinajumi/[id]/atskaite) */
+.report-page .lead { margin: 0 0 1.2rem; }
+.report-sec { margin: 1.4rem 0; }
+.report-list { margin: .4rem 0; padding-left: 1.2rem; line-height: 1.6; }
+.report-table { width: 100%; border-collapse: collapse; font-size: .95rem; }
+.report-table th, .report-table td { text-align: left; padding: .4rem .5rem; border-bottom: 1px solid var(--line, #e5e5e5); }
+.report-table th { font-weight: 600; color: var(--muted, #666); }
+@media (max-width: 600px) { .report-table { font-size: .85rem; } .report-table th, .report-table td { padding: .35rem .3rem; } }
