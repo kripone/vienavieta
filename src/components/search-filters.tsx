@@ -202,8 +202,22 @@ export function SearchFilters({ initial, regions, sources = [] }: { initial: Fil
       {v.cat === "vehicle" && (
         <>
           <div className="grid2">
-            {/* Marka un Modelis te vairs nav — tie pārcelti uz ātrajiem filtriem zem meklētāja
-                (src/components/quick-vehicle-filters.tsx); `make` joprojām vajadzīgs komplektācijai. */}
+            {/* Marka un Modelis — arī filtru panelī (tie paši ir arī ātros filtros zem meklētāja);
+                abas vietas raksta tos pašus `make`/`model` URL parametrus, tāpēc tās ir sinhronā. */}
+            <label className="field">
+              {t("Marka")}
+              <select value={v.make ?? ""} onChange={(e) => update({ make: e.target.value, model: "" })}>
+                <option value="">{t("Jebkura")}</option>
+                {makes.map((m) => (<option key={m.id} value={String(m.id)}>{m.name}</option>))}
+              </select>
+            </label>
+            <label className="field">
+              {t("Modelis")}
+              <select value={v.model ?? ""} disabled={!make} onChange={(e) => update({ model: e.target.value })}>
+                <option value="">{make ? t("Visi modeļi") : t("Vispirms marka")}</option>
+                {make?.models.map((mo) => (<option key={mo.id} value={String(mo.id)}>{mo.name}</option>))}
+              </select>
+            </label>
             {make && (make.trims ?? TRIMS[make.name]?.map((x) => x.name) ?? []).length > 0 && sel("trim", "Komplektācija", make.trims ?? TRIMS[make.name].map((x) => x.name), "Jebkura")}
             {/* bez markas: visas zināmās komplektācijas (piem. „GT Line” – Kia un Peugeot kopā) */}
             {!make && vc === "car" && sel("trim", "Komplektācija", ALL_TRIMS, "Jebkura")}
