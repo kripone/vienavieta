@@ -1531,6 +1531,7 @@ export const en: Dict = {
   "Ārsts / poliklīnika": "Doctor / clinic",
   "Parks": "Park",
   "Rotaļu laukums": "Playground",
+  "Avots: Rīgas Satiksmes, ATD un Vivi kustības saraksti (GTFS, data.gov.lv, CC0).": "Source: Rīgas Satiksme, ATD and Vivi timetables (GTFS, data.gov.lv, CC0).",
   "Sabiedriskais transports": "Public transport",
   "Autobuss": "Bus",
   "Trolejbuss": "Trolleybus",
@@ -1539,7 +1540,6 @@ export const en: Dict = {
   "Starppilsētu autobuss": "Intercity bus",
   "~{n} atiešanas darbdienā": "~{n} departures on a weekday",
   "800 m rādiusā nav sabiedriskā transporta pieturu ar darbdienas reisiem.": "No public transport stops with weekday services within 800 m.",
-  "Avots: Rīgas Satiksmes un ATD kustības saraksti (GTFS, data.gov.lv, CC0).": "Source: Rīgas Satiksme and ATD timetables (GTFS, data.gov.lv, CC0).",
   "Tuvākā pietura „{s}” {m} m attālumā.": "Nearest stop “{s}” is {m} m away.",
   "Ēkas energoefektivitātes klase: {c}.": "Building energy efficiency class: {c}.",
 };

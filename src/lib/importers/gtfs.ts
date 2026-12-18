@@ -1,5 +1,5 @@
-// Sabiedriskā transporta pieturas no GTFS (CC0): Rīgas Satiksme (data.gov.lv, jaunākais mēneša fails) un ATD
-// (starppilsētu autobusi, vilcieni). Katrai pieturai: maršruti, transporta veidi un atiešanu skaits parastā darbdienā.
+// Sabiedriskā transporta pieturas no GTFS (CC0): Rīgas Satiksme (data.gov.lv, jaunākais mēneša fails), ATD
+// (starppilsētu un vietējās nozīmes autobusi) un Vivi (vilcieni). Katrai pieturai: maršruti, transporta veidi un atiešanu skaits parastā darbdienā.
 // Atjauno reizi GTFS.REFRESH_HOURS stundās; avota pieturas, kas vairs nav failā, dzēš.
 import { and, eq, lt, sql } from "drizzle-orm";
 import { unzipSync } from "fflate";
@@ -69,7 +69,11 @@ export function parseGtfs(zip: Uint8Array, source: string, now = new Date()): St
     const s = activeServices(cal, dates, d);
     if (s.size > services.size) services = s;
   }
-  const routes = new Map(rows(get("routes.txt")).map((r) => [r.route_id, { name: (r.route_short_name || r.route_long_name || "").trim(), mode: modeOf(Number(r.route_type)) }]));
+  // maršruta nosaukumi: numurs; ja tā nav (vilcieni) – galapunkti no garā nosaukuma („Aizkraukle - Rīga” → abi)
+  const routes = new Map(rows(get("routes.txt")).map((r) => [r.route_id, {
+    names: r.route_short_name ? [r.route_short_name] : (r.route_long_name || "").split(/\s+[-–]\s+/).map((x) => x.trim()).filter(Boolean),
+    mode: modeOf(Number(r.route_type)),
+  }]));
   const trips = new Map<string, string>();
   for (const t of rows(get("trips.txt"))) if (services.has(t.service_id)) trips.set(t.trip_id, t.route_id);
   // stop_times var būt liels – lasām rindas bez objektiem
@@ -87,7 +91,7 @@ export function parseGtfs(zip: Uint8Array, source: string, now = new Date()): St
     let a = agg.get(c[iStop]);
     if (!a) agg.set(c[iStop], (a = { n: 0, routes: new Set(), modes: new Set() }));
     a.n++;
-    if (r?.name) a.routes.add(`${r.mode}:${r.name}`);
+    if (r) for (const n of r.names) a.routes.add(`${r.mode}:${n}`);
     if (r) a.modes.add(r.mode);
   }
   const stopRows = rows(get("stops.txt"));
@@ -105,10 +109,11 @@ export function parseGtfs(zip: Uint8Array, source: string, now = new Date()): St
     out.push({
       id: `${source}:${s.stop_id}`,
       source,
-      name: s.stop_name.trim().slice(0, 120),
+      name: s.stop_name.replace(/^[\s"„“]+|[\s"”“]+$/g, "").slice(0, 120),
       lat, lon,
       modes: [...a.modes],
-      routes: [...a.routes].sort(sortNum).slice(0, 40),
+      // galapunkts, kas sakrīt ar pašu pieturu, nav virziens
+      routes: [...a.routes].filter((x) => x.split(":")[1] !== s.stop_name.replace(/^[\s"„“]+|[\s"”“]+$/g, "")).sort(sortNum).slice(0, 40),
       departures: a.n,
       seenAt: now,
     });
@@ -144,7 +149,7 @@ async function save(source: string, list: StopRow[], started: Date) {
 /** Ielādē abus avotus; katra avota kļūda neaptur otru. */
 export async function importGtfs() {
   const res: Record<string, number | string> = {};
-  for (const [source, url] of [["rs", null], ["atd", GTFS.ATD_URL]] as const) {
+  for (const [source, url] of [["rs", null], ["atd", GTFS.ATD_URL], ["vivi", GTFS.VIVI_URL]] as const) {
     const started = new Date();
     try {
       const list = parseGtfs(await download(url ?? (await rsUrl())), source, started);

@@ -9,7 +9,7 @@ const RETRY_MS = 6 * 3600_000;
 const JOBS: { name: string; every: number; night?: boolean; run: () => Promise<object>; complete?: (r: Record<string, unknown> | null | undefined) => boolean }[] = [
   { name: "open:gtfs", every: GTFS.REFRESH_HOURS * 3600_000, run: async () => (await import("./importers/gtfs")).importGtfs(),
     // nepilna kārta (kāds avots kļūdains vai tukšs) – nav pabeigta
-    complete: (r: Record<string, unknown> | null | undefined) => !!r && [r.rs, r.atd].every((v) => typeof v === "number" && v > 0) },
+    complete: (r: Record<string, unknown> | null | undefined) => !!r && [r.rs, r.atd, r.vivi].every((v) => typeof v === "number" && v > 0) },
   { name: "open:energy-certs", every: ENERGY_CERTS.REFRESH_HOURS * 3600_000, run: async () => (await import("./importers/energy-certs")).importEnergyCerts() },
   // OSM: smags (PBF ~140 MB) – atsevišķā procesā un tikai naktī 02–05 UTC; izslēdz ar OSM_IMPORT=off
   ...(process.env.OSM_IMPORT === "off" ? [] : [{ name: "open:osm-pois", every: NEARBY.POI_REFRESH_DAYS * 86_400_000, night: true, run: async () => (await import("./importers/osm-pois")).importPois() }]),

@@ -238,7 +238,7 @@ export default async function PropertyReportPage(props: Props) {
           ) : (
             <p className="muted">{t("800 m rādiusā nav sabiedriskā transporta pieturu ar darbdienas reisiem.")}</p>
           )}
-          <p className="fine">{t("Avots: Rīgas Satiksmes un ATD kustības saraksti (GTFS, data.gov.lv, CC0).")}</p>
+          <p className="fine">{t("Avots: Rīgas Satiksmes, ATD un Vivi kustības saraksti (GTFS, data.gov.lv, CC0).")}</p>
         </section>
       )}
 

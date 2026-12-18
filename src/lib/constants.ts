@@ -676,6 +676,8 @@ export const NEARBY = {
   /** pieturas: rādiuss un skaits */
   STOP_RADIUS_M: 800,
   STOPS: 4,
+  /** tuvākā dzelzceļa stacija līdz šim attālumam (m) */
+  RAIL_RADIUS_M: 3000,
   /** Overpass serveri (pirmais, kas atbild); vaicājums katrai kategorijai atsevišķi */
   OVERPASS: ["https://overpass-api.de/api/interpreter", "https://overpass.private.coffee/api/interpreter", "https://overpass.kumi.systems/api/interpreter"],
   POI_REFRESH_DAYS: 7,
@@ -683,10 +685,11 @@ export const NEARBY = {
   PBF_URL: "https://download.geofabrik.de/europe/latvia-latest.osm.pbf",
 } as const;
 
-/** GTFS avoti (CC0). rs – Rīgas Satiksme (data.gov.lv CKAN, jaunākais mēneša fails), atd – starppilsētu autobusi un vilcieni. */
+/** GTFS avoti (CC0). rs – Rīgas Satiksme (data.gov.lv CKAN, jaunākais mēneša fails), atd – starppilsētu un vietējie autobusi, vivi – vilcieni. */
 export const GTFS = {
   RS_PACKAGE: "marsrutu-saraksti-rigas-satiksme-sabiedriskajam-transportam",
   ATD_URL: "https://www.atd.lv/sites/default/files/GTFS/gtfs-latvia-lv.zip",
+  VIVI_URL: "https://vivi.lv/uploads/GTFS.zip",
   REFRESH_HOURS: 24,
 } as const;
 

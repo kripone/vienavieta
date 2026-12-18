@@ -71,7 +71,19 @@ export async function nearbyStops(lat: number, lon: number): Promise<Stop[]> {
   }
   const num = (x: string) => parseInt(x.split(":")[1]) || 999;
   for (const s of by.values()) s.routes.sort((a, b) => a.split(":")[0].localeCompare(b.split(":")[0]) || num(a) - num(b) || a.localeCompare(b));
-  return [...by.values()].slice(0, NEARBY.STOPS).map(({ lat: _a, lon: _b, ...x }) => x);
+  const list = [...by.values()].slice(0, NEARBY.STOPS);
+  // tuvākā dzelzceļa stacija līdz NEARBY.RAIL_RADIUS_M, ja tās nav sarakstā (stacijas parasti ir tālāk par pieturām)
+  if (!list.some((s) => s.modes.includes("rail"))) {
+    const g = geo(t, lat, lon, NEARBY.RAIL_RADIUS_M);
+    const [r] = await db
+      .select({ name: t.name, dist: g.dist, modes: t.modes, routes: t.routes, departures: t.departures, lat: t.lat, lon: t.lon })
+      .from(t)
+      .where(and(g.box, sql`'rail' = any(${t.modes})`))
+      .orderBy(g.dist)
+      .limit(1);
+    if (r && Number(r.dist) <= NEARBY.RAIL_RADIUS_M) list.push({ ...r, dist: Math.round(Number(r.dist)), modes: [...r.modes], routes: [...r.routes] });
+  }
+  return list.map(({ lat: _a, lon: _b, ...x }) => x);
 }
 
 /** Ēkas energosertifikāts: tā pati iela+numurs un adresē ir sludinājuma pilsēta/novads/ciems; spēkā esošie un jaunākie pirmie */
