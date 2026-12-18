@@ -92,7 +92,7 @@ export async function vzdTrend(l: L): Promise<{ year: number; n: number; median:
     from vzd_deals
     where lat between ${l.lat - 0.0036} and ${l.lat + 0.0036} and lon between ${l.lon - 0.0065} and ${l.lon + 0.0065}
       and amount >= 2000 and area_m2 > 0 and amount / area_m2::float >= 100
-      and day >= (current_date - interval '6 years')
+      and day >= (date_trunc('year', current_date) - interval '5 years') -- tikai pilni gadi + tekošais
     group by 1 having count(*) >= 3 order by 1`);
   return r.rows.map((x) => ({ year: Number(x.y), n: Number(x.n), median: Math.round(Number(x.median)) }));
 }

@@ -82,7 +82,8 @@ export default async function PropertyReportPage(props: Props) {
         {evaluation && <p className="muted">{t("Salīdzināts ar {n} līdzīgiem sludinājumiem.", { n: evaluation.n })}</p>}
       </section>
 
-      {history && (
+      {/* ja objekts bijis tirgū agrāk citā sludinājumā, šī ieraksta vēsture („0 dienas”) maldinātu – to rāda tabula zemāk */}
+      {history && !same.some((x) => x.firstSeen < l.createdAt) && (
         <section className="report-sec">
           <PriceHistory h={history} external={l.source !== "own"} speed={null} />
         </section>
