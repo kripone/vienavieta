@@ -162,7 +162,7 @@ export default async function ListingPage(props: Props) {
     : l.kind === "vehicle" && !l.deal?.match(/^(rent|day|buy)$/) && l.price >= FINANCE.lease.minPrice ? <FinanceCalc price={l.price} kind="lease" applyUrl={partnerUrl(process.env.LEASING_PARTNER_URL, { price: l.price })} />
     : l.kind === "property" && l.deal === "sell" && l.price >= FINANCE.mortgage.minPrice ? <FinanceCalc price={l.price} kind="mortgage" applyUrl={partnerUrl(process.env.MORTGAGE_PARTNER_URL, { price: l.price })} />
     : null;
-  // VIN pārbaude: tikai reģistrētiem lietotājiem (carVertical poga pagaidām noņemta — līgums vēl nav parakstīts)
+  // Bezmaksas VIN pārbaude pie auto sludinājuma: tikai reģistrētiem lietotājiem; VIN var ievadīt pats, jo sludinājumos tā gandrīz nekad nav (carVertical poga pagaidām noņemta — līgums vēl nav parakstīts)
   // tirgusdati.lv: sludinājuma vēsture arī pirms 2026. gada novembra (ss.com / city24.lv);
   // saite jau satur oriģinālo sludinājuma adresi (?q=), tāpēc cilvēkam nekas nav jākopē
   const tirgusDatiUrl = ext && (l.source === "ss.com" || l.source === "city24.lv") && l.status === "active"
@@ -300,12 +300,18 @@ export default async function ListingPage(props: Props) {
             <p className="fine">{t("Atvērsies tajā pašā logā; atpakaļ tiksi ar pārlūka bultiņu. Saite jau ir ielikta, nekas nav jākopē.")}</p>
           </section>
         )}
-        {l.kind === "vehicle" && (l.vehicleClass === "car" || l.vehicleClass === "moto") && l.status === "active" && l.vin && (
+        {l.kind === "vehicle" && (l.vehicleClass === "car" || l.vehicleClass === "moto") && l.status === "active" && (
           <section className="partner-box">
-            <h2>{t("Pirms pērc – pārbaudi vēsturi")}</h2>
-            <p>{t("Atver rūpnīcas komplektāciju un izsoļu arhīvus pēc VIN koda.")}{` VIN: ${l.vin}`}</p>
+            <h2>{t("Bezmaksas VIN pārbaude")}</h2>
+            <p>{t("Atver rūpnīcas komplektāciju un izsoļu arhīvus pēc VIN koda.")}{l.vin ? ` VIN: ${l.vin}` : ""}</p>
             {user ? (
-              <a className="btn" href={lp(`/vin-parbaude?vin=${encodeURIComponent(l.vin)}`)} rel="nofollow">{t("Pārbaudīt VIN")} ↗</a>
+              <form className="vin-form" action={lp("/vin-parbaude")} method="get">
+                <label htmlFor="vin-in-listing">{t("VIN numurs")}</label>
+                <div className="vin-row">
+                  <input id="vin-in-listing" name="vin" defaultValue={l.vin ?? ""} maxLength={17} autoComplete="off" spellCheck={false} inputMode="text" placeholder="WVWZZZ1KZ8W123456" />
+                </div>
+                <button className="btn" type="submit">{t("Pārbaudīt VIN")} ↗</button>
+              </form>
             ) : (
               <a className="btn" href={lp(`/ielogoties?next=${encodeURIComponent(lp(`/sludinajumi/${l.id}`))}`)} rel="nofollow">{t("Pieslēdzies, lai pārbaudītu VIN")} ↗</a>
             )}
