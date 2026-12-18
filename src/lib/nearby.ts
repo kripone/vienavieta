@@ -78,13 +78,13 @@ export async function nearbyStops(lat: number, lon: number): Promise<Stop[]> {
 export async function energyCertFor(l: { address: string | null }, placeNames: (string | null | undefined)[]) {
   const key = l.address ? houseKey(l.address) : null;
   if (!key) return null;
-  const names = placeNames.filter((x): x is string => !!x && x.length >= 3).map((x) => slug(x.replace(/\s+(nov|pag)\.?$/i, "")));
+  const names = placeNames.filter((x): x is string => !!x && x.length >= 3).map((x) => slug(x.replace(/\s+(nov|pag)\.?$/i, ""))).filter((x) => /^[a-z0-9-]+$/.test(x));
   if (!names.length) return null;
   const c = schema.energyCerts;
   const rows = await db
     .select()
     .from(c)
-    .where(and(eq(c.houseKey, key), sql`(${sql.join(names.map((n) => sql`${c.addrSlug} like ${"%" + n + "%"}`), sql` or `)})`))
+    .where(and(eq(c.houseKey, key), sql`(${sql.join(names.map((n) => sql`${c.addrSlug} ~ ${"(^|-)" + n + "(-|$)"}`), sql` or `)})`))
     .orderBy(desc(c.valid), desc(c.issued))
     .limit(5);
   // daudzdzīvokļu mājā sertifikāts var būt arī atsevišķai daļai; ņemam jaunāko spēkā esošo ar klasi
