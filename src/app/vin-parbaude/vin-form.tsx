@@ -5,7 +5,11 @@ import { detectVinBrand } from "@/lib/vin-decoders";
 
 /** VIN ievade → marka pēc WMI → saites uz ārējiem dekoderiem ar jau ievadītu VIN.
  *  Nekādu datu mēs paši no dekoderiem neielādējam — apmeklētājs atver saiti savā pārlūkā,
- *  tāpat kā „Pārbaudīt vēsturi tirgusdati.lv” poga sludinājumos. */
+ *  tāpat kā „Pārbaudīt vēsturi tirgusdati.lv” poga sludinājumos.
+ *  Saites atveras TAJĀ PAŠĀ cilnē, lai telefonā ar atpakaļ (←) bultiņu var atgriezties
+ *  VienāVietā — jaunā cilnē atpakaļ bultiņa nestrādā, jo tai nav vēstures.
+ *  bid.cars / bidfax / AutoAstat tiešas VIN saites nav (vajag izsoles lot ID),
+ *  tāpēc tās ir Google site-meklēšana — pie saites tas ir godīgi uzrakstīts. */
 export function VinForm({ initial = "" }: { initial?: string }) {
   const { t } = useT();
   const [vin, setVin] = useState(initial.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 17));
@@ -39,16 +43,16 @@ export function VinForm({ initial = "" }: { initial?: string }) {
           <h3>{t("Komplektācija — kas auto ir no rūpnīcas")}</h3>
           <div className="vin-link-grid">
             {brand.specDecoders.map((x) => (
-              <a key={x.name} href={x.url(vin)} target="_blank" rel="nofollow noopener noreferrer">
-                <span>{x.name} ↗</span><small>{t(x.note)}{x.direct ? "" : ` · ${t("ievadi VIN tur")}`}</small>
+              <a key={x.name} href={x.url(vin)} rel="nofollow">
+                <span>{x.name} ↗</span><small>{t(x.note)}{x.viaGoogle ? ` · ${t("Google meklēšana")}` : x.direct ? "" : ` · ${t("ievadi VIN tur")}`}</small>
               </a>
             ))}
           </div>
           <h3>{t("Vēsture — vai nav bijis avārijā vai izsolē")}</h3>
           <div className="vin-link-grid">
             {brand.historyDecoders.map((x) => (
-              <a key={x.name} href={x.url(vin)} target="_blank" rel="nofollow noopener noreferrer">
-                <span>{x.name} ↗</span><small>{t(x.note)}{x.direct ? "" : ` · ${t("ievadi VIN tur")}`}</small>
+              <a key={x.name} href={x.url(vin)} rel="nofollow">
+                <span>{x.name} ↗</span><small>{t(x.note)}{x.viaGoogle ? ` · ${t("Google meklēšana")}` : x.direct ? "" : ` · ${t("ievadi VIN tur")}`}</small>
               </a>
             ))}
           </div>

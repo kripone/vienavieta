@@ -4,7 +4,7 @@
 // tā tikai parāda pareizo saiti ar jau ievadītu VIN, tāpat kā tirgusdati.lv poga.
 // carVertical saite pievienojama, kad līgums ir parakstīts (affiliate ID).
 
-export type VinDecoder = { name: string; note: string; url: (vin: string) => string; direct: boolean };
+export type VinDecoder = { name: string; note: string; url: (vin: string) => string; direct: boolean; viaGoogle?: boolean };
 
 export type VinBrand = { make: string; specDecoders: VinDecoder[]; historyDecoders: VinDecoder[] };
 
@@ -16,9 +16,9 @@ const genericSpecDecoders: VinDecoder[] = [
 /** 2. VĒSTURE — vai auto nav bijis avārijā, izsolē vai ar aizdomīgu pagātni. */
 const historyDecoders: VinDecoder[] = [
   { name: "stat.vin", note: "izsoļu arhīvs ar fotogrāfijām", url: (v) => `https://stat.vin/cars/${v}`, direct: true },
-  { name: "bid.cars", note: "izsoļu arhīvs", url: (v) => `https://www.google.com/search?q=site%3Abid.cars+${v}`, direct: false },
-  { name: "bidfax.info", note: "izsoļu foto arhīvs", url: (v) => `https://www.google.com/search?q=site%3Abidfax.info+${v}`, direct: false },
-  { name: "AutoAstat", note: "izsoļu vēsture", url: (v) => `https://www.google.com/search?q=site%3Aautoastat.com+${v}`, direct: false },
+  { name: "bid.cars", note: "izsoļu arhīvs", url: (v) => `https://www.google.com/search?q=site%3Abid.cars+${v}`, direct: false, viaGoogle: true },
+  { name: "bidfax.info", note: "izsoļu foto arhīvs", url: (v) => `https://www.google.com/search?q=site%3Abidfax.info+${v}`, direct: false, viaGoogle: true },
+  { name: "AutoAstat", note: "izsoļu vēsture", url: (v) => `https://www.google.com/search?q=site%3Aautoastat.com+${v}`, direct: false, viaGoogle: true },
   { name: "Google", note: "precīzs VIN visur", url: (v) => `https://www.google.com/search?q=%22${v}%22`, direct: true },
 ];
 
@@ -53,7 +53,7 @@ const BRAND_DECODERS: Record<string, VinDecoder[]> = {
     { name: "VinDecoderz", note: "Dekods uzreiz: modelis, gads, dzinējs", url: (v) => `https://www.vindecoderz.com/EN/check-lookup/${v}`, direct: true },
     // kievauto: ?vin= saitē NEDARBOJAS (pārbaudīts dzīvajā pārlūkā 2026-12-17 — lauks paliek tukšs),
     // tāpēc tikai saite uz lapu; pilnie SA kodi ir tur, bet VIN jāievada pašam (vai jānokopē ar pogu lapā).
-    { name: "Mercedes datacard", note: "Rūpnīcas datacard, SA kodi — ievadi VIN tur", url: () => "https://vin.kievauto.com.ua/en/mercedes-benz/", direct: false },
+    { name: "Mercedes datacard", note: "Rūpnīcas datacard, SA kodi", url: () => "https://vin.kievauto.com.ua/en/mercedes-benz/", direct: false },
   ],
 };
 
