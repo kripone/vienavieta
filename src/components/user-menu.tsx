@@ -9,9 +9,12 @@ export async function UserMenu() {
   const user = await getCurrentUser();
   if (!user) {
     return (
-      <a href="/ielogoties" className="btn">
-        <IcoUser /><span className="hide-sm">{t("Ielogoties")}</span>
-      </a>
+      <>
+        <a href="/vin-parbaude" className="btn hide-sm" title={t("VIN pārbaude")}><IcoShield /><span className="nav-lbl">{t("VIN pārbaude")}</span></a>
+        <a href="/ielogoties" className="btn">
+          <IcoUser /><span className="hide-sm">{t("Ielogoties")}</span>
+        </a>
+      </>
     );
   }
   // Saloniem rāda uzņēmuma nosaukumu, privātpersonām vārdu
