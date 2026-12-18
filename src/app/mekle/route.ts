@@ -16,6 +16,18 @@ function factsFromText(q: string, p: URLSearchParams) {
   if (ff.length) p.set("ff", ff.join(","));
 }
 
+/** AI filtros nav krāsas, piedziņas, bojājumu u.c. („sarkana tesla” → visas Teslas, 2026-12-18):
+ *  pēc AI palaižam arī lokālo parsētāju un pievienojam transporta filtrus, kurus AI neiestatīja. */
+const LOCAL_VEHICLE_KEYS = ["make", "model", "vc", "el", "fuel", "gear", "body", "drive", "color", "boj", "batmin", "trim"];
+async function addLocalVehicleParams(q: string, p: URLSearchParams) {
+  if (p.get("cat") === "property") return;
+  const r = parseTextQuery(q, await textQueryCatalog());
+  if (r.params.cat === "property") return;
+  let added = false;
+  for (const k of LOCAL_VEHICLE_KEYS) if (r.params[k] && !p.get(k)) { p.set(k, r.params[k]); added = true; }
+  if (added && !p.get("cat")) p.set("cat", "vehicle");
+}
+
 export async function GET(req: NextRequest) {
   const q = (req.nextUrl.searchParams.get("q") ?? "").trim().slice(0, 200);
   const prefix = req.headers.get("x-url-locale") ? `/${req.headers.get("x-url-locale")}` : "";
@@ -32,6 +44,7 @@ export async function GET(req: NextRequest) {
         // iela tekstā („Zeltrītu iela”) → meklējam arī pēc adreses (AI to mēdz izlaist)
         const street = streetFromText(q);
         if (street && !p.get("q")) p.set("q", street);
+        await addLocalVehicleParams(q, p).catch((e) => console.error("Lokālie filtri pēc AI:", e));
         factsFromText(q, p);
         p.set("tq", q);
         return NextResponse.redirect(`${base}${prefix}/?${p}`, 303);

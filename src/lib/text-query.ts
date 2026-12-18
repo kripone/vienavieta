@@ -172,11 +172,15 @@ export function parseTextQuery(text: string, cat: TqCatalog): TqResult {
   let words = s.trim().split(" ").filter(Boolean);
   const vc = p.vc ?? "car";
   const makeByKey = new Map(cat.makes.filter((m) => m.vehicleClass === vc).map((m) => [norm(m.name), m]));
+  // locījumi („teslu”, „teslas”, „fordu”): vārda sakne pret markas nosaukuma sakni; tikai viennozīmīgas, ≥4 burti
+  const stemCount = new Map<string, number>();
+  for (const k of makeByKey.keys()) if (k.length >= 4 && !k.includes(" ")) stemCount.set(stem(k), (stemCount.get(stem(k)) ?? 0) + 1);
+  const makeByStem = new Map([...makeByKey].filter(([k]) => k.length >= 4 && !k.includes(" ") && stemCount.get(stem(k)) === 1).map(([k, m]) => [stem(k), m]));
   for (let i = 0; i < words.length && !p.make; i++) {
     for (const len of [2, 1]) {
       const raw = words.slice(i, i + len).join(" ");
       const key = MAKE_ALIASES[raw] ?? raw;
-      const mk = makeByKey.get(key) ?? makeByKey.get(key.replace(/ /g, "-"));
+      const mk = makeByKey.get(key) ?? makeByKey.get(key.replace(/ /g, "-")) ?? (len === 1 && key.length >= 4 && /(u|as|am|ai|a|i|e)$/.test(key) ? makeByStem.get(stem(key)) : undefined);
       if (!mk || (len === 2 && words.length < i + 2)) continue;
       p.make = String(mk.id);
       kind = "vehicle";
