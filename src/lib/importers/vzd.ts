@@ -40,7 +40,7 @@ export function parseCsvLine(line: string): string[] {
   return out;
 }
 
-async function* csvRows(url: string) {
+export async function* csvRows(url: string) {
   const r = await fetch(url, { headers: { "user-agent": UA }, signal: AbortSignal.timeout(15 * 60_000) });
   if (!r.ok || !r.body) throw new Error(`VZD ${r.status} ${url}`);
   const rl = createInterface({ input: Readable.fromWeb(r.body as never), crlfDelay: Infinity });

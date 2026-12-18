@@ -653,3 +653,40 @@ export const NOISE = {
   ],
 } as const;
 
+
+/** Objekti tuvumā (OpenStreetMap, ODbL; lietotājs 2026-12-18). filter = Overpass atlase, label – virsraksts atskaitē. */
+export const POI_KINDS = [
+  { key: "school", label: "Skola", filter: 'nwr["amenity"="school"]' },
+  { key: "kindergarten", label: "Bērnudārzs", filter: 'nwr["amenity"="kindergarten"]' },
+  { key: "shop", label: "Pārtikas veikals", filter: 'nwr["shop"~"^(supermarket|convenience)$"]' },
+  { key: "pharmacy", label: "Aptieka", filter: 'nwr["amenity"="pharmacy"]' },
+  { key: "health", label: "Ārsts / poliklīnika", filter: 'nwr["amenity"~"^(clinic|doctors|hospital)$"]' },
+  { key: "park", label: "Parks", filter: 'nwr["leisure"="park"]' },
+  { key: "playground", label: "Rotaļu laukums", filter: 'nwr["leisure"="playground"]' },
+] as const;
+
+export const NEARBY = {
+  /** meklēšanas rādiuss metros (taisnā līnijā) */
+  RADIUS_M: 1500,
+  /** cik tuvākos rādīt katrā kategorijā */
+  PER_KIND: 2,
+  /** kājāmgājēja ātrums m/min un līkuma koeficients (ielas nav taisnas) */
+  WALK_M_MIN: 80,
+  DETOUR: 1.3,
+  /** pieturas: rādiuss un skaits */
+  STOP_RADIUS_M: 800,
+  STOPS: 4,
+  /** Overpass serveri (pirmais, kas atbild); vaicājums katrai kategorijai atsevišķi */
+  OVERPASS: ["https://overpass-api.de/api/interpreter", "https://overpass.private.coffee/api/interpreter", "https://overpass.kumi.systems/api/interpreter"],
+  POI_REFRESH_DAYS: 7,
+} as const;
+
+/** GTFS avoti (CC0). rs – Rīgas Satiksme (data.gov.lv CKAN, jaunākais mēneša fails), atd – starppilsētu autobusi un vilcieni. */
+export const GTFS = {
+  RS_PACKAGE: "marsrutu-saraksti-rigas-satiksme-sabiedriskajam-transportam",
+  ATD_URL: "https://www.atd.lv/sites/default/files/GTFS/gtfs-latvia-lv.zip",
+  REFRESH_HOURS: 24,
+} as const;
+
+/** BIS ēku energosertifikāti (data.gov.lv, CC0) */
+export const ENERGY_CERTS = { PACKAGE: "bis_ygdi8jmgg-bneuijz7wiwq", REFRESH_HOURS: 24 } as const;

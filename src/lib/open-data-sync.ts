@@ -1,0 +1,54 @@
+// Atvērto datu ielāde īpašuma atskaitei (lietotājs 2026-12-18): OSM objekti tuvumā, GTFS pieturas, energosertifikāti.
+// 10 min pēc starta, tad ik stundu pārbauda, kuram avotam pienācis laiks (crawl_state). Neveiksmes gadījumā
+// mēģina vēlreiz pēc 6 h. Izslēdz ar OPEN_DATA=off.
+import { sql } from "drizzle-orm";
+import { db, schema } from "@/db";
+import { ENERGY_CERTS, GTFS, NEARBY } from "./constants";
+
+const RETRY_MS = 6 * 3600_000;
+const JOBS = [
+  { name: "open:gtfs", every: GTFS.REFRESH_HOURS * 3600_000, run: async () => (await import("./importers/gtfs")).importGtfs() },
+  { name: "open:energy-certs", every: ENERGY_CERTS.REFRESH_HOURS * 3600_000, run: async () => (await import("./importers/energy-certs")).importEnergyCerts() },
+  { name: "open:osm-pois", every: NEARBY.POI_REFRESH_DAYS * 86_400_000, run: async () => (await import("./importers/osm-pois")).importPois() },
+];
+
+let running = false;
+export async function runOpenDataSync(force?: string) {
+  if (running) return;
+  running = true;
+  try {
+    for (const j of JOBS) {
+      if (force && force !== j.name) continue;
+      const [st] = await db.select().from(schema.crawlState).where(sql`${schema.crawlState.name} = ${j.name}`);
+      const now = Date.now();
+      const okAt = st?.lastFullAt?.getTime() ?? 0;
+      const triedAt = st?.lastQuickAt?.getTime() ?? 0;
+      if (!force && (now - okAt < j.every || now - triedAt < RETRY_MS)) continue;
+      const t0 = Date.now();
+      let result: Record<string, unknown>;
+      let ok = true;
+      try {
+        result = { ...(await j.run()), ms: Date.now() - t0 };
+        // GTFS: ja abi avoti kļūdaini, kārta neizdevās
+        if (Object.values(result).every((v) => typeof v === "string")) ok = false;
+      } catch (e) {
+        ok = false;
+        result = { error: String(e).slice(0, 300) };
+      }
+      console.log(`[open-data] ${j.name}`, result);
+      const at = new Date();
+      const set = ok ? { lastFullAt: at, lastQuickAt: at, lastResult: result } : { lastQuickAt: at, lastResult: result };
+      await db.insert(schema.crawlState).values({ name: j.name, ...set }).onConflictDoUpdate({ target: schema.crawlState.name, set });
+    }
+  } finally {
+    running = false;
+  }
+}
+
+export function startOpenDataSync() {
+  if (process.env.OPEN_DATA === "off") return;
+  setTimeout(() => {
+    void runOpenDataSync().catch((e) => console.error("[open-data]", e));
+    setInterval(() => void runOpenDataSync().catch((e) => console.error("[open-data]", e)), 3600_000);
+  }, 10 * 60_000);
+}

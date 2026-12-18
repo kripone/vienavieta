@@ -13,6 +13,8 @@ import { formatNumber, formatPrice } from "@/lib/format";
 import { FLOOD, NOISE, SOURCE_LABEL } from "@/lib/constants";
 import { floodAt } from "@/lib/flood";
 import { noiseAt, noiseRange } from "@/lib/noise";
+import { energyCertFor, houseFacts, nearbyPois, nearbyStops, poisLoaded, walkMin } from "@/lib/nearby";
+import { materialLabels } from "@/lib/vzd";
 import { areaMarket, rentYield, sameObjectListings, vzdTrend } from "@/lib/property-report";
 import { PriceHistory } from "@/components/price-history";
 import { VzdDeals } from "@/components/vzd-deals";
@@ -28,6 +30,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 }
 
 const DAY = 86_400_000;
+const TRANSIT_MODE: Record<string, string> = { bus: "Autobuss", trolley: "Trolejbuss", tram: "Tramvajs", rail: "Vilciens", coach: "Starppilsētu autobuss" };
 
 export default async function PropertyReportPage(props: Props) {
   const { t, lp, locale } = await getT();
@@ -37,7 +40,7 @@ export default async function PropertyReportPage(props: Props) {
   const l = d.l;
   const page = "sludinajumi/[id]/atskaite";
   const exactGeo = l.geoPrecision === "street" && l.lat != null && l.lon != null;
-  const [history, same, market, yieldR, trend, vzd, evals, flood, noise] = await Promise.all([
+  const [history, same, market, yieldR, trend, vzd, evals, flood, noise, pois, poisReady, stops, cert, house] = await Promise.all([
     listingHistory({ id: l.id, price: l.price, createdAt: l.createdAt }).catch(soft(page, null)),
     sameObjectListings(l).catch(soft(page, [])),
     areaMarket(l).catch(soft(page, null)),
@@ -47,6 +50,11 @@ export default async function PropertyReportPage(props: Props) {
     priceEvals([l.id]).catch(soft(page, new Map())),
     exactGeo ? floodAt(l.lat!, l.lon!).catch(soft(page, null)) : Promise.resolve(null),
     exactGeo ? noiseAt(l.lat!, l.lon!).catch(soft(page, null)) : Promise.resolve(null),
+    exactGeo ? nearbyPois(l.lat!, l.lon!).catch(soft(page, null)) : Promise.resolve(null),
+    poisLoaded().catch(soft(page, false)),
+    exactGeo ? nearbyStops(l.lat!, l.lon!).catch(soft(page, null)) : Promise.resolve(null),
+    energyCertFor(l, [d.region, d.place]).catch(soft(page, null)),
+    houseFacts(l).catch(soft(page, null)),
   ]);
   const noiseLevel = noise?.lden != null ? NOISE.LEVELS.find((x) => noise.lden! >= x.min)!.label : null;
   // plūdi: biežākais scenārijs, kurā punkts applūst (10 % → 1 % → 0,5 %)
@@ -80,6 +88,9 @@ export default async function PropertyReportPage(props: Props) {
     ? t(floodHit.kind === "sea" ? "Atrodas jūras vējuzplūdu zonā ({p}% varbūtība gadā, ūdens dziļums {d})." : "Atrodas pavasara palu zonā ({p}% varbūtība gadā, ūdens dziļums {d}).", { p: formatNumber(floodHit.p, 1), d: FLOOD.DEPTHS[flood[floodHit.key]! - 1] })
     : t("Nav plūdu zonā nevienā LVĢMC scenārijā (līdz 0,5% varbūtībai)."));
   if (noise?.lden != null && noise.lden >= 65) summary.push(t("Skaļa vieta: pie ēkas {r} diennaktī (LVĢMC trokšņa karte).", { r: noiseRange(noise.lden, 75) }));
+  const stop0 = stops?.[0];
+  if (stop0) summary.push(t("Tuvākā pietura „{s}” {m} m attālumā.", { s: stop0.name, m: formatNumber(stop0.dist, 0) }));
+  if (cert?.energyClass) summary.push(t("Ēkas energoefektivitātes klase: {c}.", { c: cert.energyClass }));
   if (yieldR) summary.push(t("Aptuvenā bruto īres atdeve: {p}% gadā.", { p: formatNumber(yieldR.yieldPct, 1) }));
 
   return (
@@ -149,6 +160,87 @@ export default async function PropertyReportPage(props: Props) {
         </section>
       )}
 
+
+      {(house || cert) && (
+        <section className="report-sec">
+          <h2>{t("Ēka")}</h2>
+          <ul className="report-list">
+            {(() => {
+              const year = house?.builtYear ?? cert?.builtYear ?? null;
+              const floors = house?.floors ?? cert?.floors ?? null;
+              const mat = materialLabels(house?.material);
+              return (
+                <>
+                  {year != null && <li>{t("Ekspluatācijā kopš")}: <b>{year}</b>{cert?.rebuiltYear ? <> ({t("pārbūvēta {y}", { y: cert.rebuiltYear })})</> : null}{l.builtYear && Math.abs(l.builtYear - year) > 2 ? <span className="muted"> — {t("sludinājumā norādīts {v}", { v: l.builtYear })}</span> : null}</li>}
+                  {floors != null && <li>{t("Virszemes stāvi")}: <b>{floors}</b>{l.floors && l.floors !== floors ? <span className="muted"> — {t("sludinājumā norādīts {v}", { v: l.floors })}</span> : null}</li>}
+                  {mat.length > 0 && <li>{t("Sienu materiāls")}: <b>{mat.map((m) => t(m)).join(", ")}</b></li>}
+                </>
+              );
+            })()}
+            {cert && (
+              <li>
+                {t("Energoefektivitātes klase")}: <b className={`eclass eclass-${cert.energyClass}`}>{cert.energyClass}</b>
+                {cert.heatingKwhM2 != null && <> · {t("apkurei {n} kWh/m² gadā", { n: formatNumber(cert.heatingKwhM2, 0) })}</>}
+                <span className="muted"> ({cert.valid ? t("sertifikāts spēkā") : t("sertifikāts beidzies")}{cert.issued ? `, ${dateFmt.format(new Date(cert.issued))}` : ""})</span>
+              </li>
+            )}
+          </ul>
+          {cert && <p className="muted">{t("Energosertifikāts attiecas uz visu ēku vai tās daļu, ko vērtējis eksperts; dzīvokļa faktiskais patēriņš var atšķirties.")}</p>}
+          <p className="fine">{[house && t("Ēkas dati: VZD darījumu atvērtie dati (CC BY 4.0)."), cert && t("Energosertifikāts: BIS ēku energosertifikātu reģistrs (data.gov.lv, CC0).")].filter(Boolean).join(" ")}</p>
+        </section>
+      )}
+
+      {l.kind === "property" && exactGeo && (
+        <section className="report-sec">
+          <h2>{t("Tuvumā")}</h2>
+          {!poisReady || !pois ? (
+            <p className="muted">{t("Dati par apkārtni vēl tiek ielādēti. Mēģini vēlāk.")}</p>
+          ) : (
+            <table className="report-table">
+              <tbody>
+                {pois.map((k) => (
+                  <tr key={k.key}>
+                    <th>{t(k.label)}</th>
+                    <td>
+                      {k.items.length ? k.items.map((p, i) => (
+                        <div key={i}>{p.name ?? t("bez nosaukuma")} <span className="muted">· {formatNumber(p.dist, 0)} m · ~{walkMin(p.dist)} min {t("kājām")}</span></div>
+                      )) : <span className="muted">{t("nav 1,5 km rādiusā")}</span>}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+          <p className="fine">{t("Dati: © OpenStreetMap līdzautori (ODbL). Attālums taisnā līnijā, laiks kājām aptuvens. Karte var būt nepilnīga.")}</p>
+        </section>
+      )}
+
+      {l.kind === "property" && exactGeo && stops && (
+        <section className="report-sec">
+          <h2>{t("Sabiedriskais transports")}</h2>
+          {stops.length ? (
+            <ul className="report-list">
+              {stops.map((s) => {
+                const by = new Map<string, string[]>();
+                for (const r of s.routes) {
+                  const [m, n] = r.split(":");
+                  by.set(m, [...(by.get(m) ?? []), n]);
+                }
+                return (
+                  <li key={s.name}>
+                    <b>{s.name}</b> <span className="muted">· {formatNumber(s.dist, 0)} m · ~{walkMin(s.dist)} min</span>
+                    <div>{[...by].map(([m, ns]) => `${t(TRANSIT_MODE[m] ?? "Autobuss")} ${ns.join(", ")}`).join(" · ")}</div>
+                    <div className="muted">{t("~{n} atiešanas darbdienā", { n: formatNumber(s.departures, 0) })}</div>
+                  </li>
+                );
+              })}
+            </ul>
+          ) : (
+            <p className="muted">{t("800 m rādiusā nav sabiedriskā transporta pieturu ar darbdienas reisiem.")}</p>
+          )}
+          <p className="fine">{t("Avots: Rīgas Satiksmes un ATD kustības saraksti (GTFS, data.gov.lv, CC0).")}</p>
+        </section>
+      )}
 
       {l.kind === "property" && (
         <section className="report-sec">

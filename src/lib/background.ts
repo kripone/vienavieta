@@ -29,6 +29,9 @@ export async function startBackgroundJobs() {
   // elektroauto WLTP nobraukums filtram (src/content/ev-range.ts) – 3 min pēc starta, tad ik stundu
   const { startEvRangeSync } = await import("./ev-range-sync");
   startEvRangeSync();
+  // atvērtie dati īpašuma atskaitei: GTFS pieturas, energosertifikāti, OSM objekti tuvumā (src/lib/open-data-sync.ts)
+  const { startOpenDataSync } = await import("./open-data-sync");
+  startOpenDataSync();
   // Vecās sēriju vērtības (portālu saīsinājumi) → mūsu SERIES; idempotents, pēc normalizēšanas neko nedara
   import("./series-stats").then((m) => m.normalizeStoredSeries()).catch((e) => console.error("[series]", e));
 }

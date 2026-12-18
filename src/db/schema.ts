@@ -10,6 +10,7 @@ import {
   pgEnum,
   pgTable,
   primaryKey,
+  real,
   serial,
   smallint,
   text,
@@ -715,3 +716,67 @@ export const floodChecks = pgTable("flood_checks", {
   result: jsonb("result").notNull().$type<Record<string, number | null>>(),
   checkedAt: timestamp("checked_at", { withTimezone: true }).notNull().defaultNow(),
 });
+
+/**
+ * Objekti tuvumā īpašuma atskaitei no OpenStreetMap (ODbL, © OpenStreetMap līdzautori; src/lib/importers/osm-pois.ts).
+ * id = "n123"/"w456"/"r789" (OSM tips + id), kind = POI_KINDS atslēga. Atjauno reizi nedēļā, vecos dzēš pēc kārtas.
+ */
+export const pois = pgTable(
+  "pois",
+  {
+    id: text("id").primaryKey(),
+    kind: text("kind").notNull(),
+    name: text("name"),
+    lat: doublePrecision("lat").notNull(),
+    lon: doublePrecision("lon").notNull(),
+    seenAt: timestamp("seen_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("pois_geo_idx").on(t.lat, t.lon), index("pois_kind_idx").on(t.kind)],
+);
+
+/**
+ * Sabiedriskā transporta pieturas no GTFS (Rīgas Satiksme, ATD; CC0; src/lib/importers/gtfs.ts).
+ * modes: bus | trolley | tram | rail | coach; routes – „veids:numurs” (piem. „trolley:3”); departures – atiešanas parastā darbdienā.
+ */
+export const transitStops = pgTable(
+  "transit_stops",
+  {
+    id: text("id").primaryKey(),
+    source: text("source").notNull(),
+    name: text("name").notNull(),
+    lat: doublePrecision("lat").notNull(),
+    lon: doublePrecision("lon").notNull(),
+    modes: text("modes").array().notNull().default(sql`'{}'::text[]`),
+    routes: text("routes").array().notNull().default(sql`'{}'::text[]`),
+    departures: integer("departures").notNull().default(0),
+    seenAt: timestamp("seen_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("transit_stops_geo_idx").on(t.lat, t.lon)],
+);
+
+/**
+ * Ēku energosertifikāti no BIS (data.gov.lv, CC0; src/lib/importers/energy-certs.ts). Sasaiste ar sludinājumu pēc
+ * mājas atslēgas (houseKey, kā VZD) un adreses teksta (pilsēta/pagasts).
+ */
+export const energyCerts = pgTable(
+  "energy_certs",
+  {
+    id: text("id").primaryKey(),
+    kind: text("kind").notNull(),
+    valid: boolean("valid").notNull(),
+    issued: date("issued"),
+    validTo: date("valid_to"),
+    address: text("address").notNull(),
+    addrSlug: text("addr_slug").notNull(),
+    houseKey: text("house_key").notNull(),
+    buildingType: text("building_type"),
+    energyClass: text("energy_class"),
+    heatingKwhM2: real("heating_kwh_m2"),
+    primaryKwhM2: real("primary_kwh_m2"),
+    builtYear: smallint("built_year"),
+    rebuiltYear: smallint("rebuilt_year"),
+    floors: smallint("floors"),
+    areaM2: real("area_m2"),
+  },
+  (t) => [index("energy_certs_house_idx").on(t.houseKey)],
+);

@@ -1308,3 +1308,14 @@ html { scroll-padding-top: 84px; }
 .report-table th, .report-table td { text-align: left; padding: .4rem .5rem; border-bottom: 1px solid var(--line, #e5e5e5); }
 .report-table th { font-weight: 600; color: var(--muted, #666); }
 @media (max-width: 600px) { .report-table { font-size: .85rem; } .report-table th, .report-table td { padding: .35rem .3rem; } }
+
+/* energoefektivitātes klase (A zaļa … G sarkana) */
+.eclass { display: inline-block; min-width: 1.6em; padding: 0 .35em; border-radius: 4px; color: #fff; text-align: center; background: #888; }
+.eclass-A, .eclass-A\+ { background: #1a9641; }
+.eclass-B { background: #52b151; }
+.eclass-C { background: #a6d96a; color: #222; }
+.eclass-D { background: #e6d44c; color: #222; }
+.eclass-E { background: #fdae61; color: #222; }
+.eclass-F { background: #f46d43; }
+.eclass-G { background: #d7191c; }
+.report-table th { text-align: left; vertical-align: top; white-space: nowrap; padding-right: 1em; font-weight: 600; }
