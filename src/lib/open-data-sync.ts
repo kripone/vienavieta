@@ -6,8 +6,10 @@ import { db, schema } from "@/db";
 import { ENERGY_CERTS, GTFS, NEARBY } from "./constants";
 
 const RETRY_MS = 6 * 3600_000;
-const JOBS = [
-  { name: "open:gtfs", every: GTFS.REFRESH_HOURS * 3600_000, run: async () => (await import("./importers/gtfs")).importGtfs() },
+const JOBS: { name: string; every: number; run: () => Promise<object>; complete?: (r: Record<string, unknown> | null | undefined) => boolean }[] = [
+  { name: "open:gtfs", every: GTFS.REFRESH_HOURS * 3600_000, run: async () => (await import("./importers/gtfs")).importGtfs(),
+    // nepilna kārta (kāds avots kļūdains vai tukšs) – nav pabeigta
+    complete: (r: Record<string, unknown> | null | undefined) => !!r && [r.rs, r.atd].every((v) => typeof v === "number" && v > 0) },
   { name: "open:energy-certs", every: ENERGY_CERTS.REFRESH_HOURS * 3600_000, run: async () => (await import("./importers/energy-certs")).importEnergyCerts() },
   { name: "open:osm-pois", every: NEARBY.POI_REFRESH_DAYS * 86_400_000, run: async () => (await import("./importers/osm-pois")).importPois() },
 ];
@@ -22,7 +24,7 @@ export async function runOpenDataSync(force?: string) {
       if (force && force !== j.name) continue;
       const [st] = await db.select().from(schema.crawlState).where(sql`${schema.crawlState.name} = ${j.name}`);
       const now = Date.now();
-      const okAt = st?.lastFullAt?.getTime() ?? 0;
+      const okAt = j.complete && !j.complete(st?.lastResult) ? 0 : st?.lastFullAt?.getTime() ?? 0;
       const triedAt = st?.lastQuickAt?.getTime() ?? 0;
       if (!force && (now - okAt < j.every || (!firstRound && now - triedAt < RETRY_MS))) continue;
       const t0 = Date.now();
@@ -30,8 +32,7 @@ export async function runOpenDataSync(force?: string) {
       let ok = true;
       try {
         result = { ...(await j.run()), ms: Date.now() - t0 };
-        // GTFS: ja kāds avots kļūdains vai tukšs, kārtu atkārto (lastFullAt neatzīmē)
-        if (j.name === "open:gtfs" && [result.rs, result.atd].some((v) => typeof v !== "number" || v === 0)) ok = false;
+        if (j.complete && !j.complete(result)) ok = false;
       } catch (e) {
         ok = false;
         result = { error: String(e).slice(0, 300) };
