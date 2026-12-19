@@ -14,5 +14,5 @@ if [ "$(shasum package-lock.json 2>/dev/null)" != "$OLD_LOCK" ] || [ ! -d node_m
   echo "Atkarības mainījušās – npm ci"; npm ci --no-audit --no-fund || exit 1
 fi
 npx playwright install chromium >/dev/null 2>&1 || echo "Chromium uzstādīšana neizdevās"
-export DOTENV_CONFIG_PATH=.env.worker NODE_ENV=production BACKGROUND_JOBS=crawl
+export DOTENV_CONFIG_PATH=.env.worker NODE_ENV=production BACKGROUND_JOBS=crawl WORKER_AUTO_UPDATE=1
 exec caffeinate -is nice -n 10 npm run worker
