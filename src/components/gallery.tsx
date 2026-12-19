@@ -5,13 +5,29 @@ import { useEffect, useRef, useState } from "react";
 
 type Photo = { id: string; url: string; thumbUrl: string };
 
-export function Gallery({ photos, title, placeholder, source }: { photos: Photo[]; title: string; placeholder: string; source?: string }) {
+export function Gallery({ photos: all, title, placeholder, source, fallback }: { photos: Photo[]; title: string; placeholder: string; source?: string; fallback?: string | null }) {
   const { t } = useT();
   // placeholder: SVG ilustrācija no src/lib/illustrations.ts
   const [i, setI] = useState(0);
   const [full, setFull] = useState(false);
   const touchX = useRef<number | null>(null);
+  // citu portālu bildes var būt noņemtas avotā (piem. autoplius 410) → tās paslēpjam, nevis rādām tukšu rāmi
+  const [bad, setBad] = useState<string[]>([]);
+  const ok = bad.length ? all.filter((p) => !bad.includes(p.id)) : all;
+  // visas galerijas bildes avotā noņemtas → saraksta sīktēls (tas parasti ir svaigāks)
+  const photos = !ok.length && all.length && fallback && !bad.includes("fb") ? [{ id: "fb", url: fallback, thumbUrl: fallback }] : ok;
+  const root = useRef<HTMLDivElement>(null);
+  // kļūda var notikt pirms hidratācijas (onError vēl nav piesaistīts) → pārbaudām jau ielādētās
+  useEffect(() => {
+    root.current?.querySelectorAll<HTMLImageElement>("img[data-pid]").forEach((im) => {
+      if (im.complete && im.naturalWidth === 0) drop(im.dataset.pid!);
+    });
+  }, []);
+  const drop = (id: string) => setBad((b) => (b.includes(id) ? b : [...b, id]));
   const n = photos.length;
+  useEffect(() => {
+    if (i >= n && n > 0) setI(n - 1);
+  }, [i, n]);
   const go = (d: number) => setI((x) => (x + d + n) % n);
 
   useEffect(() => {
@@ -30,12 +46,13 @@ export function Gallery({ photos, title, placeholder, source }: { photos: Photo[
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [full, n]);
 
-  if (!photos.length) return <div className="gal-main empty"><Ill svg={placeholder} /></div>;
+  if (!photos.length || !photos[Math.min(i, n - 1)]) return <div className="gal-main empty"><Ill svg={placeholder} /></div>;
+  const cur = photos[Math.min(i, n - 1)];
   return (
-    <div className="gal" onKeyDown={(e) => { if (e.key === "ArrowLeft") go(-1); if (e.key === "ArrowRight") go(1); }}>
+    <div className="gal" ref={root} onKeyDown={(e) => { if (e.key === "ArrowLeft") go(-1); if (e.key === "ArrowRight") go(1); }}>
       <div className="gal-main">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={photos[i].url} alt={`${title}, bilde ${i + 1} no ${n}`} onClick={() => setFull(true)} style={{ cursor: "zoom-in" }} fetchPriority={i === 0 ? "high" : undefined} decoding="async" />
+        <img key={cur.id} data-pid={cur.id} src={cur.url} alt={`${title}, bilde ${i + 1} no ${n}`} onError={() => drop(cur.id)} onClick={() => setFull(true)} style={{ cursor: "zoom-in" }} fetchPriority={i === 0 ? "high" : undefined} decoding="async" />
         {/* citu portālu bildes ielādējas no to servera – avota norāde obligāta */}
         {source && <span className="ext-credit">Foto: {source}</span>}
         {n > 1 && (
@@ -51,7 +68,7 @@ export function Gallery({ photos, title, placeholder, source }: { photos: Photo[
           {photos.map((p, j) => (
             <button type="button" key={p.id} aria-current={j === i} onClick={() => setI(j)} aria-label={`Bilde ${j + 1}`}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={p.thumbUrl} alt="" loading="lazy" />
+              <img data-pid={p.id} src={p.thumbUrl} alt="" loading="lazy" onError={() => drop(p.id)} />
             </button>
           ))}
         </div>
@@ -72,7 +89,7 @@ export function Gallery({ photos, title, placeholder, source }: { photos: Photo[
           }}
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={photos[i].url} alt={`${title}, bilde ${i + 1} no ${n}`} onClick={(e) => e.stopPropagation()} />
+          <img src={cur.url} alt={`${title}, bilde ${i + 1} no ${n}`} onError={() => drop(cur.id)} onClick={(e) => e.stopPropagation()} />
           {source && <span className="ext-credit">Foto: {source}</span>}
           <button type="button" className="gal-full-close" onClick={() => setFull(false)} aria-label={t("Aizvērt")}>✕</button>
           {n > 1 && (

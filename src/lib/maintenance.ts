@@ -36,3 +36,22 @@ export function scheduleVacuumFull() {
   setTimeout(() => void run(), Math.max(wait, 60_000)).unref?.();
   console.log("[apkope] VACUUM FULL ieplānots:", new Date(Math.max(at, Date.now() + 60_000)).toISOString());
 }
+
+// Vienreiz (2026-12-19): autoplius sludinājumi, kuru galerija ir vecāka par saraksta sīktēlu (pārdevējs pārlicis bildes,
+// vecās adreses atdod 410) → detaļu lapu atver vēlreiz. Turpmāk to dara saraksta ievākšana, kad mainās sīktēls.
+export async function reopenStaleApPhotos() {
+  const key = "maint:ap-stale-photos:2026-12-19";
+  try {
+    const done = await pool.query("select 1 from crawl_state where name = $1", [key]);
+    if (done.rowCount) return;
+    await pool.query("insert into crawl_state (name, last_full_at) values ($1, now()) on conflict do nothing", [key]);
+    const r = await pool.query(`
+      update listings l set detail_checked_at = null
+      where l.source = 'autoplius.lt' and l.status = 'active' and cardinality(l.remote_photos) > 0
+        and substring(l.external_thumb_url from 'ann_[0-9]+_([0-9]+)')::bigint >
+            (select max(substring(p from 'ann_[0-9]+_([0-9]+)')::bigint) from unnest(l.remote_photos) p) + 50`);
+    console.log(`[apkope] autoplius novecojušas galerijas atvērs vēlreiz: ${r.rowCount}`);
+  } catch (e) {
+    console.error("[apkope] autoplius galeriju pārbaude neizdevās:", e);
+  }
+}

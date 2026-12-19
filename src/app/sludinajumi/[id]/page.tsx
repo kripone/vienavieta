@@ -266,7 +266,7 @@ export default async function ListingPage(props: Props) {
             <ExtThumb src={ssBigThumb(l.externalThumbUrl) ?? l.externalThumbUrl} fallbackSrc={l.externalThumbUrl} source={SOURCE_LABEL[l.source] ?? l.source} ill={{ kind: l.kind, vehicleClass: l.vehicleClass, body: l.body, color: l.color, propertyType: l.propertyType }} alt={trTitle(l.title, t)} />
           </div>
         ) : (
-          <Gallery photos={d.photos} title={l.title} placeholder={listingIll(l)} source={l.source !== "own" ? SOURCE_LABEL[l.source] ?? l.source : undefined} />
+          <Gallery photos={d.photos} title={l.title} placeholder={listingIll(l)} source={l.source !== "own" ? SOURCE_LABEL[l.source] ?? l.source : undefined} fallback={l.source !== "own" ? l.externalThumbUrl : null} />
         )}
           {!isOwner && <div className="det-fav"><FavButton id={l.id} on={isFav} loggedIn={Boolean(user)} /></div>}
         </div>

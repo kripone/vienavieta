@@ -251,6 +251,8 @@ async function saveRows(apRows: ApRow[], ctx: Ctx, res: CrawlResult, mode: "quic
           status: "active",
           externalThumbUrl: row.externalThumbUrl,
           updatedAt: now,
+          // sīktēls mainījies → pārdevējs pārlicis bildes, vecās galerijas adreses atdod 410; atveram lapu vēlreiz (2026-12-19)
+          ...(e.thumb && row.externalThumbUrl && e.thumb !== row.externalThumbUrl ? { detailCheckedAt: null } : {}),
           ...(e.price !== row.price ? { firstPrice: sql`coalesce(${listings.firstPrice}, ${e.price})` } : {}),
           ...(newPlace ? { placeId: row.placeId, lat: row.lat, lon: row.lon, geoPrecision: "place" } : {}),
           ...(better ? { makeId: row.makeId, modelId: row.modelId, makeText: row.makeText, modelText: row.modelText, title: row.title, body: row.body } : {}),
