@@ -30,7 +30,16 @@ cat > "$PLIST" <<PL
   <key>StandardErrorPath</key><string>$HOME/Library/Logs/vienavieta-worker.log</string>
 </dict></plist>
 PL
+# atkārtota uzstādīšana: vecais serviss jāizlādē; bootout ir asinhrons, tāpēc gaidām un mēģinām vairākkārt
+# (2026-12-19: uzreiz pēc bootout bootstrap deva „5: Input/output error”)
 launchctl bootout "gui/$(id -u)/lv.vienavieta.worker" 2>/dev/null || true
-launchctl bootstrap "gui/$(id -u)" "$PLIST"
+ok=0
+for i in 1 2 3 4 5; do
+  sleep 2
+  if launchctl bootstrap "gui/$(id -u)" "$PLIST" 2>/dev/null; then ok=1; break; fi
+  # ja serviss joprojām ielādēts – vienkārši pārstartējam to
+  if launchctl print "gui/$(id -u)/lv.vienavieta.worker" >/dev/null 2>&1; then launchctl kickstart -k "gui/$(id -u)/lv.vienavieta.worker" && ok=1 && break; fi
+done
+[ "$ok" = 1 ] || { echo "launchd neļāva palaist servisu"; exit 1; }
 echo "Worker palaists. Žurnāls: tail -f ~/Library/Logs/vienavieta-worker.log"
 echo "Apturēt: launchctl bootout gui/$(id -u)/lv.vienavieta.worker"
