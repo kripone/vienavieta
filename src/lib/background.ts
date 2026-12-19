@@ -2,10 +2,30 @@
 // Palaiž vai nu pats web serveris (src/instrumentation.ts), vai atsevišķs Render worker (scripts/worker.ts),
 // lai ievākšana (Playwright) nebremzētu vietni (2026-12-11). Web serverī izslēdz ar BACKGROUND_JOBS=off.
 
-export async function startBackgroundJobs() {
-  // ss.com sarakstu ievākšana fonā (izslēdzama ar SS_CRAWL=off; izstrādē ieslēdz ar SS_CRAWL=on)
-  const { startSsCrawler } = await import("./importers/ss-scheduler");
-  startSsCrawler();
+// Režīmi (vides mainīgais BACKGROUND_JOBS, 2026-12-19):
+//   all (noklusējums) – visi darbi; off – neviens;
+//   light – viss, izņemot ievākšanu un atvērto datu ielādi (web serveris, kad ievākšana notiek citur);
+//   crawl – tikai ievākšana (visi portāli, salonu plūsmas, VZD, ģeokodēšana) + atvērtie dati (mājas dators / worker).
+export type JobMode = "all" | "light" | "crawl";
+export function jobMode(): JobMode | null {
+  const v = (process.env.BACKGROUND_JOBS ?? "all").toLowerCase();
+  if (v === "off") return null;
+  return v === "light" || v === "crawl" ? v : "all";
+}
+
+export async function startBackgroundJobs(mode: JobMode = jobMode() ?? "all") {
+  console.log("[fona darbi] režīms:", mode);
+  if (mode !== "light") {
+    // portālu ievākšana fonā (izslēdzama ar SS_CRAWL=off; izstrādē ieslēdz ar SS_CRAWL=on)
+    const { startSsCrawler } = await import("./importers/ss-scheduler");
+    startSsCrawler();
+    // Chromium (ievākšana) – zemākā CPU prioritāte, lai apmeklētāju pieprasījumi ir pirmie (2026-12-19)
+    (await import("./importers/browser-util")).startChromiumRenice();
+    // atvērtie dati īpašuma atskaitei: GTFS pieturas, energosertifikāti, OSM objekti tuvumā (src/lib/open-data-sync.ts)
+    const { startOpenDataSync } = await import("./open-data-sync");
+    startOpenDataSync();
+  }
+  if (mode === "crawl") return;
   // jaunas komplektācijas no portāliem: saglabā un aktivizē automātiski (src/lib/trims-db.ts)
   const { startTrimSync } = await import("./trims-db");
   startTrimSync();
@@ -29,11 +49,6 @@ export async function startBackgroundJobs() {
   // elektroauto WLTP nobraukums filtram (src/content/ev-range.ts) – 3 min pēc starta, tad ik stundu
   const { startEvRangeSync } = await import("./ev-range-sync");
   startEvRangeSync();
-  // Chromium (ievākšana) – zemākā CPU prioritāte, lai apmeklētāju pieprasījumi ir pirmie (2026-12-19)
-  (await import("./importers/browser-util")).startChromiumRenice();
-  // atvērtie dati īpašuma atskaitei: GTFS pieturas, energosertifikāti, OSM objekti tuvumā (src/lib/open-data-sync.ts)
-  const { startOpenDataSync } = await import("./open-data-sync");
-  startOpenDataSync();
   // Vecās sēriju vērtības (portālu saīsinājumi) → mūsu SERIES; idempotents, pēc normalizēšanas neko nedara
   import("./series-stats").then((m) => m.normalizeStoredSeries()).catch((e) => console.error("[series]", e));
 }
