@@ -26,6 +26,17 @@ export async function startBackgroundJobs(mode: JobMode = jobMode() ?? "all") {
     startOpenDataSync();
   }
   if (mode === "crawl") return;
+  if (mode === "light") {
+    // ģeokodēšana paliek serverī (Google atslēga ir tikai Render vidē); ievācējs bez atslēgas to izlaiž
+    const { geocodePending, geocodeRetryFailed, geocodingEnabled } = await import("./geocode");
+    if (geocodingEnabled()) {
+      setInterval(async () => {
+        const g = await geocodePending(40).catch((e) => (console.error("Ģeokodēšana:", e), null));
+        if (g && (g.done || g.errors)) console.log("Ģeokodēšana:", JSON.stringify(g));
+        if (g && !g.done) await geocodeRetryFailed(20).catch((e) => console.error("Ģeokodēšana (2.):", e));
+      }, 60_000);
+    }
+  }
   // jaunas komplektācijas no portāliem: saglabā un aktivizē automātiski (src/lib/trims-db.ts)
   const { startTrimSync } = await import("./trims-db");
   startTrimSync();
