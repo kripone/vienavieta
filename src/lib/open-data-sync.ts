@@ -29,7 +29,8 @@ export async function runOpenDataSync(force?: string) {
       const now = Date.now();
       const okAt = j.complete && !j.complete(st?.lastResult) ? 0 : st?.lastFullAt?.getTime() ?? 0;
       const triedAt = st?.lastQuickAt?.getTime() ?? 0;
-      if (!force && (now - okAt < j.every || (!firstRound && now - triedAt < RETRY_MS))) continue;
+      // nakts darbiem atkārtojuma pauzi neņemam vērā – tos ierobežo nakts logs (citādi nepaspēj, 2026-12-19)
+      if (!force && (now - okAt < j.every || (!firstRound && !j.night && now - triedAt < RETRY_MS))) continue;
       const t0 = Date.now();
       let result: Record<string, unknown>;
       let ok = true;
