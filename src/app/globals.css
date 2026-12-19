@@ -182,7 +182,7 @@ main .fine { margin-top: 14px; }
 .contact { display: flex; flex-direction: column; gap: 4px; }
 .contact .big { font-family: var(--f-display); font-weight: 800; font-size: 22px; text-decoration: none; }
 .det-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin-top: 24px; max-width: 860px; }
-.det-body h2, .det-side .det-params h2, .det-side .fin-calc h2 { font-family: var(--f-display); font-size: 19px; margin: 12px 0 8px; }
+.det-body h2, .det-side .det-params h2, .det-side .fin-calc h2, .det-side .hist h2 { font-family: var(--f-display); font-size: 19px; margin: 12px 0 8px; }
 .det-side .det-params, .det-side .fin-calc { margin-top: 16px; }
 .det-side .params { grid-template-columns: repeat(auto-fill, minmax(min(100%, 130px), 1fr)); }
 .params { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr)); gap: 8px; margin: 0; }
@@ -961,6 +961,7 @@ table.cmp tr.best td.best { background: color-mix(in srgb, #2f8a64 14%, transpar
 .det-fav .fav { width: 44px; height: 44px; justify-content: center; padding: 0; background: rgba(255,255,255,.94); border-color: transparent; color: #181b24; box-shadow: 0 1px 4px rgba(0,0,0,.2); }
 .det-fav .fav.on { color: var(--accent); }
 .calc-side { display: none; }
+.side-only { display: none; }
 .fav-banner { display: block; width: 100%; height: auto; margin-top: 16px; border-radius: 14px; border: 1px solid var(--line); background: #fff; object-fit: cover; }
 .fav-banner-v { max-width: 360px; margin-inline: auto; }
 .fav-banner-link { display: block; cursor: pointer; border-radius: 14px; transition: transform .12s, box-shadow .12s; }
@@ -982,6 +983,14 @@ table.cmp tr.best td.best { background: color-mix(in srgb, #2f8a64 14%, transpar
   .det > .det-side { align-self: start; display: flex; flex-direction: column; }
   .calc-body { display: none; }
   .det > .det-body { grid-area: body; max-width: none; }
+  /* pārbaudes/vēstures kartītes labajā kolonnā zem kalkulatora (telefonā tās ir saturā);
+     satura kopijas šeit ir paslēptas, lai kolonnas līdzsvarojas un nepaliek tukša vieta */
+  .side-only { display: flex; flex-direction: column; gap: 16px; margin-top: 16px; }
+  .side-only .partner-box { margin: 0; }
+  .side-only .panel { margin: 0; }
+  .det-side .side-only h2 { font-size: 19px; }
+  .det-side .hist-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .body-only { display: none; }
 }
 
 /* sludinājuma lapa telefonā: apakšējā josla ar sirsniņu un galveno pogu */
