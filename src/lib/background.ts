@@ -29,6 +29,8 @@ export async function startBackgroundJobs() {
   // elektroauto WLTP nobraukums filtram (src/content/ev-range.ts) – 3 min pēc starta, tad ik stundu
   const { startEvRangeSync } = await import("./ev-range-sync");
   startEvRangeSync();
+  // Chromium (ievākšana) – zemākā CPU prioritāte, lai apmeklētāju pieprasījumi ir pirmie (2026-12-19)
+  (await import("./importers/browser-util")).startChromiumRenice();
   // atvērtie dati īpašuma atskaitei: GTFS pieturas, energosertifikāti, OSM objekti tuvumā (src/lib/open-data-sync.ts)
   const { startOpenDataSync } = await import("./open-data-sync");
   startOpenDataSync();

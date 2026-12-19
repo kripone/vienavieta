@@ -9,7 +9,7 @@ export const pool =
   globalForDb.pgPool ??
   new Pool({
     connectionString: process.env.DATABASE_URL,
-    max: Number(process.env.DB_POOL_MAX ?? 10),
+    max: Number(process.env.DB_POOL_MAX ?? 20), // 2026-12-19: 10 nepietika (fona darbi + apmeklētāji → „timeout exceeded when trying to connect”)
     // Īss savienojuma timeout, lai īslaicīgs DB pārtraukums neapturētu
     // pieprasījumu uz nenoteiktu laiku; kļūda tiek apstrādāta, nevis karājas.
     connectionTimeoutMillis: Number(process.env.DB_CONNECT_TIMEOUT_MS ?? 5_000),

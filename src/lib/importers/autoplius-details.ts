@@ -4,6 +4,7 @@
 // nolasām tikai konkrētus faktus (seller-facts.ts) un komplektāciju (lietotājs atļāva 2026-12-08).
 // Izslēdz ar AP_DETAILS=off.
 import { and, desc, eq, isNull, lt, or, sql } from "drizzle-orm";
+import { LEAN_ARGS, leanContext } from "./browser-util";
 import { chromium, type Browser } from "playwright";
 import { db, schema } from "@/db";
 import { AP_DEFECTS, AP_TECH_AT, BODY_TYPES, DETAIL_RECHECK_BATCH } from "../constants";
@@ -162,12 +163,12 @@ let browser: Browser | null = null;
 
 async function fetchDetail(url: string): Promise<string> {
   if (!browser || !browser.isConnected()) {
-    browser = await chromium.launch({ headless: true, timeout: 30_000, args: ["--no-sandbox", "--disable-setuid-sandbox", "--disable-dev-shm-usage", "--disable-blink-features=AutomationControlled"] });
+    browser = await chromium.launch({ headless: true, timeout: 30_000, args: ["--no-sandbox", "--disable-setuid-sandbox", "--disable-dev-shm-usage", "--disable-blink-features=AutomationControlled", ...LEAN_ARGS] });
   }
-  const ctx = await browser.newContext({
+  const ctx = await leanContext(await browser.newContext({
     userAgent: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
     locale: "lv-LV",
-  });
+  }));
   const page = await ctx.newPage();
   try {
     const resp = await page.goto(url, { waitUntil: "domcontentloaded", timeout: 45_000 });

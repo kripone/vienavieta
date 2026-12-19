@@ -12,8 +12,24 @@ export async function register() {
   if (process.env.NODE_ENV === "production" && process.env.WARMUP !== "off") {
     const { WARMUP_PATHS } = await import("./lib/constants");
     const base = `http://127.0.0.1:${process.env.PORT || 3000}`;
+    // + apmeklētākās lapas pēdējās 7 dienās (visits_daily), lai populāras SEO lapas (piem. novadu mājas) neaprēķinās
+    // apmeklētāja priekšā (2026-12-19: /ipasumi/majas/valmieras-novads LCP 5 s)
+    const topPaths = async () => {
+      try {
+        const { db } = await import("./db");
+        const { sql } = await import("drizzle-orm");
+        const r = await db.execute<{ path: string }>(sql`
+          select path from visits_daily
+          where day >= current_date - 7 and path ~ '^/(en/|ru/|lt/)?(auto|moto|ipasumi|cenu-kritumi|cenu-karte|parskati|darijumi|serijas)(/|$)' and path !~ '[?#]'
+          group by path order by sum(count) desc limit 25`);
+        return r.rows.map((x) => x.path);
+      } catch {
+        return [];
+      }
+    };
     const warm = async () => {
-      for (const p of WARMUP_PATHS) {
+      const paths = [...new Set([...WARMUP_PATHS, ...(await topPaths())])];
+      for (const p of paths) {
         await fetch(base + p, { headers: { "user-agent": "VienaVieta-warmup" } }).then((r) => r.arrayBuffer()).catch(() => {});
       }
     };

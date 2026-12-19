@@ -1,4 +1,5 @@
 import { normalizeSeries } from "@/lib/constants";
+import { LEAN_ARGS, leanContext } from "./browser-util";
 // city24.lv sarakstu kartītēs ir tikai pamatparametri; ērtības (apkure, materiāls, celšanas gads,
 // balkons, autostāvvieta u.tml.) ir sludinājuma lapas "full-specs" tabulās. Katru lapu atveram vienu
 // reizi un nolasām strukturētos laukus un bilžu galeriju (bildes rādām no city24 servera ar avota
@@ -74,12 +75,12 @@ let browser: Browser | null = null;
 
 async function fetchDetail(url: string): Promise<string> {
   if (!browser || !browser.isConnected()) {
-    browser = await chromium.launch({ headless: true, timeout: 30_000, args: ["--no-sandbox", "--disable-setuid-sandbox", "--disable-dev-shm-usage", "--disable-blink-features=AutomationControlled"] });
+    browser = await chromium.launch({ headless: true, timeout: 30_000, args: ["--no-sandbox", "--disable-setuid-sandbox", "--disable-dev-shm-usage", "--disable-blink-features=AutomationControlled", ...LEAN_ARGS] });
   }
-  const ctx = await browser.newContext({
+  const ctx = await leanContext(await browser.newContext({
     userAgent: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
     locale: "lv-LV",
-  });
+  }));
   const page = await ctx.newPage();
   try {
     await page.goto(url, { waitUntil: "domcontentloaded", timeout: 45_000 });

@@ -7,6 +7,7 @@
 // virsrakstu veidojam paši no faktiem, tāpat kā ss.com.
 // Sadaļu karuselis (object--grid) un jaunie projekti (object--np) netiek lasīti — tikai galvenais saraksts.
 import { and, eq, inArray, lt, sql } from "drizzle-orm";
+import { LEAN_ARGS, leanContext } from "./browser-util";
 import { db, schema } from "@/db";
 import { CITY24_CRAWL, CITY24_SECTIONS, EXTERNAL_TTL_DAYS, type PropertyType } from "../constants";
 import { linkDuplicate } from "../dedupe";
@@ -317,7 +318,7 @@ async function getBrowser() {
       const { chromium } = await import("playwright");
       // headless shell (vieglāks par pilno chromium: Render starter ir tikai 512 MB, pilnais deva OOM).
       // --disable-dev-shm-usage: konteineru /dev/shm ir mazs, citādi pārlūks krīt ar atmiņas kļūdām.
-      return chromium.launch({ headless: true, timeout: 30_000, args: ["--no-sandbox", "--disable-setuid-sandbox", "--disable-dev-shm-usage", "--disable-blink-features=AutomationControlled"] });
+      return chromium.launch({ headless: true, timeout: 30_000, args: ["--no-sandbox", "--disable-setuid-sandbox", "--disable-dev-shm-usage", "--disable-blink-features=AutomationControlled", ...LEAN_ARGS] });
     })().catch((e) => {
       browserPromise = null;
       throw e;
@@ -367,10 +368,10 @@ async function getContext() {
   if (!contextPromise) {
     contextPromise = (async () => {
       const browser = await getBrowser();
-      return browser.newContext({
+      return leanContext(await browser.newContext({
         locale: "lv-LV",
         userAgent: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
-      });
+      }));
     })().catch((e) => {
       contextPromise = null;
       throw e;

@@ -5,6 +5,7 @@
 // (sīktēli tiek rādīti no autoplius servera ar avota norādi); virsrakstu veidojam paši.
 // Nomas sludinājumi (cena "Parai/Mēnesī") tiek izlaisti — ņemam tikai pārdošanas sludinājumus.
 import { and, eq, inArray, isNotNull, lt, notInArray, or, isNull, ne, sql } from "drizzle-orm";
+import { LEAN_ARGS, leanContext } from "./browser-util";
 import { db, schema } from "@/db";
 import { AP_CARS_URL, AP_DEFECTS, AP_DEFECTS_EVERY_HOURS, AUTOPLIUS_CAMPER, AUTOPLIUS_CAR_BANDS, AUTOPLIUS_DELAY_MS, AUTOPLIUS_MOTO_BANDS, EXTERNAL_TTL_DAYS } from "../constants";
 import { linkDuplicate } from "../dedupe";
@@ -511,7 +512,7 @@ async function getBrowser() {
       const { chromium } = await import("playwright");
       // headless shell (vieglāks par pilno chromium: Render starter ir tikai 512 MB, pilnais deva OOM).
       // --disable-dev-shm-usage: konteineru /dev/shm ir mazs, citādi pārlūks krīt ar atmiņas kļūdām.
-      return chromium.launch({ headless: true, timeout: 30_000, args: ["--no-sandbox", "--disable-setuid-sandbox", "--disable-dev-shm-usage", "--disable-blink-features=AutomationControlled"] });
+      return chromium.launch({ headless: true, timeout: 30_000, args: ["--no-sandbox", "--disable-setuid-sandbox", "--disable-dev-shm-usage", "--disable-blink-features=AutomationControlled", ...LEAN_ARGS] });
     })().catch((e) => {
       browserPromise = null;
       throw e;
@@ -570,10 +571,10 @@ async function getContext() {
   if (!contextPromise) {
     contextPromise = (async () => {
       const browser = await getBrowser();
-      return browser.newContext({
+      return leanContext(await browser.newContext({
         locale: "lv-LV",
         userAgent: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
-      });
+      }));
     })().catch((e) => {
       contextPromise = null;
       throw e;

@@ -35,7 +35,7 @@ export function Gallery({ photos, title, placeholder, source }: { photos: Photo[
     <div className="gal" onKeyDown={(e) => { if (e.key === "ArrowLeft") go(-1); if (e.key === "ArrowRight") go(1); }}>
       <div className="gal-main">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={photos[i].url} alt={`${title}, bilde ${i + 1} no ${n}`} onClick={() => setFull(true)} style={{ cursor: "zoom-in" }} />
+        <img src={photos[i].url} alt={`${title}, bilde ${i + 1} no ${n}`} onClick={() => setFull(true)} style={{ cursor: "zoom-in" }} fetchPriority={i === 0 ? "high" : undefined} decoding="async" />
         {/* citu portālu bildes ielādējas no to servera – avota norāde obligāta */}
         {source && <span className="ext-credit">Foto: {source}</span>}
         {n > 1 && (
