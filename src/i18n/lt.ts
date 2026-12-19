@@ -1557,5 +1557,8 @@ export const lt: Dict = {
   "Kadastra karte": "Kadastro žemėlapis",
   "Zemes vienību robežas, kadastra dati, apgrūtinājumi un teritorijas plānojums kartē — kadastrakarte.lv.": "Žemės sklypų ribos, kadastro duomenys, apribojimai ir teritorijų planavimas žemėlapyje — kadastrakarte.lv.",
   "Atvērt lapu →": "Atidaryti puslapį →",
+  "Ēka un apkārtne": "Pastatas ir apylinkės",
+  "Attālums taisnā līnijā, laiks kājām aptuvens. Avoti: VZD, BIS, Rīgas Satiksme, ATD, Vivi, © OpenStreetMap līdzautori.": "Atstumas tiesia linija, laikas pėsčiomis apytikslis. Šaltiniai: VZD, BIS, Rīgas Satiksme, ATD, Vivi, © OpenStreetMap bendraautoriai.",
+  "Pilna atskaite — plūdi, troksnis, darījumi →": "Visa ataskaita — potvyniai, triukšmas, sandoriai →",
 };
 

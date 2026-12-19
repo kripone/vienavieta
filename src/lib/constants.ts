@@ -693,5 +693,8 @@ export const GTFS = {
   REFRESH_HOURS: 24,
 } as const;
 
+/** Transporta veidu nosaukumi (GTFS → atskaite, sludinājums) */
+export const TRANSIT_MODE: Record<string, string> = { bus: "Autobuss", trolley: "Trolejbuss", tram: "Tramvajs", rail: "Vilciens", coach: "Starppilsētu autobuss" };
+
 /** BIS ēku energosertifikāti (data.gov.lv, CC0) */
 export const ENERGY_CERTS = { PACKAGE: "bis_ygdi8jmgg-bneuijz7wiwq", REFRESH_HOURS: 24 } as const;

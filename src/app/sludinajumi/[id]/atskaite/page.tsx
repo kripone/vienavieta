@@ -11,7 +11,7 @@ import { priceEvals } from "@/lib/price-eval";
 import { soft } from "@/lib/errors";
 import { formatNumber, formatPrice } from "@/lib/format";
 import { safeHref } from "@/lib/safe-url";
-import { FLOOD, NOISE, SOURCE_LABEL } from "@/lib/constants";
+import { FLOOD, NOISE, SOURCE_LABEL, TRANSIT_MODE } from "@/lib/constants";
 import { floodAt } from "@/lib/flood";
 import { noiseAt, noiseRange } from "@/lib/noise";
 import { energyCertFor, houseFacts, nearbyPois, nearbyStops, poisLoaded, walkMin } from "@/lib/nearby";
@@ -31,7 +31,6 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 }
 
 const DAY = 86_400_000;
-const TRANSIT_MODE: Record<string, string> = { bus: "Autobuss", trolley: "Trolejbuss", tram: "Tramvajs", rail: "Vilciens", coach: "Starppilsētu autobuss" };
 
 export default async function PropertyReportPage(props: Props) {
   const { t, lp, locale } = await getT();
@@ -103,12 +102,12 @@ export default async function PropertyReportPage(props: Props) {
   if (yieldR) summary.push(t("Aptuvenā bruto īres atdeve: {p}% gadā.", { p: formatNumber(yieldR.yieldPct, 1) }));
 
   return (
-    <main className="wrap mid report-page">
+    <main className="wrap report-page">
       <p className="crumbs"><a href={lp(`/sludinajumi/${l.id}`)}>← {t("Atpakaļ uz sludinājumu")}</a></p>
       <h1>{t("Īpašuma atskaite")}</h1>
       <p className="lead"><strong>{trTitle(l.title, t)}</strong> · {formatPrice(l.price)}{perM2 ? ` · ${formatNumber(perM2)} €/m²` : ""}{d.place ? ` · ${d.place}` : ""}</p>
 
-      <section className="report-sec">
+      <section className="report-sec wide">
         <h2>{t("Kopsavilkums")}</h2>
         <ul className="report-list">{summary.map((s) => <li key={s}>{s}</li>)}</ul>
         {evaluation && <p className="muted">{t("Salīdzināts ar {n} līdzīgiem sludinājumiem.", { n: evaluation.n })}</p>}
@@ -116,12 +115,12 @@ export default async function PropertyReportPage(props: Props) {
 
       {/* ja objekts bijis tirgū agrāk citā sludinājumā, šī ieraksta vēsture („0 dienas”) maldinātu – to rāda tabula zemāk */}
       {history && !same.some((x) => x.firstSeen < l.createdAt) && (
-        <section className="report-sec">
+        <section className="report-sec wide">
           <PriceHistory h={history} external={l.source !== "own"} speed={null} />
         </section>
       )}
 
-      <section className="report-sec">
+      <section className="report-sec wide">
         <h2>{t("Šis objekts citur un agrāk")}</h2>
         {same.length ? (
           <table className="report-table">

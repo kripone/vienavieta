@@ -1547,5 +1547,8 @@ export const en: Dict = {
   "Kadastra karte": "Cadastral map",
   "Zemes vienību robežas, kadastra dati, apgrūtinājumi un teritorijas plānojums kartē — kadastrakarte.lv.": "Land parcel boundaries, cadastral data, encumbrances and zoning on a map — kadastrakarte.lv.",
   "Atvērt lapu →": "Open page →",
+  "Ēka un apkārtne": "Building and surroundings",
+  "Attālums taisnā līnijā, laiks kājām aptuvens. Avoti: VZD, BIS, Rīgas Satiksme, ATD, Vivi, © OpenStreetMap līdzautori.": "Straight-line distance, walking time is approximate. Sources: VZD, BIS, Rīgas Satiksme, ATD, Vivi, © OpenStreetMap contributors.",
+  "Pilna atskaite — plūdi, troksnis, darījumi →": "Full report — floods, noise, sales →",
 };
 

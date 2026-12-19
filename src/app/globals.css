@@ -1375,3 +1375,23 @@ html { scroll-padding-top: 84px; }
 .eclass-G { background: #d7191c; }
 .report-table th { text-align: left; vertical-align: top; white-space: nowrap; padding-right: 1em; font-weight: 600; }
 
+
+/* Īpašuma atskaite datorā: sadaļas kā kartītes divās kolonnās (lietotājs 2026-12-19: bez tukšām malām) */
+.report-page { max-width: 1240px; }
+.report-page .report-sec { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px 18px; margin: 0 0 18px; }
+.report-page .report-sec h2 { margin-top: 0; }
+@media (min-width: 900px) {
+  .report-page { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 18px; align-items: start; }
+  .report-page > * { grid-column: 1 / -1; }
+  .report-page > .report-sec:not(.wide) { grid-column: auto; }
+}
+
+/* Sludinājuma bloks „Ēka un apkārtne” */
+.area-facts { margin: 22px 0; }
+.area-facts h2 { margin: 0 0 10px; }
+.af-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; }
+.af-card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
+.af-card h3 { margin: 0 0 6px; font-size: 15px; }
+.af-card ul { margin: 0; padding: 0; list-style: none; line-height: 1.5; font-size: 14px; }
+.af-card li + li { margin-top: 5px; }
+.area-facts .fine { margin-top: 8px; }

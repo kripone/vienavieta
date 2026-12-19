@@ -1,6 +1,7 @@
 import { safeHref } from "@/lib/safe-url";
 import { seriesAnchor } from "@/content/series";
 import { listingSummary } from "@/lib/listing-summary";
+import { AreaFacts } from "@/components/area-facts";
 import { sellerFactLabel } from "@/lib/seller-facts";
 import { ModelInfo } from "@/components/model-info";
 import { areaInfo } from "@/content/areas";
@@ -307,6 +308,7 @@ export default async function ListingPage(props: Props) {
             <p>{areaInfo(d.region, d.place, locale)}</p>
           </section>
         )}
+        {l.kind === "property" && <AreaFacts l={l} region={d.region ?? null} place={d.place ?? null} />}
         {l.description && (
           <section>
             <h2>{t("Apraksts")}</h2>
