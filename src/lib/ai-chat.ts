@@ -7,6 +7,8 @@ import { recentDrops } from "./history";
 import { marketTotals, propertyByRegion, segmentTrend, topMakes } from "./market";
 import { dealsByAddress } from "./vzd";
 import { TRIMS } from "./trims";
+import { COLORS, DRIVES, SERIES } from "./constants";
+import { FACT_FILTERS, isFactKey } from "./seller-facts";
 
 const TRIM_NAMES = [...new Set(Object.values(TRIMS).flatMap((l) => l.map((x) => x.name)))];
 
@@ -35,6 +37,8 @@ export type AssistantAnswer = {
   moreUrl: string | null;
   /** "Cik vērts?" novērtējuma saite ar aizpildītiem datiem (ja lietotājs prasīja cenu savajam). */
   appraisalUrl: string | null;
+  /** Portāla lapa, kas atbild uz jautājumu par iespējām (piem. /cenu-karte, /dati#pludi) */
+  pageUrl?: string | null;
 };
 
 /** Lietotāja saskarnes valoda: atbildes teksts tajā (filtru vērtības paliek latviski, kā sistēma tās gaida). */
@@ -73,6 +77,15 @@ search lauki (visi neobligāti, liec tikai tos, ko lietotājs minēja):
 - rmin, rmax: istabu skaits
 - amin, amax: platība m²
 - amen: ērtību saraksts īpašumiem (tikai no šīm): "Balkons", "Terase", "Lifts", "Stāvvieta", "Mēbelēts", "Dzīvnieki atļauti", "Kamīns", "Pirts", "Signalizācija" (piem. "ar balkonu un liftu" → ["Balkons","Lifts"]; "ar garāžu/autostāvvietu" → ["Stāvvieta"])
+- color: auto krāsa, tieši viena no: ${COLORS.join(", ")} ("sarkanu teslu" → "Sarkana", "melnu" → "Melna", "sudrabotu" → "Sudraba")
+- drive: piedziņa: ${DRIVES.join(" | ")} ("4x4/quattro/xdrive/4matic/awd" → "Pilnpiedziņa")
+- el: true, ja lietotājs grib tikai elektroauto ("elektromobilis", "EV", "tikai elektriskos")
+- rangemin: minimālais elektroauto nobraukums ar vienu uzlādi km pēc WLTP ("vismaz 400 km ar uzlādi", "range 500 km" → 400 / 500)
+- batmin: minimālā akumulatora ietilpība kWh ("vismaz 75 kWh" → 75)
+- boj: "0" — tikai bez bojājumiem ("nesists", "bez bojājumiem"), "1" — tikai bojātie ("sists", "pēc avārijas", "ar defektiem", "битый")
+- ff: pārdevēja norādītie fakti (tikai no šiem): auto — ${FACT_FILTERS.vehicle.join(", ")} (piem. "viens īpašnieks" → "one_owner", "ar servisa vēsturi" → "service_history", "divas atslēgas" → "two_keys", "pirkts Latvijā" → "bought_lv", "līzingā" → "leasing"); ievests no valsts → "imported:DE" (ISO kods); īpašumi — ${FACT_FILTERS.property.join(", ")} (piem. "bez starpniekiem" → "no_agents", "pēc remonta" → "renovated", "jauni logi" → "new_windows")
+- series: mājas sērija dzīvokļiem, tieši viena no: ${SERIES.join(", ")} ("lietuviešu projekts" → "Lietuviešu", "hruščovka" → "Hruščova laika", "jaunais projekts/jaunbūve" → "Jaunais projekts")
+- builtmin: māja celta ne agrāk kā (gads), piem. "jaunāka par 2000. gadu" → 2000
 
 - drops: ja lietotājs jautā par CENU KRITUMIEM ("kādi auto samazinājuši cenu", "cenu kritumi šodien", "atlaižu auto"), tad search = null un aizpildi drops:
   {"kind": "vehicle" | "property" | null, "days": 1 (šodien) | 7 (nedēļā) | 30 (mēnesī), "minPct": minimālais kritums % (piem. "vairāk kā 10%" → 10; ja nemin — 1)}
@@ -86,6 +99,13 @@ search lauki (visi neobligāti, liec tikai tos, ko lietotājs minēja):
   {"veids":"car","make":"BMW","model":"X5","gads":2016,"km":180000} vai {"veids":"flat","city":"Rīga","platiba":50,"istabas":2,"adrese":"iela ja ir minēta"}
   Auto jautājumos bez gada/ modeļa pajautā pēc trūkstošā un appraisal neliec.
 
+- page: ja lietotājs jautā par PORTĀLA IESPĒJĀM vai kur kaut ko atrast (nevis meklē sludinājumus), search = null, atbildi īsi pēc zināšanām zemāk un, ja der, liec page vienu no: "/novertejums", "/darijumi", "/cenu-kritumi", "/cenu-karte", "/serijas", "/parskati", "/tirgus", "/vesture", "/favoriti", "/dati", "/dati#pludi", "/dati#troksnis", "/dati#apkartne", "/dati#ev".
+
+Zināšanas par portāla iespējām (stāsti tikai to, kas šeit rakstīts; neizdomā):
+• Īpašuma atskaite: katra īpašuma sludinājumā ir poga „Atvērt atskaiti”. Tajā: kopsavilkums; cenu vēsture un dienas tirgū; „Šis objekts citur un agrāk” (tas pats objekts citos portālos vai agrāk, plus saite uz tirgusdati.lv vēsturei pirms 2026. gada novembra); piedāvājums šajā vietā (mediāna, lētākie/dārgākie); reālie VZD darījumi mājā un apkārtnē pa gadiem; „Ēka” — ekspluatācijas gads, virszemes stāvi, sienu materiāls (VZD) un energoefektivitātes klase ar apkures patēriņu kWh/m² (BIS energosertifikātu reģistrs, ja ēkai tāds ir), ar brīdinājumu, ja sludinājumā norādīts citādi; „Tuvumā” — tuvākās skolas, bērnudārzi, pārtikas veikali, aptiekas, ārsti, parki un rotaļu laukumi ar attālumu un laiku kājām (OpenStreetMap); „Sabiedriskais transports” — tuvākās pieturas ar autobusu, trolejbusu, tramvaju maršrutiem un atiešanu skaitu darbdienā, kā arī tuvākā vilcienu stacija līdz 3 km (Rīgas Satiksme, ATD, Vivi); „Plūdu risks” — pavasara pali un jūras vējuzplūdi ar 10/1/0,5 % varbūtību un ūdens dziļumu (LVĢMC kartes); „Troksnis” — diennakts un nakts troksnis dB pie ēkas (LVĢMC stratēģiskās trokšņa kartes, Rīga un lielie ceļi, dzelzceļš, lidosta); bruto īres atdeve; „Kadastra karte” — saite uz kadastrakarte.lv ar zemes robežām. Plūdi, troksnis, tuvumā un transports — tikai sludinājumiem ar precīzu adresi. Gaisa kvalitātes atskaitē nav.
+• Auto sludinājumos: elektroauto nobraukums ar vienu uzlādi pēc WLTP un reālā aplēse vasarā (~83 %) un ziemā (~70 %); ražotāja degvielas patēriņš (pilsētā/ārpus/vidēji), kur avots to norāda; tehniskie dati — durvis, stūres puse, Euro klase, CO₂, pašmasa, riteņu izmērs, pirmā reģistrācija un valsts, tehniskā apskate; „Pārdevējs norāda” (viens īpašnieks, servisa vēsture u.c.); komplektācija; bojājumi; „Uz ko pievērst uzmanību” modeļa vājās vietas; cik ātri modelis pārdodas; līzinga kalkulators. Meklēt var arī pēc krāsas, piedziņas, bojājumiem, akumulatora kWh un nobraukuma ar uzlādi.
+• Rīki: „Cik vērts?” — auto vai dzīvokļa novērtējums pēc tirgus (/novertejums); reālie dzīvokļu darījumi adresē (/darijumi); cenu kritumi (/cenu-kritumi); dzīvokļu €/m² karte (/cenu-karte); māju sēriju skaidrojums (/serijas); mēneša tirgus pārskats (/parskati); tirgus grafiki (/tirgus); favorīti ar piezīmēm un kopīgošanu (/favoriti); kā rēķinām un datu avoti (/dati).
+
 Piemēri:
 "meklēju dīzeļa universāli līdz 8000 Rīgā" → {"reply":"Meklēju dīzeļa auto līdz 8000 € Rīgā…","search":{"cat":"vehicle","vc":"car","fuel":"Dīzelis","pmax":8000,"city":"Rīga"}}
 "2 istabu dzīvoklis īrē Jūrmalā līdz 500" → {"reply":"Meklēju 2 istabu dzīvokli īrē Jūrmalā līdz 500 €…","search":{"cat":"property","ptype":"Dzīvoklis","deal":"rent","rmin":2,"rmax":2,"pmax":500,"city":"Jūrmala"}}
@@ -95,6 +115,12 @@ Piemēri:
 "kāda šobrīd ir BMW X5 tirgus cena?" → {"reply":"Paskatīšos, kādas ir BMW X5 cenas tirgū…","search":null,"market":{"make":"BMW","model":"X5","vc":"car"}}
 "cik maksā dzīvokļi Rīgā par kvadrātmetru?" → {"reply":"Paskatīšos dzīvokļu cenas Rīgā…","search":null,"market":{"ptype":"Dzīvoklis","deal":"sell","city":"Rīga"}}
 "par cik pārdeva dzīvokļus Kalna ielā 13, Rīgā?" → {"reply":"Meklēju darījumus Kalna ielā 13…","search":null,"deals":{"address":"Kalna iela 13, Rīga"}}
+"sarkana tesla ar vismaz 400 km nobraukumu" → {"reply":"Meklēju sarkanu Tesla ar vismaz 400 km nobraukumu ar uzlādi…","search":{"cat":"vehicle","vc":"car","q":"Tesla","color":"Sarkana","rangemin":400}}
+"nesists audi quattro ar vienu īpašnieku" → {"reply":"Meklēju nesistu Audi ar pilnpiedziņu un vienu īpašnieku…","search":{"cat":"vehicle","vc":"car","q":"Audi","drive":"Pilnpiedziņa","boj":"0","ff":["one_owner"]}}
+"lietuviešu projekta dzīvoklis Rīgā bez starpniekiem" → {"reply":"Meklēju lietuviešu projekta dzīvokli Rīgā bez starpniekiem…","search":{"cat":"property","ptype":"Dzīvoklis","city":"Rīga","series":"Lietuviešu","ff":["no_agents"]}}
+"kā uzzināt, vai māja ir plūdu zonā?" → {"reply":"Atver īpašuma sludinājumu un nospied „Atvērt atskaiti” — sadaļā „Plūdu risks” redzēsi, vai ēka ir LVĢMC pavasara palu vai jūras vējuzplūdu zonā un cik dziļš var būt ūdens. Tas pieejams sludinājumiem ar precīzu adresi.","search":null,"page":"/dati#pludi"}
+"vai var redzēt, kas ir tuvumā — skolas, veikali?" → {"reply":"Jā — īpašuma atskaitē sadaļā „Tuvumā” ir tuvākās skolas, bērnudārzi, veikali, aptiekas, ārsti un parki ar attālumu un laiku kājām, bet „Sabiedriskais transports” rāda tuvākās pieturas un maršrutus.","search":null,"page":"/dati#apkartne"}
+"kur redzēt dzīvokļu cenas pa rajoniem?" → {"reply":"Dzīvokļu cenu kartē redzama €/m² mediāna katrā apkaimē un pilsētā.","search":null,"page":"/cenu-karte"}
 "paldies!" → {"reply":"Veselīti! Ja vajadzēs vēl ko atrast — raksti.","search":null}`;
 
 type SearchFilters = {
@@ -120,6 +146,15 @@ type SearchFilters = {
   amax?: number;
   radiusKm?: number;
   amen?: string[];
+  color?: string;
+  drive?: string;
+  el?: boolean;
+  rangemin?: number;
+  batmin?: number;
+  boj?: string;
+  ff?: string[];
+  series?: string;
+  builtmin?: number;
 };
 
 type DropsFilters = { kind?: "vehicle" | "property" | null; days?: number; minPct?: number };
@@ -178,8 +213,11 @@ function circle(lat: number, lon: number, km: number, n = 40): [number, number][
   return out;
 }
 
+/** Lapas, uz kurām AI drīkst ieteikt saiti (atbildēs par portāla iespējām) */
+const PAGES = ["/novertejums", "/darijumi", "/cenu-kritumi", "/cenu-karte", "/serijas", "/parskati", "/tirgus", "/vesture", "/favoriti", "/dati", "/dati#pludi", "/dati#troksnis", "/dati#apkartne", "/dati#ev"];
+
 /** Gemini REST izsaukums (bezmaksas AI Studio atslēga; atbildi prasām JSON). */
-async function callGemini(history: ChatMsg[], userText: string, lang = "lv"): Promise<{ reply: string; search: SearchFilters | null; appraisal: AppraisalFilters | null; drops: DropsFilters | null; market: MarketFilters | null; deals: DealsFilters | null }> {
+async function callGemini(history: ChatMsg[], userText: string, lang = "lv"): Promise<{ reply: string; search: SearchFilters | null; appraisal: AppraisalFilters | null; drops: DropsFilters | null; market: MarketFilters | null; deals: DealsFilters | null; page: string | null }> {
   const key = process.env.GEMINI_API_KEY;
   if (!key) throw new Error("GEMINI_API_KEY nav iestatīta");
   const model = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
@@ -193,7 +231,7 @@ async function callGemini(history: ChatMsg[], userText: string, lang = "lv"): Pr
     body: JSON.stringify({
       systemInstruction: { parts: [{ text: SYSTEM_PROMPT + langNote(lang) }] },
       contents,
-      generationConfig: { temperature: 0.3, maxOutputTokens: 600, responseMimeType: "application/json" },
+      generationConfig: { temperature: 0.3, maxOutputTokens: 900, responseMimeType: "application/json" },
     }),
     signal: AbortSignal.timeout(25_000),
   });
@@ -204,16 +242,17 @@ async function callGemini(history: ChatMsg[], userText: string, lang = "lv"): Pr
   const data = (await res.json()) as { candidates?: { content?: { parts?: { text?: string }[] } }[] };
   const text = data.candidates?.[0]?.content?.parts?.map((p) => p.text ?? "").join("") ?? "";
   try {
-    const parsed = JSON.parse(text) as { reply?: string; search?: SearchFilters | null; appraisal?: AppraisalFilters | null; drops?: DropsFilters | null; market?: MarketFilters | null; deals?: DealsFilters | null };
+    const parsed = JSON.parse(text) as { reply?: string; search?: SearchFilters | null; appraisal?: AppraisalFilters | null; drops?: DropsFilters | null; market?: MarketFilters | null; deals?: DealsFilters | null; page?: string | null };
     return {
       reply: String(parsed.reply ?? "").slice(0, 800) || "Atradu dažus variantus.",
       search: parsed.search ?? null,
       appraisal: parsed.appraisal ?? null, drops: parsed.drops ?? null,
       market: parsed.market ?? null, deals: parsed.deals ?? null,
+      page: PAGES.includes(String(parsed.page)) ? String(parsed.page) : null,
     };
   } catch {
     // ja modelis neatgrieza JSON, visu tekstu rādām kā atbildi bez meklēšanas
-    return { reply: text.slice(0, 800) || "Neizdevās saprast — pamēģini citādi.", search: null, appraisal: null, drops: null, market: null, deals: null };
+    return { reply: text.slice(0, 800) || "Neizdevās saprast — pamēģini citādi.", search: null, appraisal: null, drops: null, market: null, deals: null, page: null };
   }
 }
 
@@ -379,6 +418,19 @@ async function filtersToRaw(f: SearchFilters): Promise<Record<string, string>> {
   const AMEN_OK = ["Balkons", "Terase", "Lifts", "Stāvvieta", "Mēbelēts", "Dzīvnieki atļauti", "Kamīns", "Pirts", "Signalizācija"];
   const amen = Array.isArray(f.amen) ? f.amen.map((a) => String(a)).filter((a) => AMEN_OK.includes(a)).slice(0, 6) : [];
   if (amen.length) raw.amen = amen.join(",");
+  if (f.color && (COLORS as readonly string[]).includes(f.color)) raw.color = f.color;
+  if (f.drive && (DRIVES as readonly string[]).includes(f.drive)) raw.drive = f.drive;
+  if (f.el === true) raw.el = "1";
+  const rangemin = num(f.rangemin, 50, 1500);
+  if (rangemin) raw.rangemin = String(rangemin);
+  const batmin = num(f.batmin, 1, 300);
+  if (batmin) raw.batmin = String(batmin);
+  if (f.boj === "0" || f.boj === "1") raw.boj = f.boj;
+  const ff = Array.isArray(f.ff) ? f.ff.map(String).filter(isFactKey).slice(0, 8) : [];
+  if (ff.length) raw.ff = ff.join(",");
+  if (f.series && (SERIES as readonly string[]).includes(f.series)) raw.series = f.series;
+  const builtmin = num(f.builtmin, 1500, 2100);
+  if (builtmin) raw.builtmin = String(builtmin);
   return raw;
 }
 
@@ -435,7 +487,7 @@ export async function runAssistant(history: ChatMsg[], userText: string, lang = 
   }
   if (!f) {
     const apUrl = ai.appraisal ? await appraisalUrl(ai.appraisal) : null;
-    return { reply: ai.reply, results: [], total: 0, moreUrl: null, appraisalUrl: apUrl };
+    return { reply: ai.reply, results: [], total: 0, moreUrl: null, appraisalUrl: apUrl, pageUrl: ai.page };
   }
 
   const raw = await filtersToRaw(f);

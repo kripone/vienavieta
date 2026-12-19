@@ -4,7 +4,7 @@ import { useT } from "@/i18n/client";
 import { trTitle } from "@/i18n/content";
 import type { AssistantAnswer } from "@/lib/ai-chat";
 
-type Msg = { role: "user" | "model"; text: string; results?: AssistantAnswer["results"]; total?: number; moreUrl?: string | null; appraisalUrl?: string | null };
+type Msg = { role: "user" | "model"; text: string; results?: AssistantAnswer["results"]; total?: number; moreUrl?: string | null; appraisalUrl?: string | null; pageUrl?: string | null };
 
 /** Mikrofona ikona (čats un kartīte „Jautā AI asistentam”). */
 export const MicIcon = () => (
@@ -101,7 +101,7 @@ export function AiChat() {
       if (!res.ok) {
         setMsgs((m) => [...m, { role: "model", text: data.error || t("Kaut kas nogāja greizi — pamēģini vēlreiz.") }]);
       } else {
-        setMsgs((m) => [...m, { role: "model", text: data.reply, results: data.results, total: data.total, moreUrl: data.moreUrl, appraisalUrl: data.appraisalUrl }]);
+        setMsgs((m) => [...m, { role: "model", text: data.reply, results: data.results, total: data.total, moreUrl: data.moreUrl, appraisalUrl: data.appraisalUrl, pageUrl: data.pageUrl }]);
       }
     } catch {
       setMsgs((m) => [...m, { role: "model", text: t("Savienojuma kļūda — pamēģini vēlreiz.") }]);
@@ -204,6 +204,9 @@ export function AiChat() {
             <div>{m.text}</div>
             {m.appraisalUrl && (
               <a className="ai-appraisal" href={lp(m.appraisalUrl)}>{t("Novērtēt bez maksas")} →</a>
+            )}
+            {m.pageUrl && (
+              <a className="ai-more ai-more-solo" href={lp(m.pageUrl)}>{t("Atvērt lapu →")}</a>
             )}
             {!!m.results?.length && (
               <div className="ai-results">

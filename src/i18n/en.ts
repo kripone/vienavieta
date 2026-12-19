@@ -1545,4 +1545,5 @@ export const en: Dict = {
   "Vēsture pirms 2026. gada novembra:": "History before November 2026:",
   "Kadastra karte": "Cadastral map",
   "Zemes vienību robežas, kadastra dati, apgrūtinājumi un teritorijas plānojums kartē — kadastrakarte.lv.": "Land parcel boundaries, cadastral data, encumbrances and zoning on a map — kadastrakarte.lv.",
+  "Atvērt lapu →": "Open page →",
 };

@@ -1555,4 +1555,5 @@ export const lt: Dict = {
   "Vēsture pirms 2026. gada novembra:": "Istorija iki 2026 m. lapkričio:",
   "Kadastra karte": "Kadastro žemėlapis",
   "Zemes vienību robežas, kadastra dati, apgrūtinājumi un teritorijas plānojums kartē — kadastrakarte.lv.": "Žemės sklypų ribos, kadastro duomenys, apribojimai ir teritorijų planavimas žemėlapyje — kadastrakarte.lv.",
+  "Atvērt lapu →": "Atidaryti puslapį →",
 };

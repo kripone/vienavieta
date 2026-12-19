@@ -1555,4 +1555,5 @@ export const ru: Dict = {
   "Vēsture pirms 2026. gada novembra:": "История до ноября 2026 года:",
   "Kadastra karte": "Кадастровая карта",
   "Zemes vienību robežas, kadastra dati, apgrūtinājumi un teritorijas plānojums kartē — kadastrakarte.lv.": "Границы земельных участков, кадастровые данные, обременения и территориальное планирование на карте — kadastrakarte.lv.",
+  "Atvērt lapu →": "Открыть страницу →",
 };
