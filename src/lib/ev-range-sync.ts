@@ -9,7 +9,7 @@ const { listings, makes, models } = schema;
 
 export async function syncEvRanges() {
   const rows = await db
-    .select({ id: listings.id, make: makes.name, model: models.name, year: listings.year, batteryKwh: listings.batteryKwh, trim: listings.trim, body: listings.body, title: listings.title, min: listings.evRangeMin, max: listings.evRangeMax })
+    .select({ id: listings.id, make: makes.name, model: models.name, year: listings.year, batteryKwh: listings.batteryKwh, trim: listings.trim, body: listings.body, title: listings.title, powerKw: listings.powerKw, min: listings.evRangeMin, max: listings.evRangeMax })
     .from(listings)
     .leftJoin(makes, eq(makes.id, listings.makeId))
     .leftJoin(models, eq(models.id, listings.modelId))

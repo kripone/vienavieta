@@ -388,14 +388,14 @@ const FALLBACK: Record<string, string> = { car: "Automašīna", moto: "Motocikls
  * „3. sērija 320”, Mercedes „E klase E220”), komplektācija („M Sport”), dzinējs, degviela, gads. 2026-12-08 (lietotājs):
  * tuvāk oriģinālajam virsrakstam meklētājiem, bet ar mūsu vārdiem.
  */
-export function vehicleTitle(make: string, model: string, engineL: string | null, fuel: string | null, year: number | null, vc = "car", extra: { variant?: string | null; trim?: string | null } = {}) {
+export function vehicleTitle(make: string, model: string, engineL: string | null, fuel: string | null, year: number | null, vc = "car", extra: { variant?: string | null; trim?: string | null; kwh?: number | null } = {}) {
   const mk = realName(make), md = realName(model);
   const low = `${mk} ${md}`.toLowerCase();
   let variant = extra.variant && !low.includes(extra.variant.toLowerCase()) ? extra.variant : "";
   // BMW dīzeļiem portāli raksta „320”, bet apzīmējums ir „320d” (visiem BMW dīzeļiem burts d)
   if (mk === "BMW" && fuel === "Dīzelis" && /^\d{3}$/.test(variant)) variant += "d";
   const trim = extra.trim && !`${low} ${variant.toLowerCase()}`.includes(extra.trim.toLowerCase()) ? extra.trim : "";
-  return [mk || md ? "" : FALLBACK[vc] ?? FALLBACK.car, mk, md, variant, trim, engineL ? Number(engineL).toFixed(1) : "", fuel === "Dīzelis" ? "dīzelis" : fuel === "Hibrīds" ? "hibrīds" : "", year ?? ""]
+  return [mk || md ? "" : FALLBACK[vc] ?? FALLBACK.car, mk, md, variant, trim, engineL ? Number(engineL).toFixed(1) : fuel === "Elektro" && extra.kwh && !low.includes("kwh") ? `${extra.kwh} kWh` : "", fuel === "Dīzelis" ? "dīzelis" : fuel === "Hibrīds" ? "hibrīds" : "", year ?? ""]
     .filter(Boolean).join(" ").replace(/\s+/g, " ").trim();
 }
 
@@ -497,7 +497,8 @@ export function mapItem(
     const makeName = make?.name ?? (makeRaw ? makeRaw[0].toUpperCase() + makeRaw.slice(1) : "");
     const modelName = model?.name ?? modelRaw;
     const trim = feed.vehicleClass === "car" ? detectTrim(make?.name, modelRaw0, item.snippet) : null;
-    const title = vehicleTitle(makeName, modelName, engineL, fuel, year, feed.vehicleClass, { variant: model ? (variantOf(model.name, modelRaw) ?? (feed.vehicleClass === "car" && fuel === "Elektro" ? variantFromText(model.name, item.snippet) : null)) : null, trim });
+    const batteryKwh = detectBatteryKwh(fuel, modelRaw0, item.snippet);
+    const title = vehicleTitle(makeName, modelName, engineL, fuel, year, feed.vehicleClass, { variant: model ? (variantOf(model.name, modelRaw) ?? (feed.vehicleClass === "car" && fuel === "Elektro" ? variantFromText(model.name, item.snippet) : null)) : null, trim, kwh: batteryKwh });
     if (!title) return null;
     return {
       ...base,
@@ -509,7 +510,7 @@ export function mapItem(
       makeText: make ? null : realName(makeName) || null,
       modelText: model ? null : realName(modelRaw) || null,
       trim,
-      batteryKwh: detectBatteryKwh(fuel, modelRaw0, item.snippet),
+      batteryKwh,
       year: year && year > 1900 && year < 2100 ? year : null,
       mileageKm: mileage(first(f, "Nobraukums")),
       engineL,

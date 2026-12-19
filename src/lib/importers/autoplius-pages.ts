@@ -32,6 +32,7 @@ export type ApRow = {
   mileageKm: number | null;
   city: string | null;
   thumb: string | null;
+  kwhRaw?: string | null;
 };
 
 const decode = (s: string) =>
@@ -132,6 +133,7 @@ export function parseListPage(html: string): { rows: ApRow[]; lastPage: number; 
     const paramsBlock = body.match(/class="announcement-parameters-block">([\s\S]*?)<\/div>\s*<\/div>/)?.[1] ?? "";
     const spans = [...paramsBlock.matchAll(/<span[^>]*>([\s\S]*?)<\/span>/g)].map((m) => text(m[1])).filter(Boolean);
     const engineRaw = spans.find((s) => /kW(?!h)/i.test(s)) ?? null; // (?!h): "42 kWh" ir baterija, nevis jauda
+    const kwhRaw = spans.find((s) => /kWh/i.test(s)) ?? null;
     const mileageRaw = spans.find((s) => /km$/i.test(s)) ?? null;
     const gearboxRaw = spans.find((s) => /^(mehāniskā|automātiskā|mechaninė|automatinė)/i.test(s)) ?? null;
     const fuelRaw = spans.find((s) => s !== engineRaw && s !== mileageRaw && s !== gearboxRaw && /(benz|dīzel|dzel|dyzel|elektr|gāze|gaze|duj)/i.test(s)) ?? null;
@@ -150,7 +152,7 @@ export function parseListPage(html: string): { rows: ApRow[]; lastPage: number; 
     // Daļa bilžu ir slinkajā ielādē: src="" un adrese ir data-src atribūtā.
     const thumb = body.match(/<img[^>]*(?:data-src|src)="(https:\/\/(?:autoplius|skelbiu)-img\.[^"]+\.(?:jpg|jpeg|webp))"/)?.[1] ?? null;
 
-    rows.push({ link: href, externalId, titleRaw, price, year: year && year > 1900 && year < 2100 ? year : null, bodyRaw, fuelRaw, gearboxRaw, engineL, powerKw, mileageKm, city, thumb });
+    rows.push({ link: href, externalId, titleRaw, price, year: year && year > 1900 && year < 2100 ? year : null, bodyRaw, fuelRaw, gearboxRaw, engineL, powerKw, mileageKm, city, thumb, kwhRaw });
   }
   // lapošanas saites filtrētās lapās ir HTML-entītiju veidā (&amp;page_nr=), tāpēc vispirms atškifrējam
   const plain = html.replace(/&amp;/g, "&");
@@ -181,7 +183,9 @@ export function mapRow(r: ApRow, ctx: Ctx, createdAt: Date, vc: "car" | "moto" |
   const modelName = model?.name ?? modelRaw;
   const fuel = mapFuel(r.fuelRaw);
   const trim = vc === "car" ? detectTrim(make?.name, r.titleRaw) : null;
-  const title = vehicleTitle(makeName, modelName, r.engineL, fuel, r.year, vc, { variant: model ? variantOf(model.name, modelRaw) : null, trim });
+  // akumulators: sarakstā atsevišķs lauks („100 kWh”), arī adresē „…-100-kwh-…” / „…-64-8-kwh-…” (2026-12-19)
+  const batteryKwh = detectBatteryKwh(fuel, r.titleRaw, r.kwhRaw, r.link.replace(/-(\d{2,3})-(\d)-kwh-/i, "-$1.$2-kwh-").replace(/-/g, " "));
+  const title = vehicleTitle(makeName, modelName, r.engineL, fuel, r.year, vc, { variant: model ? variantOf(model.name, modelRaw) : null, trim, kwh: batteryKwh });
   if (!title) return null;
   const city = r.city ? ctx.findCity(r.city) : null;
   return {
@@ -198,7 +202,7 @@ export function mapRow(r: ApRow, ctx: Ctx, createdAt: Date, vc: "car" | "moto" |
     makeText: make ? null : realName(makeName) || null,
     modelText: model ? null : realName(modelRaw) || null,
     trim,
-    batteryKwh: detectBatteryKwh(fuel, r.titleRaw),
+    batteryKwh,
     year: r.year,
     mileageKm: r.mileageKm,
     engineL: r.engineL,

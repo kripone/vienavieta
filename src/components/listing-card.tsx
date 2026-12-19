@@ -52,7 +52,7 @@ export async function ListingCard({ l, showStatus, actions, favorite, oldPrice, 
   const area = l.areaM2 && Number(l.areaM2) >= PRICE_EVAL.AREA_MIN ? Number(l.areaM2) : null;
   const meta: [keyof typeof MI, React.ReactNode][] = (
     l.kind === "vehicle"
-      ? [["year", l.year], ["km", l.mileageKm != null ? `${formatNumber(l.mileageKm)} km` : null], ["fuel", l.fuel && t(l.fuel)], ["battery", l.batteryKwh ? `${l.batteryKwh} kWh` : null], ["gear", l.gearbox && t(l.gearbox)], ["body", l.body && t(l.body)]]
+      ? [["year", l.year], ["km", l.mileageKm != null ? `${formatNumber(l.mileageKm)} km` : null], ["fuel", l.fuel && t(l.fuel)], ["range", l.evRangeMax ? (l.evRangeMin && l.evRangeMin !== l.evRangeMax ? `WLTP ${l.evRangeMin}–${l.evRangeMax} km` : `WLTP ${l.evRangeMax} km`) : null], ["battery", l.batteryKwh ? `${l.batteryKwh} kWh` : null], ["gear", l.fuel !== "Elektro" && l.gearbox && t(l.gearbox)], ["body", l.body && t(l.body)]]
       : [["type", l.propertyType && t(l.propertyType)], ["area", area ? `${area} m²` : null], ["rooms", l.rooms ? t("{n} ist.", { n: l.rooms }) : null], ["land", l.landM2 && !area ? landLabel(l.landM2) : null], ["deal", l.deal ? t(DEAL_LABEL[l.deal]) : null]]
   ) as [keyof typeof MI, React.ReactNode][];
   const unit = priceUnit(l.deal, t);

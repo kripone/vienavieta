@@ -55,3 +55,22 @@ export async function reopenStaleApPhotos() {
     console.error("[apkope] autoplius galeriju pārbaude neizdevās:", e);
   }
 }
+
+// Vienreiz (2026-12-19): autoplius elektroauto akumulators no sludinājuma adreses („…-100-kwh-…”), lai WLTP versiju
+// var noteikt uzreiz; virsrakstu ar kWh atjauno saraksta pilnā kārta.
+export async function apBatteryFromUrl() {
+  const key = "maint:ap-battery-url:2026-12-19";
+  try {
+    const done = await pool.query("select 1 from crawl_state where name = $1", [key]);
+    if (done.rowCount) return;
+    await pool.query("insert into crawl_state (name, last_full_at) values ($1, now()) on conflict do nothing", [key]);
+    const r = await pool.query(`
+      update listings set battery_kwh = round((m[1] || coalesce('.' || m[2], ''))::numeric)::smallint
+      from (select id, regexp_match(external_url, '-([0-9]{2,3})(?:-([0-9]))?-kwh-') m from listings
+            where source = 'autoplius.lt' and fuel = 'Elektro' and battery_kwh is null and external_url ~ '-kwh-') x
+      where listings.id = x.id and x.m is not null and (x.m[1])::int between 15 and 220`);
+    console.log(`[apkope] autoplius akumulators no adreses: ${r.rowCount}`);
+  } catch (e) {
+    console.error("[apkope] autoplius akumulators neizdevās:", e);
+  }
+}

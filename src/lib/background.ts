@@ -29,7 +29,7 @@ export async function startBackgroundJobs(mode: JobMode = jobMode() ?? "all") {
   }
   if (mode === "crawl") return;
   (await import("./maintenance")).scheduleVacuumFull();
-  setTimeout(() => void import("./maintenance").then((m) => m.reopenStaleApPhotos()), 3 * 60_000).unref?.();
+  setTimeout(() => void import("./maintenance").then((m) => m.reopenStaleApPhotos().then(() => m.apBatteryFromUrl())), 3 * 60_000).unref?.();
   if (mode === "light") {
     // ģeokodēšana paliek serverī (Google atslēga ir tikai Render vidē); ievācējs bez atslēgas to izlaiž
     const { geocodePending, geocodeRetryFailed, geocodingEnabled } = await import("./geocode");

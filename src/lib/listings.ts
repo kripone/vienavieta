@@ -31,6 +31,8 @@ export const cardFields = {
   mileageKm: listings.mileageKm,
   fuel: listings.fuel,
   batteryKwh: listings.batteryKwh,
+  evRangeMin: listings.evRangeMin,
+  evRangeMax: listings.evRangeMax,
   gearbox: listings.gearbox,
   defects: listings.defects,
   body: listings.body,

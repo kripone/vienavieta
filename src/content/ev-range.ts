@@ -19,15 +19,114 @@ export type EvVariant = {
   kwh?: number;
   /** komplektācija no listings.trim (Long Range, Performance, VZ, RS…) */
   t?: string;
+  /** kopējā jauda kW (atlase ±15 % pēc listings.power_kw) */
+  kw?: number;
   /** WLTP km [min, max] */
   km: [number, number];
 };
 export type EvModel = { v: EvVariant[]; gaps?: [number, number | null][]; noBody?: string[] };
 
-const V = (n: string, y: [number, number | null], km: number | [number, number], o: { kwh?: number; t?: string } = {}): EvVariant =>
+const V = (n: string, y: [number, number | null], km: number | [number, number], o: { kwh?: number; t?: string; kw?: number } = {}): EvVariant =>
   ({ n, y, km: typeof km === "number" ? [km, km] : km, ...o });
 
 export const EV_RANGE: Record<string, EvModel> = {
+  // --- 2026-12-19: avots ev-database.org (WLTP TEL/TEH = [min, max]) un ražotāju lapas ---
+  "Tesla|Model S": {
+    // ev-database.org/car/1194, /1323, /1404, /3383; goingelectric.de (Plaid 611, Performance 639)
+    v: [
+      V("Long Range", [2019, 2020], 624, { kwh: 100 }),
+      V("Long Range Plus", [2020, 2021], 652, { kwh: 100 }),
+      V("Performance", [2019, 2021], 639, { kwh: 100, t: "Performance" }),
+      V("Dual Motor", [2022, 2025], [634, 649], { kwh: 100 }),
+      V("Plaid", [2022, null], 611, { kwh: 100, t: "Plaid" }),
+      V("AWD", [2025, null], 744, { kwh: 100 }),
+    ],
+  },
+  "Tesla|Model X": {
+    // ev-database.org/car/1198, /1325, /1407, /3385
+    v: [
+      V("Long Range", [2019, 2020], 507, { kwh: 100 }),
+      V("Long Range Plus", [2020, 2021], 561, { kwh: 100 }),
+      V("Dual Motor", [2022, 2025], 576, { kwh: 100 }),
+      V("AWD", [2025, null], 600, { kwh: 100 }),
+    ],
+    // Plaid nav pārbaudīts
+    gaps: [[2022, 2025]],
+  },
+  "Kia|EV6": {
+    // ev-database.org/car/1481, /1482, /3028, /3029; Kia (insideevs.com 2021-07)
+    v: [
+      V("77,4 kWh RWD", [2021, 2024], 528, { kwh: 77, kw: 168 }),
+      V("77,4 kWh AWD", [2021, 2024], 506, { kwh: 77, kw: 239 }),
+      V("84 kWh RWD", [2024, null], [558, 583], { kwh: 84 }),
+      V("84 kWh AWD", [2024, null], 546, { kwh: 84 }),
+    ],
+    // 58 kWh un GT nav pārbaudīti
+    gaps: [[2021, null]],
+  },
+  "Peugeot|208": {
+    // ev-database.org/car/1583, /1948, /1949
+    v: [
+      V("50 kWh", [2022, 2025], [349, 362], { kwh: 50 }),
+      V("51 kWh", [2023, null], [398, 409], { kwh: 51 }),
+    ],
+    gaps: [[2019, 2021]],
+  },
+  "Mercedes-Benz|EQB": {
+    // ev-database.org/car/1664, /1559, /1989
+    v: [
+      V("250", [2022, 2023], [433, 475], { kwh: 67 }),
+      V("300 4MATIC", [2022, 2023], [394, 423], { kwh: 67 }),
+      V("300 4MATIC", [2023, null], [396, 467], { kwh: 67 }),
+    ],
+    // 250+ un 350 4MATIC nav pārbaudīti
+    gaps: [[2022, null]],
+  },
+  "Mercedes-Benz|EQA": {
+    // ev-database.org/car/1147, /1697, /1984
+    v: [
+      V("250", [2021, 2022], [398, 429], { kwh: 67 }),
+      V("250", [2022, null], [455, 496], { kwh: 67 }),
+    ],
+    gaps: [[2021, null]],
+  },
+  "Polestar|4": {
+    // ev-database.org/car/1841, /1842; polestar.com specifikācijas (viens motors 200 kW, divi 2×200 kW)
+    v: [
+      V("Long Range Single Motor", [2024, null], [600, 620], { kwh: 100, kw: 200 }),
+      V("Long Range Dual Motor", [2024, null], [500, 590], { kwh: 100, kw: 400 }),
+    ],
+  },
+  "BMW|i3": {
+    // ev-database.org/car/1145, /1149 (i3 / i3s 120 Ah); BMW preses relīze 2018-09
+    v: [V("120 Ah", [2018, 2022], [283, 310], { kwh: 42 })],
+    gaps: [[2013, 2018]],
+  },
+  "Volkswagen|Golf": {
+    // e-Golf: ev-database.org/car/1087
+    v: [V("e-Golf", [2017, 2021], [215, 233], { kwh: 36 })],
+    gaps: [[2014, 2017]],
+  },
+  "BMW|iX3": {
+    // ev-database.org/car/1136, /1535; BMW preses relīze
+    v: [V("80 kWh", [2020, 2024], [453, 472], { kwh: 80 })],
+  },
+  "Volvo|EX30": {
+    // ev-database.org/car/1909, /1910; volvocars.com (Twin Motor Performance 450)
+    v: [
+      V("Single Motor", [2023, null], [336, 344], { kwh: 51 }),
+      V("Single Motor Extended Range", [2023, null], [471, 476], { kwh: 69 }),
+      V("Twin Motor Performance", [2023, null], 450, { kwh: 69 }),
+    ],
+  },
+  "Toyota|bZ4X": {
+    // ev-database.org/car/1564, /1565
+    v: [
+      V("FWD", [2022, 2025], [442, 516], { kwh: 71 }),
+      V("AWD", [2022, 2025], [415, 461], { kwh: 71 }),
+    ],
+    gaps: [[2025, null]],
+  },
   "Tesla|Model 3": {
     v: [
       V("Standard Range", [2019, 2020], 381, { kwh: 50 }),
@@ -144,8 +243,14 @@ export const EV_RANGE: Record<string, EvModel> = {
     gaps: [[2011, null]],
   },
   "Hyundai|Kona": {
-    v: [V("65,4 kWh", [2023, null], 490, { kwh: 65 })],
-    gaps: [[2018, null]],
+    // ev-database.org/car/1126, /1204, /1129, /1239 (2026-12-19)
+    v: [
+      V("64 kWh", [2018, 2023], [449, 484], { kwh: 64 }),
+      V("39 kWh", [2018, 2023], [289, 290], { kwh: 39 }),
+      V("65,4 kWh", [2023, null], 490, { kwh: 65 }),
+    ],
+    // 2023+ 48,4 kWh nav pārbaudīts
+    gaps: [[2023, null]],
   },
   "Hyundai|Ioniq": {
     v: [V("38,3 kWh", [2019, 2022], 311, { kwh: 38 })],
@@ -279,7 +384,7 @@ export type EvRange = {
 export function evRange(
   make: string | null | undefined,
   model: string | null | undefined,
-  l: { year?: number | null; batteryKwh?: number | null; trim?: string | null; body?: string | null; title?: string | null },
+  l: { year?: number | null; batteryKwh?: number | null; trim?: string | null; body?: string | null; title?: string | null; powerKw?: number | null },
 ): EvRange | null {
   if (!make || !model || !l.year) return null;
   const m = EV_RANGE[`${make}|${model}`];
@@ -290,10 +395,18 @@ export function evRange(
   if (!c.length) return null;
   let known = false; // versija noteikta pēc sludinājuma faktiem
   if (l.batteryKwh) {
-    const k = c.filter((v) => v.kwh != null && Math.abs(v.kwh - l.batteryKwh!) <= 5);
+    let k = c.filter((v) => v.kwh != null && Math.abs(v.kwh - l.batteryKwh!) <= 5);
+    // vairākas tuvas (50 un 51 kWh) → tuvākā
+    const best = Math.min(...k.map((v) => Math.abs(v.kwh! - l.batteryKwh!)));
+    k = k.filter((v) => Math.abs(v.kwh! - l.batteryKwh!) === best);
     if (k.length) { c = k; known = true; }
     // akumulators neatbilst nevienai pārbaudītajai versijai, un ir nepārbaudītas versijas (piem., Leaf e+ 62 kWh) → nezinām
     else if (m.gaps?.some(inYears)) return null;
+  }
+  // jauda: Polestar 4 200 kW = viens motors, 400 kW = divi
+  if (l.powerKw && c.some((v) => v.kw)) {
+    const p = c.filter((v) => v.kw && Math.abs(v.kw - l.powerKw!) <= v.kw * 0.15);
+    if (p.length) { c = p; known = true; }
   }
   // versijas apzīmējums virsrakstā („Q4 e-tron 50 quattro” → „50 e-tron quattro”): visiem versijas vārdiem jābūt virsrakstā
   if (l.title && c.length > 1) {
