@@ -7,13 +7,13 @@ import type { SellSpeed } from "@/lib/sell-speed";
 const fmtDate = (d: Date, loc: Locale = "lv") => d.toLocaleDateString(INTL_LOCALE[loc], { day: "numeric", month: "short", year: "numeric", timeZone: "Europe/Riga" });
 
 /** Sludinājuma vēsture: kopsavilkums, pakāpju grafiks un izmaiņu saraksts. */
-export async function PriceHistory({ h, external, speed }: { h: { points: HistoryPoint[]; first: number; changes: number; days: number; min: number; max: number }; external: boolean; speed?: SellSpeed | null }) {
+export async function PriceHistory({ h, external, speed, id = "vesture" }: { h: { points: HistoryPoint[]; first: number; changes: number; days: number; min: number; max: number }; external: boolean; speed?: SellSpeed | null; id?: string }) {
   const { t, tp, locale } = await getT();
   const now = h.points[h.points.length - 1].price;
   const diff = now - h.first;
   const pct = h.first ? Math.round((diff / h.first) * 100) : 0;
   return (
-    <section className="hist" id="vesture">
+    <section className="hist" id={id}>
       <h2>{t("Vēsture")}</h2>
       <div className="stat-row hist-stats">
         <div className="stat"><b>{tp(h.days, "diena", "dienas")}</b><span>{t("tirgū")}{external ? "*" : ""}</span></div>
