@@ -297,12 +297,15 @@ async function forestMatchingIds(where: SQL | undefined): Promise<string[]> {
 async function searchListingsFresh(s: SearchParams) {
   const where = and(...conditions(s));
   // "mežā": vispirms kandidātu id pēc meža poligoniem, tad parastais ceļš
-  // (kārtošana, TOP, skaits) ar = any(masīvs) — viens parametrs, nevis gara IN liste.
+  // (kārtošana, TOP, skaits) ar inArray — NEVIS ar `= any(${masīvs}::text[])`:
+  // drizzle JS masīvu sql šablonā izvērš par ($1, $2, …) rindu, un
+  // `($1, …)::text[]` Postgres noraida ("cannot cast type record to text[]"),
+  // tāpēc katrs "mežā" vaicājums krita ar 502. inArray taisa derīgu IN (...).
   let whereForest = where;
   if (s.nearForest) {
     const ids = await forestMatchingIds(where);
     if (!ids.length) return { rows: [], total: 0, pages: 1 };
-    whereForest = and(where, sql`${listings.id} = any(${ids}::text[])`) ?? where;
+    whereForest = and(where, inArray(listings.id, ids)) ?? where;
   }
   const base = () =>
     db
@@ -385,7 +388,9 @@ export function searchCount(s: SearchParams) {
     if (s.nearForest) {
       const ids = await forestMatchingIds(where);
       if (!ids.length) return 0;
-      where = and(where, sql`${listings.id} = any(${ids}::text[])`) ?? where;
+      // inArray, nevis `= any(${ids}::text[])` — sk. skaidrojumu searchListingsFresh():
+      // drizzle masīvu izvērš par rindu ($1, $2, …), ko Postgres nevar mest uz text[].
+      where = and(where, inArray(listings.id, ids)) ?? where;
     }
     const r = await db
       .select({ total: count() })
