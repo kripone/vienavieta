@@ -222,6 +222,18 @@ export function startSsCrawler() {
       }
     })();
   }
+  // salonu galerijas (moller, bravo): katra sludinājuma lapa vienreiz, porcijās (src/lib/importers/dealer-photos.ts)
+  (async () => {
+    const { dealerPhotosEnabled, fillDealerPhotos } = await import("./dealer-photos");
+    if (!dealerPhotosEnabled()) return;
+    const { DEALER_PHOTOS } = await import("../constants");
+    await new Promise((r) => setTimeout(r, 450_000));
+    for (;;) {
+      const r = await fillDealerPhotos().catch((e) => (console.error("Salonu galerijas:", e instanceof Error ? e.message : e), null));
+      if (r && (r.checked || r.errors)) console.log("Salonu galerijas:", JSON.stringify(r));
+      await new Promise((res) => setTimeout(res, r && r.checked ? 60_000 : DEALER_PHOTOS.everyMin * 60_000));
+    }
+  })();
   // toyota.lv / lexus.lv (Amserv, Lexus Riga): Toyota Europe atklātais JSON API — darbojas serverī (bez pārlūka)
   if (toyotaEnabled()) {
     (async () => {

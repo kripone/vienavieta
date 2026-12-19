@@ -701,3 +701,6 @@ export const ENERGY_CERTS = { PACKAGE: "bis_ygdi8jmgg-bneuijz7wiwq", REFRESH_HOU
 
 /** Kartītes bilžu karuselis: cik citu portālu bilžu rāda kartītē (pēc tam „Skatīt visas”) */
 export const CARD_PHOTOS_MAX = 5;
+
+/** Salonu galerijas (src/lib/importers/dealer-photos.ts): katru sludinājuma lapu atveram vienreiz */
+export const DEALER_PHOTOS = { sources: ["mollerauto.lv", "bravo-auto.lv"], batch: 30, delayMs: 3000, everyMin: 10 } as const;
