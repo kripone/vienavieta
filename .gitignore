@@ -152,3 +152,7 @@ vite.config.ts.timestamp-*
 !.env.example
 /data/uploads/
 next-env.d.ts
+
+# mājas worker: lokāli lejupielādēts Node.js (scripts/mac-worker)
+/.node/
+/uzstadit-worker.command
