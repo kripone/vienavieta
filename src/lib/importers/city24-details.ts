@@ -101,8 +101,9 @@ export async function fillCity24Details(limit = C24_DETAILS_PER_TICK, fetchHtml 
   const todo = await db
     .select({ id: listings.id, url: listings.externalUrl, thumbUrl: listings.externalThumbUrl })
     .from(listings)
-    // arī jau pārbaudītie bez galerijas: agrāk bildes nenolasījām, tāpēc tiem bija tikai viena bilde
-    .where(and(eq(listings.source, "city24.lv"), eq(listings.status, "active"), or(isNull(listings.detailCheckedAt), sql`cardinality(${listings.remotePhotos}) = 0`)))
+    // arī jau pārbaudītie bez galerijas (agrāk bildes nenolasījām), bet ne biežāk kā reizi nedēļā – sludinājumi, kuriem
+    // galerijas tiešām nav, citādi tika atvērti atkal ik ~3 min (2026-12-19: ~400 liekas Chromium ielādes stundā)
+    .where(and(eq(listings.source, "city24.lv"), eq(listings.status, "active"), or(isNull(listings.detailCheckedAt), sql`(cardinality(${listings.remotePhotos}) = 0 and ${listings.detailCheckedAt} < now() - interval '7 days')`)))
     .orderBy(desc(listings.createdAt))
     .limit(limit);
   if (!todo.length) return null;
