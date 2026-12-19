@@ -27,6 +27,8 @@ export type VehoRow = {
   mileageKm: number | null;
   fuelRaw: string | null;
   thumb: string | null;
+  /** visas bildes (API tās jau dod), lietotājs 2026-12-19 */
+  photos: string[];
   city: string | null;
 };
 
@@ -78,6 +80,7 @@ export function mapVehicle(v: VehoVehicle): VehoRow | null {
     mileageKm: typeof km === "number" && km >= 0 && km < 2_000_000 ? km : null,
     fuelRaw: v.fuel ?? null,
     thumb: v.images?.[0] ?? null,
+    photos: (v.images ?? []).slice(0, 20),
     city: v.locationData?.city ?? null,
   };
 }
@@ -111,6 +114,7 @@ export function mapRow(r: VehoRow, ctx: Ctx, createdAt: Date): ImportRow | null 
     externalUrl: r.link,
     externalId: r.externalId,
     externalThumbUrl: r.thumb,
+    remotePhotos: r.photos,
     title: title.slice(0, 120),
     vehicleClass: "car",
     makeId: make?.id ?? null,
@@ -147,7 +151,7 @@ async function saveRows(rows: VehoRow[], ctx: Ctx, res: CrawlResult, mode: "quic
   const byId = new Map(mapped.map((m) => [m.externalId!, m]));
   if (!byId.size) return;
   const existing = await db
-    .select({ id: listings.id, externalId: listings.externalId, price: listings.price, status: listings.status, thumb: listings.externalThumbUrl, makeId: listings.makeId, modelId: listings.modelId })
+    .select({ id: listings.id, externalId: listings.externalId, price: listings.price, status: listings.status, thumb: listings.externalThumbUrl, photos: listings.remotePhotos, makeId: listings.makeId, modelId: listings.modelId })
     .from(listings)
     .where(and(eq(listings.source, "veho.lv"), inArray(listings.externalId, [...byId.keys()])));
   const seen = new Set<string>();
@@ -157,13 +161,15 @@ async function saveRows(rows: VehoRow[], ctx: Ctx, res: CrawlResult, mode: "quic
     const row = byId.get(e.externalId!)!;
     if (e.status === "hidden") continue; // paslēpis moderators: neaiztiekam
     const better = (row.makeId && !e.makeId) || (row.modelId && !e.modelId);
-    if (e.price !== row.price || e.status === "deleted" || e.thumb !== row.externalThumbUrl || better) {
+    const photosChanged = (row.remotePhotos ?? []).join("|") !== (e.photos ?? []).join("|");
+    if (e.price !== row.price || e.status === "deleted" || e.thumb !== row.externalThumbUrl || photosChanged || better) {
       await db
         .update(listings)
         .set({
           price: row.price,
           status: "active",
           externalThumbUrl: row.externalThumbUrl,
+          remotePhotos: row.remotePhotos ?? [],
           updatedAt: now,
           ...(e.price !== row.price ? { firstPrice: sql`coalesce(${listings.firstPrice}, ${e.price})` } : {}),
           ...(better ? { makeId: row.makeId, modelId: row.modelId, makeText: row.makeText, modelText: row.modelText, title: row.title, body: row.body } : {}),

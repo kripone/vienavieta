@@ -50,6 +50,8 @@ export type ToyotaRow = {
   bodyRaw: string | null;
   colorRaw: string | null;
   thumb: string | null;
+  /** visas bildes (API tās jau dod), lietotājs 2026-12-19 */
+  photos: string[];
   city: string | null;
 };
 
@@ -117,6 +119,7 @@ export function mapVehicle(cfg: BrandCfg, v: ApiVehicle): ToyotaRow | null {
     bodyRaw: p.bodyType ?? null,
     colorRaw: v.exteriorColour ?? null,
     thumb: img ? (img.startsWith("//") ? `https:${img}` : img) : null,
+    photos: (v.images ?? []).map((i) => i.url).filter((u): u is string => Boolean(u)).map((u) => (u.startsWith("//") ? `https:${u}` : u)).slice(0, 20),
     city: v.dealer?.address?.city ?? null,
   };
 }
@@ -166,6 +169,7 @@ export function mapRow(cfg: BrandCfg, r: ToyotaRow, ctx: Ctx, createdAt: Date): 
     externalUrl: r.link,
     externalId: r.externalId,
     externalThumbUrl: r.thumb,
+    remotePhotos: r.photos,
     title: title.slice(0, 120),
     vehicleClass: "car",
     makeId: make?.id ?? null,
@@ -202,7 +206,7 @@ async function saveRows(cfg: BrandCfg, rows: ToyotaRow[], ctx: Ctx, res: CrawlRe
   const byId = new Map(mapped.map((m) => [m.externalId!, m]));
   if (!byId.size) return;
   const existing = await db
-    .select({ id: listings.id, externalId: listings.externalId, price: listings.price, status: listings.status, thumb: listings.externalThumbUrl, makeId: listings.makeId, modelId: listings.modelId, fuel: listings.fuel })
+    .select({ id: listings.id, externalId: listings.externalId, price: listings.price, status: listings.status, thumb: listings.externalThumbUrl, photos: listings.remotePhotos, makeId: listings.makeId, modelId: listings.modelId, fuel: listings.fuel })
     .from(listings)
     .where(and(eq(listings.source, cfg.source), inArray(listings.externalId, [...byId.keys()])));
   const seen = new Set<string>();
@@ -212,13 +216,15 @@ async function saveRows(cfg: BrandCfg, rows: ToyotaRow[], ctx: Ctx, res: CrawlRe
     const row = byId.get(e.externalId!)!;
     if (e.status === "hidden") continue; // paslēpis moderators: neaiztiekam
     const better = (row.makeId && !e.makeId) || (row.modelId && !e.modelId);
-    if (e.price !== row.price || e.status === "deleted" || e.thumb !== row.externalThumbUrl || e.fuel !== row.fuel || better) {
+    const photosChanged = (row.remotePhotos ?? []).join("|") !== (e.photos ?? []).join("|");
+    if (e.price !== row.price || e.status === "deleted" || e.thumb !== row.externalThumbUrl || photosChanged || e.fuel !== row.fuel || better) {
       await db
         .update(listings)
         .set({
           price: row.price,
           status: "active",
           externalThumbUrl: row.externalThumbUrl,
+          remotePhotos: row.remotePhotos ?? [],
           updatedAt: now,
           ...(e.price !== row.price ? { firstPrice: sql`coalesce(${listings.firstPrice}, ${e.price})` } : {}),
           ...(e.fuel !== row.fuel ? { fuel: row.fuel, title: row.title } : {}),
