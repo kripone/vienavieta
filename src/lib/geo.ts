@@ -24,7 +24,27 @@ const KM_PER_DEG_LON = 111.2 * 0.55;
 export function nearSeaCondition(lat: SQL | Column, lon: SQL | Column, km: number): SQL {
   const vals = COAST_POINTS.map(([la, lo]) => `(${la},${lo})`).join(",");
   const lim = km * km;
-  return sql`exists (select 1 from (values ${sql.raw(vals)}) as c(la, lo) where (${lat} - c.la) * (${lat} - c.la) * 12365 + (${lon} - c.lo) * (${lon} - c.lo) * 3741 < ${lim})`;
+  // Vispirms lēts režģa filtrs (2026-12-19): rūtiņas 0,05° × 0,1° (~5,5 × 6 km) krasta tuvumā. Bez tā
+  // „exists” pret visiem krasta punktiem izpildījās katram sludinājumam, un meklēšana „pie jūras” ilga >60 s.
+  const cells = coastCells(km).join(",");
+  return sql`(floor(${lat} * 20)::int * 1000 + floor(${lon} * 10)::int) in (${sql.raw(cells)}) and exists (select 1 from (values ${sql.raw(vals)}) as c(la, lo) where (${lat} - c.la) * (${lat} - c.la) * 12365 + (${lon} - c.lo) * (${lon} - c.lo) * 3741 < ${lim})`;
+}
+
+const cellCache = new Map<number, number[]>();
+/** Režģa rūtiņu atslēgas (floor(lat·20)·1000 + floor(lon·10)), kas ir ≤ km no kāda krasta punkta. */
+function coastCells(km: number): number[] {
+  const hit = cellCache.get(km);
+  if (hit) return hit;
+  const dLat = km / 111 + 0.001;
+  const dLon = km / 62 + 0.001;
+  const set = new Set<number>();
+  for (const [la, lo] of COAST_POINTS) {
+    for (let a = Math.floor((la - dLat) * 20); a <= Math.floor((la + dLat) * 20); a++)
+      for (let b = Math.floor((lo - dLon) * 10); b <= Math.floor((lo + dLon) * 10); b++) set.add(a * 1000 + b);
+  }
+  const out = [...set];
+  cellCache.set(km, out);
+  return out;
 }
 
 /** Vai punkts ir gredzena iekšpusē (staru metode). Gredzens: [platums, garums] virsotnes. */
