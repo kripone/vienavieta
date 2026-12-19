@@ -207,7 +207,7 @@ export default async function ListingPage(props: Props) {
   const atskaiteBox = (cls: string) => l.kind === "property" && l.status === "active" ? (
     <section className={cls}>
       <h2>{t("Īpašuma atskaite")}</h2>
-      <p>{t("Cenu vēsture, vai objekts bijis tirgū agrāk, salīdzinājums ar piedāvājumu un reālajiem darījumiem apkārtnē, īres atdeve — vienā lapā.")}</p>
+      <p>{t("Viss par šo īpašumu vienā lapā: cenu vēsture, reālās darījumu cenas, ēka un kas ir tuvumā, transports, plūdu risks, troksnis un īres atdeve.")}</p>
       <a className="btn" href={lp(`/sludinajumi/${l.id}/atskaite`)}>{t("Atvērt atskaiti")}</a>
     </section>
   ) : null;

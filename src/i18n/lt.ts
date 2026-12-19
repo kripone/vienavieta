@@ -1457,7 +1457,7 @@ export const lt: Dict = {
   // īpašuma atskaite (2026-12-18)
   "Īpašuma atskaite": "Turto ataskaita",
   "Atvērt atskaiti": "Atidaryti ataskaitą",
-  "Cenu vēsture, vai objekts bijis tirgū agrāk, salīdzinājums ar piedāvājumu un reālajiem darījumiem apkārtnē, īres atdeve — vienā lapā.": "Kainų istorija, ar objektas jau buvo rinkoje, palyginimas su pasiūla ir realiais sandoriais aplink, nuomos grąža — viename puslapyje.",
+  "Viss par šo īpašumu vienā lapā: cenu vēsture, reālās darījumu cenas, ēka un kas ir tuvumā, transports, plūdu risks, troksnis un īres atdeve.": "Viskas apie šį turtą viename puslapyje: kainų istorija, realios sandorių kainos, pastatas ir kas yra netoliese, transportas, potvynių rizika, triukšmas ir nuomos grąža.",
   "Atpakaļ uz sludinājumu": "Atgal į skelbimą",
   "Kopsavilkums": "Santrauka",
   "Tirgū vismaz {n} dienas (pirmoreiz redzēts {d}).": "Rinkoje mažiausiai {n} d. (pirmą kartą matytas {d}).",

@@ -1457,7 +1457,7 @@ export const ru: Dict = {
   // īpašuma atskaite (2026-12-18)
   "Īpašuma atskaite": "Отчёт об объекте",
   "Atvērt atskaiti": "Открыть отчёт",
-  "Cenu vēsture, vai objekts bijis tirgū agrāk, salīdzinājums ar piedāvājumu un reālajiem darījumiem apkārtnē, īres atdeve — vienā lapā.": "История цены, был ли объект на рынке раньше, сравнение с предложениями и реальными сделками рядом, доходность аренды — на одной странице.",
+  "Viss par šo īpašumu vienā lapā: cenu vēsture, reālās darījumu cenas, ēka un kas ir tuvumā, transports, plūdu risks, troksnis un īres atdeve.": "Всё об этой недвижимости на одной странице: история цены, реальные цены сделок, здание и что рядом, транспорт, риск наводнения, шум и доходность аренды.",
   "Atpakaļ uz sludinājumu": "Назад к объявлению",
   "Kopsavilkums": "Сводка",
   "Tirgū vismaz {n} dienas (pirmoreiz redzēts {d}).": "На рынке не менее {n} дней (впервые замечено {d}).",

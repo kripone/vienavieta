@@ -1445,7 +1445,7 @@ export const en: Dict = {
   // īpašuma atskaite (2026-12-18)
   "Īpašuma atskaite": "Property report",
   "Atvērt atskaiti": "Open report",
-  "Cenu vēsture, vai objekts bijis tirgū agrāk, salīdzinājums ar piedāvājumu un reālajiem darījumiem apkārtnē, īres atdeve — vienā lapā.": "Price history, whether the property has been on the market before, comparison with listings and real deals nearby, rental yield — on one page.",
+  "Viss par šo īpašumu vienā lapā: cenu vēsture, reālās darījumu cenas, ēka un kas ir tuvumā, transports, plūdu risks, troksnis un īres atdeve.": "Everything about this property on one page: price history, real deal prices, the building and what's nearby, transport, flood risk, noise and rental yield.",
   "Atpakaļ uz sludinājumu": "Back to listing",
   "Kopsavilkums": "Summary",
   "Tirgū vismaz {n} dienas (pirmoreiz redzēts {d}).": "On the market for at least {n} days (first seen {d}).",
