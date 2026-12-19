@@ -193,6 +193,49 @@ export default async function ListingPage(props: Props) {
   const kadastraKarteUrl = l.kind === "property" && l.propertyType !== "Dzīvoklis" && l.propertyType !== "Istaba" && l.lat != null && l.lon != null
     ? `https://kadastrakarte.lv/ipasumu-karte?ll=${l.lat.toFixed(5)}%2C${l.lon.toFixed(5)}&z=${exactGeo ? 18 : 15}`
     : null;
+  // pārbaudes un vēstures kartītes: datorā labajā kolonnā, telefonā saturā
+  // (tāpat kā kalkulators un favorītu baneris — viena definīcija, divas vietas)
+  const historyBox = (id: string) => history ? <PriceHistory h={history} external={l.source !== "own"} speed={speed} id={id} /> : null;
+  const tirgusDatiBox = (cls: string) => tirgusDatiUrl ? (
+    <section className={cls}>
+      <h2>{t("Vai šis sludinājums jau bijis tirgū?")}</h2>
+      <p>{t("Pirmā cena, cenu maiņas un dienas tirgū arī pirms 2026. gada novembra — tirgusdati.lv. Dati var būt nepilnīgi.")}</p>
+      <a className="btn" href={tirgusDatiUrl} rel="nofollow">{t("Pārbaudīt vēsturi tirgusdati.lv")} ↗</a>
+      <p className="fine">{t("Atvērsies tajā pašā logā; atpakaļ tiksi ar pārlūka bultiņu. Saite jau ir ielikta, nekas nav jākopē.")}</p>
+    </section>
+  ) : null;
+  const atskaiteBox = (cls: string) => l.kind === "property" && l.status === "active" ? (
+    <section className={cls}>
+      <h2>{t("Īpašuma atskaite")}</h2>
+      <p>{t("Cenu vēsture, vai objekts bijis tirgū agrāk, salīdzinājums ar piedāvājumu un reālajiem darījumiem apkārtnē, īres atdeve — vienā lapā.")}</p>
+      <a className="btn" href={lp(`/sludinajumi/${l.id}/atskaite`)}>{t("Atvērt atskaiti")}</a>
+    </section>
+  ) : null;
+  const kadastraBox = (cls: string) => kadastraKarteUrl ? (
+    <section className={cls}>
+      <h2>{t("Zemes robežas un apkārtne kadastra kartē")}</h2>
+      <p>{t("Zemes vienību robežas, kadastra dati, apgrūtinājumi, plūdu un trokšņa zonas, teritorijas plānojums — kadastrakarte.lv.")}</p>
+      <a className="btn" href={kadastraKarteUrl} rel="nofollow">{t("Skatīt kadastra kartē")} ↗</a>
+      <p className="fine">{exactGeo ? t("Karte atvērsies tieši pie šīs adreses.") : t("Precīza adrese nav zināma — karte atvērsies apkārtnē.")}</p>
+    </section>
+  ) : null;
+  const alsoBox = (cls: string) => elsewhere.length > 0 ? (
+    <div className={cls}>
+      <b>{t("Šis pats sludinājums arī:")}</b>
+      <ul>
+        {elsewhere.map((a: { id: string; source: string; url: string; price: number }) => (
+          <li key={a.id}>
+            {a.source === "own" ? (
+              <a href={lp(a.url)}>VienāVietā</a>
+            ) : (
+              <a href={safeHref(a.url)} rel="nofollow noopener noreferrer">{SOURCE_LABEL[a.source] ?? a.source} ↗</a>
+            )}{" "}
+            <span className="fine">{formatPrice(a.price)}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  ) : null;
   return (
     <main className="wrap">
       {crumbs.length > 0 && (
@@ -266,6 +309,17 @@ export default async function ListingPage(props: Props) {
           {/* datorā labajā kolonnā; telefonā zemāk (pēc vēstures), lai neaizsedz kopsavilkumu un karti */}
           {calcEl && <div className="calc-side">{calcEl}</div>}
           <div className="calc-side fav-slot"><FavBanner kind="v" loggedIn={Boolean(user)} /></div>
+          {/* datorā pārbaudes un vēsture aizpilda labo kolonnu zem kalkulatora,
+              lai sānjoslā nepaliek tukša vieta; telefonā šīs pašas kartītes ir saturā */}
+          {(history || tirgusDatiUrl || elsewhere.length > 0 || (l.kind === "property" && l.status === "active") || kadastraKarteUrl) && (
+            <div className="side-only">
+              {historyBox("vesture-side")}
+              {tirgusDatiBox("partner-box")}
+              {atskaiteBox("partner-box")}
+              {kadastraBox("partner-box")}
+              {alsoBox("panel also-panel")}
+            </div>
+          )}
         </div>
       <div className="det-body">
         {summary.length > 0 && (
@@ -317,30 +371,10 @@ export default async function ListingPage(props: Props) {
         )}
         {l.kind === "property" && l.lat != null && l.lon != null && <ListingMapLazy lat={l.lat} lon={l.lon} exact={l.geoPrecision === "street"} />}
         {vzd && <VzdDeals data={vzd} perM2={l.areaM2 ? Math.round(l.price / Number(l.areaM2)) : null} />}
-        {history && <PriceHistory h={history} external={l.source !== "own"} speed={speed} />}
-        {l.kind === "property" && l.status === "active" && (
-          <section className="partner-box">
-            <h2>{t("Īpašuma atskaite")}</h2>
-            <p>{t("Cenu vēsture, vai objekts bijis tirgū agrāk, salīdzinājums ar piedāvājumu un reālajiem darījumiem apkārtnē, īres atdeve — vienā lapā.")}</p>
-            <a className="btn" href={lp(`/sludinajumi/${l.id}/atskaite`)}>{t("Atvērt atskaiti")}</a>
-          </section>
-        )}
-        {kadastraKarteUrl && (
-          <section className="partner-box">
-            <h2>{t("Zemes robežas un apkārtne kadastra kartē")}</h2>
-            <p>{t("Zemes vienību robežas, kadastra dati, apgrūtinājumi, plūdu un trokšņa zonas, teritorijas plānojums — kadastrakarte.lv.")}</p>
-            <a className="btn" href={kadastraKarteUrl} rel="nofollow">{t("Skatīt kadastra kartē")} ↗</a>
-            <p className="fine">{exactGeo ? t("Karte atvērsies tieši pie šīs adreses.") : t("Precīza adrese nav zināma — karte atvērsies apkārtnē.")}</p>
-          </section>
-        )}
-        {tirgusDatiUrl && (
-          <section className="partner-box">
-            <h2>{t("Vai šis sludinājums jau bijis tirgū?")}</h2>
-            <p>{t("Pirmā cena, cenu maiņas un dienas tirgū arī pirms 2026. gada novembra — tirgusdati.lv. Dati var būt nepilnīgi.")}</p>
-            <a className="btn" href={tirgusDatiUrl} rel="nofollow">{t("Pārbaudīt vēsturi tirgusdati.lv")} ↗</a>
-            <p className="fine">{t("Atvērsies tajā pašā logā; atpakaļ tiksi ar pārlūka bultiņu. Saite jau ir ielikta, nekas nav jākopē.")}</p>
-          </section>
-        )}
+        {history && <div className="body-only">{historyBox("vesture")}</div>}
+        {atskaiteBox("partner-box body-only")}
+        {kadastraBox("partner-box body-only")}
+        {tirgusDatiBox("partner-box body-only")}
         {l.kind === "vehicle" && (l.vehicleClass === "car" || l.vehicleClass === "moto") && l.status === "active" && (
           <section className="partner-box">
             <h2>{t("Bezmaksas VIN pārbaude")}</h2>
@@ -369,23 +403,7 @@ export default async function ListingPage(props: Props) {
             <a className="btn primary" href={ext} rel="nofollow noopener noreferrer">{t("Atvērt {src}", { src })} ↗</a>
           </div>
         )}
-        {elsewhere.length > 0 && (
-          <div className="panel also-panel">
-            <b>{t("Šis pats sludinājums arī:")}</b>
-            <ul>
-              {elsewhere.map((a: { id: string; source: string; url: string; price: number }) => (
-                <li key={a.id}>
-                  {a.source === "own" ? (
-                    <a href={lp(a.url)}>VienāVietā</a>
-                  ) : (
-                    <a href={safeHref(a.url)} rel="nofollow noopener noreferrer">{SOURCE_LABEL[a.source] ?? a.source} ↗</a>
-                  )}{" "}
-                  <span className="fine">{formatPrice(a.price)}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
+        {alsoBox("panel also-panel body-only")}
         {/* pamācība lejā, lai, parādoties pēc ielādes, nenobīda virsrakstu un cenu (CLS) */}
         {!isOwner && (
           <Tip id="listing-v1" steps={[
