@@ -355,6 +355,27 @@ export function modelFromText(list: ModelRow[], makeId: number, text?: string) {
   return compact ? null : null;
 }
 
+/**
+ * ss.com dažkārt saliek vairākus modeļus vienā sadaļā (Audi „E-tron” = e-tron, Q4 e-tron, Q8 e-tron, e-tron GT).
+ * Ja teksta sākumā ir precīzāks kataloga modelis, kura nosaukumā ir atpazītais („Q4 e-tron” ⊃ „e-tron”), ņemam to.
+ */
+export function refineModel(list: ModelRow[], makeId: number, model: ModelRow | null, text?: string) {
+  if (!model || !text) return model;
+  const t = modelFromText(list, makeId, text);
+  if (!t || t.id === model.id) return model;
+  const a = slug(t.name), b = slug(model.name);
+  return a.length > b.length && (` ${a.replace(/-/g, " ")} `).includes(` ${b.replace(/-/g, " ")} `) ? t : model;
+}
+
+/** Versijas apzīmējums aiz modeļa teksta sākumā: „Q4 e-tron 50 quattro S line” → „50 quattro” (tikai skaitlis + piedziņa). */
+export function variantFromText(modelName: string, text?: string) {
+  if (!text) return null;
+  const m = slug(modelName).replace(/-/g, "[\\s-]?");
+  const re = new RegExp(`(?:^|\\s)${m}\\s+(\\d{2,3})(\\s+(?:quattro|xdrive|4motion|awd|4matic))?(?=\\s|,|$)`, "i");
+  const x = text.slice(0, 160).match(re);
+  return x ? `${x[1]}${x[2] ? ` ${x[2].trim().toLowerCase()}` : ""}` : null;
+}
+
 /** Portālu aizstājēji nezināmai markai/modelim ("-", "-Kita-", "Citi") → tukšs. */
 const PLACEHOLDER = /^[\s\-–—.]*(kita|kitas|kiti|citi|cits|cita|other|others|другие|другое|прочие)?[\s\-–—.]*$/i;
 export const realName = (s: string | null | undefined) => (s && !PLACEHOLDER.test(s) ? s.trim() : "");
@@ -392,7 +413,7 @@ export function variantOf(model: string | null | undefined, raw: string | null |
 }
 
 // ---------- viena ieraksta pārveide ----------
-export type ImportRow = typeof listings.$inferInsert;
+export type ImportRow = typeof listings.$inferInsert & { /** modelis precizēts no teksta (refineModel) – neglabā */ modelRefined?: boolean };
 export type { Feed, PlaceRow, MakeRow, ModelRow };
 
 /**
@@ -467,16 +488,20 @@ export function mapItem(
     // ss.com "Kempingi" sadaļā ir arī piederumi (akumulatori, ledusskapji, invertori): ņemam tikai zināmas kemperu/bāzes markas vai dārgus
     if (feed.vehicleClass === "camper" && priced.price < (make ? 300 : 1000)) return null;
     // neatpazīts vai "Citi": mēģinām atrast modeli sludinājuma teksta sākumā (piem. "Tourneo" → "Tourneo Custom")
-    const model = make ? (matchModel(ctx.models, make.id, modelRaw, make.name) ?? modelFromText(ctx.models, make.id, item.snippet)) : null;
+    const model0 = make ? (matchModel(ctx.models, make.id, modelRaw, make.name) ?? modelFromText(ctx.models, make.id, item.snippet)) : null;
+    // „E-tron” sadaļā Q4 e-tron u.c. → precīzāks modelis no teksta sākuma (2026-12-19)
+    const model = make ? refineModel(ctx.models, make.id, model0, item.snippet) : null;
+    const refined = !!model && model !== model0;
     const year = int(first(f, "Gads"));
     const { engineL, fuel } = engine(first(f, "Tilpums"));
     const makeName = make?.name ?? (makeRaw ? makeRaw[0].toUpperCase() + makeRaw.slice(1) : "");
     const modelName = model?.name ?? modelRaw;
     const trim = feed.vehicleClass === "car" ? detectTrim(make?.name, modelRaw0, item.snippet) : null;
-    const title = vehicleTitle(makeName, modelName, engineL, fuel, year, feed.vehicleClass, { variant: model ? variantOf(model.name, modelRaw) : null, trim });
+    const title = vehicleTitle(makeName, modelName, engineL, fuel, year, feed.vehicleClass, { variant: model ? (variantOf(model.name, modelRaw) ?? (feed.vehicleClass === "car" && fuel === "Elektro" ? variantFromText(model.name, item.snippet) : null)) : null, trim });
     if (!title) return null;
     return {
       ...base,
+      modelRefined: refined,
       title: title.slice(0, 120),
       vehicleClass: feed.vehicleClass,
       makeId: make?.id ?? null,
@@ -573,7 +598,7 @@ export async function importSsRss(fetchXml: (url: string) => Promise<string> = d
         columns: { id: true, price: true },
       });
       if (!existing) {
-        const [ins] = await db.insert(listings).values(row).onConflictDoNothing().returning({ id: listings.id });
+        const [ins] = await db.insert(listings).values((({ modelRefined: _r, ...r }) => r)(row)).onConflictDoNothing().returning({ id: listings.id });
         if (ins) {
           await db.insert(priceHistory).values({ listingId: ins.id, price: row.price });
           res.created++;

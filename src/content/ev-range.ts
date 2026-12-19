@@ -279,7 +279,7 @@ export type EvRange = {
 export function evRange(
   make: string | null | undefined,
   model: string | null | undefined,
-  l: { year?: number | null; batteryKwh?: number | null; trim?: string | null; body?: string | null },
+  l: { year?: number | null; batteryKwh?: number | null; trim?: string | null; body?: string | null; title?: string | null },
 ): EvRange | null {
   if (!make || !model || !l.year) return null;
   const m = EV_RANGE[`${make}|${model}`];
@@ -294,6 +294,15 @@ export function evRange(
     if (k.length) { c = k; known = true; }
     // akumulators neatbilst nevienai pārbaudītajai versijai, un ir nepārbaudītas versijas (piem., Leaf e+ 62 kWh) → nezinām
     else if (m.gaps?.some(inYears)) return null;
+  }
+  // versijas apzīmējums virsrakstā („Q4 e-tron 50 quattro” → „50 e-tron quattro”): visiem versijas vārdiem jābūt virsrakstā
+  if (l.title && c.length > 1) {
+    const words = new Set(l.title.toLowerCase().split(/[\s,()]+/));
+    const t = c.filter((v) => {
+      const toks = v.n.toLowerCase().split(/\s+/).filter((w) => w && w !== "e-tron" && !/^(awd|rwd)$/.test(w));
+      return toks.length > 0 && toks.every((w) => w.split("/").some((x) => words.has(x)));
+    });
+    if (t.length && t.length < c.length) { c = t; known = true; }
   }
   if (l.trim) {
     const t = c.filter((v) => v.t === l.trim);

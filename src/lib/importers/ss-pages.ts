@@ -110,7 +110,7 @@ async function saveRows(section: Section, pageRows: PageRow[], ctx: Ctx, res: Cr
     if (e.status === "hidden") continue; // paslēpis moderators: neaiztiekam
     const newAddress = row.address && row.address !== e.address;
     // labāk atpazīta marka/modelis (piem. "Citi" → EV6, "Mercedes" → Mercedes-Benz): atjaunojam arī virsrakstu un virsbūvi
-    const better = (row.makeId && !e.makeId) || (row.modelId && !e.modelId);
+    const better = (row.makeId && !e.makeId) || (row.modelId && !e.modelId) || (row.modelRefined && row.modelId !== e.modelId);
     const newPlace = row.kind === "vehicle" && row.placeId && !e.placeId;
     // īpašumam vieta precizēta (pagasts/ciems pēc VZD kataloga, piem. Salas pag. nevis Salaspils): jauna vieta, virsraksts, adrese
     // Ja adrese ģeokodēta (ielas precizitāte) un nav mainījusies, vietu nosaka koordinātas (city-places.ts: apkaime pēc robežām), nevis ss.com adreses apkaime.
@@ -154,7 +154,7 @@ async function saveRows(section: Section, pageRows: PageRow[], ctx: Ctx, res: Cr
   if (touch.length) await db.update(listings).set({ updatedAt: now }).where(inArray(listings.id, touch));
   const fresh = [...byId.values()].filter((r) => !seen.has(r.externalId!));
   if (fresh.length) {
-    const ins = await db.insert(listings).values(fresh).onConflictDoNothing().returning({ id: listings.id, price: listings.price });
+    const ins = await db.insert(listings).values(fresh.map(({ modelRefined: _r, ...r }) => r)).onConflictDoNothing().returning({ id: listings.id, price: listings.price });
     if (ins.length) await db.insert(priceHistory).values(ins.map((i) => ({ listingId: i.id, price: i.price })));
     res.created += ins.length;
     for (const i of ins) if (await linkDuplicate(i.id).catch(() => null)) res.duplicates++;
