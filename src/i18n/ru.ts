@@ -405,6 +405,7 @@ export const ru: Dict = {
   "Aizmugures": "Задний привод",
   "Aizskarošs saturs": "Оскорбительное содержание",
   "Aizvērt": "Закрыть",
+  "Aizvērt karti": "Закрыть карту",
   "Aktīvs": "Активно",
   "Alkova": "Альков",
   "Apkure": "Отопление",
@@ -1557,3 +1558,4 @@ export const ru: Dict = {
   "Zemes vienību robežas, kadastra dati, apgrūtinājumi un teritorijas plānojums kartē — kadastrakarte.lv.": "Границы земельных участков, кадастровые данные, обременения и территориальное планирование на карте — kadastrakarte.lv.",
   "Atvērt lapu →": "Открыть страницу →",
 };
+

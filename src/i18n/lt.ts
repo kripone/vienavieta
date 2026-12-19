@@ -405,6 +405,7 @@ export const lt: Dict = {
   "Aizmugures": "Galiniai ratai",
   "Aizskarošs saturs": "Įžeidus turinys",
   "Aizvērt": "Uždaryti",
+  "Aizvērt karti": "Uždaryti žemėlapį",
   "Aktīvs": "Aktyvus",
   "Alkova": "Alkovas",
   "Apkure": "Šildymas",
@@ -1557,3 +1558,4 @@ export const lt: Dict = {
   "Zemes vienību robežas, kadastra dati, apgrūtinājumi un teritorijas plānojums kartē — kadastrakarte.lv.": "Žemės sklypų ribos, kadastro duomenys, apribojimai ir teritorijų planavimas žemėlapyje — kadastrakarte.lv.",
   "Atvērt lapu →": "Atidaryti puslapį →",
 };
+

@@ -405,6 +405,7 @@ export const en: Dict = {
   "Aizmugures": "Rear-wheel drive",
   "Aizskarošs saturs": "Offensive content",
   "Aizvērt": "Close",
+  "Aizvērt karti": "Close map",
   "Aktīvs": "Active",
   "Alkova": "Alcove",
   "Apkure": "Heating",
@@ -1547,3 +1548,4 @@ export const en: Dict = {
   "Zemes vienību robežas, kadastra dati, apgrūtinājumi un teritorijas plānojums kartē — kadastrakarte.lv.": "Land parcel boundaries, cadastral data, encumbrances and zoning on a map — kadastrakarte.lv.",
   "Atvērt lapu →": "Open page →",
 };
+

@@ -41,18 +41,26 @@ const MOBILE = "(max-width: 560px)";
  * Datorā karte ielādējas uzreiz. Telefonā tā aizņemtu pirmo ekrānu un būtu lēnākais elements (LCP),
  * tāpēc tur rādām pogu un karti ielādējam tikai pēc pieskāriena (vai uzreiz, ja meklēšanā ir zona).
  * Kurš variants redzams pirms JS, nosaka CSS (.map-gate), lai lapa nelēkā.
+ * Datorā auto lapās (closable) karti var aizvērt ar „Aizvērt karti” — tad paliek tikai
+ * „Rādīt karti” poga, un to nospiežot karte atveras no jauna.
  */
-export function SearchMapLazy(props: ComponentProps<typeof SearchMap>) {
+export function SearchMapLazy(props: ComponentProps<typeof SearchMap> & { closable?: boolean }) {
   const { t } = useT();
+  const { closable, ...mapProps } = props;
   const [show, setShow] = useState(false);
   const [open, setOpen] = useState(!!props.zone);
+  // Datorā (auto lapās) karti var aizvērt — tad tā neaizņem vietu un paliek tikai „Rādīt karti” poga.
+  // Telefonā aizvēršanas pogas nav, tāpēc šis stāvoklis tur nekad neiestājas.
+  const [closed, setClosed] = useState(false);
   useEffect(() => {
     if (open || !window.matchMedia(MOBILE).matches) setShow(true);
   }, [open]);
+  const closeMap = () => setClosed(true);
+  const reopenMap = () => { setClosed(false); setOpen(true); };
   return (
-    <div className={`map-gate${open ? " open" : ""}`}>
-      {!open && (
-        <button type="button" className="map-open" onClick={() => setOpen(true)}>
+    <div className={`map-gate${open ? " open" : ""}${closed ? " closed" : ""}`}>
+      {(!open || closed) && (
+        <button type="button" className="map-open" onClick={reopenMap}>
           <span className="mo-ico" aria-hidden="true">
             <svg width="22" height="22" viewBox="0 0 24 24"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2Z" /><path d="M9 4v14M15 6v14" /></svg>
           </span>
@@ -63,7 +71,7 @@ export function SearchMapLazy(props: ComponentProps<typeof SearchMap>) {
           <span className="mo-go" aria-hidden="true">→</span>
         </button>
       )}
-      <div className="map-slot">{show ? <SearchMap {...props} /> : <MapLoading />}</div>
+      <div className="map-slot">{show && !closed ? <SearchMap {...mapProps} onClose={closable ? closeMap : undefined} /> : <MapLoading />}</div>
     </div>
   );
 }

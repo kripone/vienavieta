@@ -45,7 +45,7 @@ function simplify(pts: L.Point[], min = 8) {
  * noklusējumā bez punktiem (ātra, nepārblīvēta); galvenā darbība – uzzīmēt apgabalu (zona filtrē sarakstu);
  * pirmajā reizē padoms ar piemēra zonu; punkti – izvēles slānis tikai redzamajam laukumam pēc pietuvināšanas.
  */
-export function SearchMap({ query, zone, zoneTotal }: { query: string; zone?: string; zoneTotal?: number }) {
+export function SearchMap({ query, zone, zoneTotal, onClose }: { query: string; zone?: string; zoneTotal?: number; onClose?: () => void }) {
   const { t, tp, lp } = useT();
   const home = lp("/"); // saglabā valodas prefiksu (/en, /ru, /lt)
   const router = useRouter();
@@ -305,6 +305,7 @@ export function SearchMap({ query, zone, zoneTotal }: { query: string; zone?: st
           <input type="checkbox" checked={showPoints} onChange={(e) => setShowPoints(e.target.checked)} /> {t("Rādīt punktus kartē")}
         </label>
         <button type="button" className="btn small" onClick={() => setFull((f) => !f)}>{full ? `✕ ${t("Aizvērt")}` : `⤢ ${t("Lielā karte")}`}</button>
+        {onClose && <button type="button" className="btn small map-close-btn" onClick={onClose}>✕ {t("Aizvērt karti")}</button>}
       </div>
       {zone && zoneTotal != null && (
         <div className="zone-sum">
@@ -338,3 +339,4 @@ export function SearchMap({ query, zone, zoneTotal }: { query: string; zone?: st
     </div>
   );
 }
+

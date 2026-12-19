@@ -341,6 +341,11 @@ main .fine { margin-top: 14px; }
 .map-open .mo-txt small { color: var(--muted); font-size: 13px; }
 .map-open .mo-go { font-size: 20px; font-weight: 700; color: var(--accent); }
 @media (max-width: 560px) { .map-open { display: flex; } .map-gate:not(.open) .map-slot { display: none; } }
+/* Datorā auto lapās karti var aizvērt: aizvērta karte neaizņem vietu, paliek tikai „Rādīt karti” poga. */
+.map-close-btn { margin-left: auto; }
+.map-gate.closed .map-slot { display: none; }
+@media (min-width: 561px) { .map-gate.closed .map-open { display: flex; } }
+@media (max-width: 560px) { .map-close-btn { display: none; } }
 .seg-sm button { padding: 6px 10px; font-size: 13px; }
 
 /* Favorīti */
@@ -1369,3 +1374,4 @@ html { scroll-padding-top: 84px; }
 .eclass-F { background: #f46d43; }
 .eclass-G { background: #d7191c; }
 .report-table th { text-align: left; vertical-align: top; white-space: nowrap; padding-right: 1em; font-weight: 600; }
+
