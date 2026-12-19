@@ -9,6 +9,7 @@ import { useEffect, useRef, useState } from "react";
 import { useT } from "@/i18n/client";
 import { DEAL_LABEL, DEALS } from "@/lib/constants";
 import type { RegionOption } from "./listing-form";
+import { LocationCombobox, type LocChoice } from "./location-search";
 
 // „loc" panelī var būt vairākas vērtības („p:1,p:2") — ātrā izvēle ir viena vieta,
 // tāpēc vairākas vērtības gadījumā rāda pirmo, bet neko nemaina, līdz
@@ -30,6 +31,17 @@ export function QuickPropertyFilters({ flat, regions, total }: { flat: Record<st
 
   // Nekustamais īpašums ir tikai Latvijā (kā pilnie filtri)
   const lvRegions = regions.filter((r) => r.country === "LV");
+
+  // vietas izvēle ar ierakstīšanu: tās pašas vērtības ("", "g:pieriga",
+  // "r:id", "p:id") kā <select> līdz šim, tikai meklējamas
+  const locChoices: LocChoice[] = [
+    { value: "", label: t("Visa Latvija") },
+    { value: "g:pieriga", label: t("Rīgas rajons (Pierīga)") },
+    ...lvRegions.flatMap((r) => [
+      { value: `r:${r.regionId}`, label: r.kind === "city" ? t("Visa {r}", { r: r.region }) : t("Viss {r}", { r: r.region }), group: r.region },
+      ...r.places.map((pl) => ({ value: `p:${pl.id}`, label: pl.name, group: r.region })),
+    ]),
+  ];
 
   // dzīvais skaits izvēlētajam darījumam un vietai (pašreizējie pārējie filtri paliek spēkā)
   useEffect(() => {
@@ -71,16 +83,13 @@ export function QuickPropertyFilters({ flat, regions, total }: { flat: Record<st
         </label>
         <label className="quick-pick">
           <span>{t("Vieta")}</span>
-          <select value={loc} aria-label={t("Vieta")} onChange={(e) => { setLoc(e.target.value); setLocTouched(true); }}>
-            <option value="">{t("Visa Latvija")}</option>
-            <option value="g:pieriga">{t("Rīgas rajons (Pierīga)")}</option>
-            {lvRegions.map((r) => (
-              <optgroup key={r.regionId} label={r.region}>
-                <option value={`r:${r.regionId}`}>{r.kind === "city" ? t("Visa {r}", { r: r.region }) : t("Viss {r}", { r: r.region })}</option>
-                {r.places.map((pl) => <option key={pl.id} value={`p:${pl.id}`}>{pl.name}</option>)}
-              </optgroup>
-            ))}
-          </select>
+          <LocationCombobox
+            value={loc}
+            choices={locChoices}
+            label={t("Vieta")}
+            placeholder={t("Meklēt vietu…")}
+            onChange={(v) => { setLoc(v); setLocTouched(true); }}
+          />
         </label>
         <button type="button" className="quick-filters-btn" aria-label={t("Filtri")} title={t("Filtri")}
           onClick={() => window.dispatchEvent(new CustomEvent("vv:open-filters"))}>

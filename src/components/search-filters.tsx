@@ -9,6 +9,7 @@ import {
   PROPERTY_GROUPS, PURPOSES, SERIES, SERIES_GROUPS, SOURCE_LABEL, VEHICLE_CLASS_LABEL, VEHICLE_CLASSES, type PropertyType, type VehicleClass,
 } from "@/lib/constants";
 import type { RegionOption } from "./listing-form";
+import { locMatches } from "./location-search";
 import { TRIMS } from "@/lib/trims";
 import { FACT_FILTERS, IMPORT_COUNTRY, SELLER_FACT_LABEL } from "@/lib/seller-facts";
 
@@ -124,6 +125,21 @@ export function SearchFilters({ initial, regions, sources = [] }: { initial: Fil
   // vieta: vairākas atķeksētas vērtības ("p:12,r:34,g:pieriga")
   const locSel = useMemo(() => (v.loc ? v.loc.split(",").filter(Boolean) : []), [v.loc]);
   const toggleLoc = (tok: string) => update({ loc: (locSel.includes(tok) ? locSel.filter((x) => x !== tok) : [...locSel, tok]).join(",") });
+  // vietas meklēšana panelī: rakstot filtrē sarakstu (bez garumzīmēm);
+  // izvēlētās vietas rāda vienmēr, lai tās var noņemt arī tad, ja neatbilst vaicājumam
+  const [locQ, setLocQ] = useState("");
+  const locAllLabel = t(v.cat !== "vehicle" || v.country === "LV" ? "Visa Latvija" : v.country === "LT" ? "Visa Lietuva" : "Visas vietas");
+  const locShowAll = locMatches(locAllLabel, locQ);
+  const locShowPieriga = (v.cat !== "vehicle" || v.country !== "LT") && locMatches(t("Rīgas rajons (Pierīga)"), locQ);
+  const locRegionView = (r: RegionOption) => {
+    const regionLabel = r.kind === "city" || r.country === "LT" ? t("Visa {r}", { r: r.region }) : t("Viss {r}", { r: r.region });
+    const groupHit = locMatches(regionLabel, locQ) || locMatches(r.region, locQ);
+    const places = r.places.filter((p) => groupHit || locMatches(p.name, locQ) || locSel.includes(`p:${p.id}`));
+    return { regionLabel, places, show: groupHit || places.length > 0 || locSel.includes(`r:${r.regionId}`) };
+  };
+  const locAny = locShowAll || locShowPieriga || regions
+    .filter((r) => (v.cat === "vehicle" ? !v.country || r.country === v.country : r.country === "LV"))
+    .some((r) => locRegionView(r).show);
   // izvēlēto vietu nosaukumi pogas tekstam
   const locName = (tok: string): string => {
     if (tok === "g:pieriga") return t("Rīgas rajons (Pierīga)");
@@ -169,33 +185,41 @@ export function SearchFilters({ initial, regions, sources = [] }: { initial: Fil
           </button>
         ))}
       </div>}
-      <details className="more loc-more" open={locSel.length > 0}>
+      <details className="more loc-more" open={locSel.length > 0} onToggle={(e) => { if (!(e.currentTarget as HTMLDetailsElement).open) setLocQ(""); }}>
         <summary>
           <span className="loc-cap">{t("Vieta")}</span>
           <span className="loc-val">{locSummary}</span>
           <span className="loc-caret" aria-hidden>▾</span>
         </summary>
         <div className="checks src-chips loc-chips">
-          <label className={!locSel.length ? "on" : "off"}>
-            <input type="checkbox" checked={!locSel.length} onChange={() => update({ loc: "" })} /> {t(v.cat !== "vehicle" || v.country === "LV" ? "Visa Latvija" : v.country === "LT" ? "Visa Lietuva" : "Visas vietas")}
-          </label>
-          {(v.cat !== "vehicle" || v.country !== "LT") && (
+          <input type="text" className="loc-search" aria-label={t("Meklēt vietu…")} placeholder={t("Meklēt vietu…")} autoComplete="off" value={locQ} onChange={(e) => setLocQ(e.target.value)} />
+          {locShowAll && (
+            <label className={!locSel.length ? "on" : "off"}>
+              <input type="checkbox" checked={!locSel.length} onChange={() => update({ loc: "" })} /> {locAllLabel}
+            </label>
+          )}
+          {locShowPieriga && (
             <label className={locSel.includes("g:pieriga") ? "on" : "off"}>
               <input type="checkbox" checked={locSel.includes("g:pieriga")} onChange={() => toggleLoc("g:pieriga")} /> {t("Rīgas rajons (Pierīga)")}
             </label>
           )}
-          {regions.filter((r) => (v.cat === "vehicle" ? !v.country || r.country === v.country : r.country === "LV")).map((r) => (
-            <div key={r.region} className="loc-group">
-              <label className={locSel.includes(`r:${r.regionId}`) ? "on" : "off"}>
-                <input type="checkbox" checked={locSel.includes(`r:${r.regionId}`)} onChange={() => toggleLoc(`r:${r.regionId}`)} /> <strong>{v.cat === "vehicle" && !v.country && r.country === "LT" ? `${t("Lietuva")} · ` : ""}{r.kind === "city" || r.country === "LT" ? t("Visa {r}", { r: r.region }) : t("Viss {r}", { r: r.region })}</strong>
-              </label>
-              {r.places.map((p) => (
-                <label key={p.id} className={locSel.includes(`p:${p.id}`) ? "on" : "off"}>
-                  <input type="checkbox" checked={locSel.includes(`p:${p.id}`)} onChange={() => toggleLoc(`p:${p.id}`)} /> {p.name}
+          {regions.filter((r) => (v.cat === "vehicle" ? !v.country || r.country === v.country : r.country === "LV")).map((r) => {
+            const view = locRegionView(r);
+            if (!view.show) return null;
+            return (
+              <div key={r.region} className="loc-group">
+                <label className={locSel.includes(`r:${r.regionId}`) ? "on" : "off"}>
+                  <input type="checkbox" checked={locSel.includes(`r:${r.regionId}`)} onChange={() => toggleLoc(`r:${r.regionId}`)} /> <strong>{v.cat === "vehicle" && !v.country && r.country === "LT" ? `${t("Lietuva")} · ` : ""}{view.regionLabel}</strong>
                 </label>
-              ))}
-            </div>
-          ))}
+                {view.places.map((p) => (
+                  <label key={p.id} className={locSel.includes(`p:${p.id}`) ? "on" : "off"}>
+                    <input type="checkbox" checked={locSel.includes(`p:${p.id}`)} onChange={() => toggleLoc(`p:${p.id}`)} /> {p.name}
+                  </label>
+                ))}
+              </div>
+            );
+          })}
+          {locQ.trim() && !locAny && <p className="loc-empty">{t("Neviena vieta nav atrasta")}</p>}
         </div>
       </details>
 

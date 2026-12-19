@@ -303,6 +303,8 @@ export const lt: Dict = {
   "Failā neatradām nevienu sludinājumu. Pārbaudi formātu (skat. paraugu).": "Faile nerasta skelbimų. Patikrinkite formatą (žr. pavyzdį).",
   "Failu neizdevās nolasīt. Pārbaudi formātu (skat. paraugu).": "Nepavyko nuskaityti failo. Patikrinkite formatą (žr. pavyzdį).",
   "Rīgas rajons (Pierīga)": "Rygos rajonas (Pierīga)",
+  "Meklēt vietu…": "Ieškoti vietos…",
+  "Neviena vieta nav atrasta": "Vietų nerasta",
   "{name} pārdošanā": "{name} – pardavimas",
   "{name} motocikli pārdošanā": "{name} motociklai – pardavimas",
   "{name}: sludinājumi no visiem portāliem vienā vietā.": "{name}: skelbimai iš visų portalų vienoje vietoje.",

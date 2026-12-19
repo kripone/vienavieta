@@ -303,6 +303,8 @@ export const en: Dict = {
   "Failā neatradām nevienu sludinājumu. Pārbaudi formātu (skat. paraugu).": "No listings found in the file. Check the format (see the sample).",
   "Failu neizdevās nolasīt. Pārbaudi formātu (skat. paraugu).": "Could not read the file. Check the format (see the sample).",
   "Rīgas rajons (Pierīga)": "Riga district (Pierīga)",
+  "Meklēt vietu…": "Search place…",
+  "Neviena vieta nav atrasta": "No places found",
   "{name} pārdošanā": "{name} for sale",
   "{name} motocikli pārdošanā": "{name} motorcycles for sale",
   "{name}: sludinājumi no visiem portāliem vienā vietā.": "{name}: listings from all sites in one place.",
