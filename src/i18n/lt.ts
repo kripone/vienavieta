@@ -461,6 +461,7 @@ export const lt: Dict = {
   "Cenu kritumi": "Kainų kritimai",
   "Cita": "Kita",
   "Darījumi": "Sandoriai",
+  "Darījuma veids": "Sandorio tipas",
   "Darījums": "Sandoris",
   "Darījums *": "Sandoris *",
   "Datums": "Data",
@@ -1080,6 +1081,12 @@ export const lt: Dict = {
     "few": "automobiliai",
     "many": "automobilių",
     "other": "automobilių"
+  },
+  "īpašums": {
+    "one": "nekilnojamojo turto objektas",
+    "few": "nekilnojamojo turto objektai",
+    "many": "nekilnojamojo turto objektų",
+    "other": "nekilnojamojo turto objektų"
   },
   "diena": {
     "one": "diena",

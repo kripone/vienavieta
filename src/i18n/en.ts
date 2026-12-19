@@ -460,6 +460,7 @@ export const en: Dict = {
   "Cenu kritumi": "Price drops",
   "Cita": "Other",
   "Darījumi": "Sales",
+  "Darījuma veids": "Deal type",
   "Darījums": "Deal",
   "Darījums *": "Deal *",
   "Datums": "Date",
@@ -1075,6 +1076,10 @@ export const en: Dict = {
   "auto": {
     "one": "car",
     "other": "cars"
+  },
+  "īpašums": {
+    "one": "property",
+    "other": "properties"
   },
   "diena": {
     "one": "day",

@@ -23,6 +23,7 @@ import { VIEW_COOKIE, VIEW_COOKIE_M, type ListView, type MobileView } from "@/li
 import { cookies } from "next/headers";
 import { SmartSearch } from "./smart-search";
 import { QuickVehicleFilters } from "./quick-vehicle-filters";
+import { QuickPropertyFilters } from "./quick-property-filters";
 import { PriceInsights } from "./price-insights";
 import { TypeStrip } from "./type-strip";
 import { SeoMoreLinks } from "./seo-more-links";
@@ -145,6 +146,7 @@ export async function SearchView({ raw, landing }: { raw: SP; landing?: Landing 
         )}
         <SmartSearch flat={flat} action={lp("/mekle")} compact={s.cat === "vehicle"} ai={Boolean(process.env.GEMINI_API_KEY)} />
         {s.cat === "vehicle" && <QuickVehicleFilters flat={flat} vc={(s.vc ?? "car") as VehicleClass} total={result?.total ?? 0} />}
+        {s.cat === "property" && <QuickPropertyFilters flat={flat} regions={regions} total={result?.total ?? 0} />}
         {/* „Jautā AI asistentam” — uzreiz zem meklēšanas, nevis zem rezultātiem */}
         {process.env.GEMINI_API_KEY && <AiCard />}
         {flat.tq && !landing && (
