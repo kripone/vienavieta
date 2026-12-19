@@ -15,6 +15,8 @@ const photoCount = sql<number>`(select count(*)::int from ${listingPhotos} where
 export const remotePhotoFields = {
   extraPhotos: sql<string[] | null>`${listings.remotePhotos}[2:${CARD_PHOTOS_MAX}]`,
   remotePhotoCount: sql<number>`coalesce(cardinality(${listings.remotePhotos}), 0)`,
+  /** 1. galerijas bilde – vāks, ja saraksta sīktēla nav (city24 u.c., 2026-12-19) */
+  coverPhoto: sql<string | null>`${listings.remotePhotos}[1]`,
 };
 
 export const cardFields = {

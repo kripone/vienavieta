@@ -63,6 +63,8 @@ export async function ListingCard({ l, showStatus, actions, favorite, oldPrice, 
   // citu portālu sludinājumu lapas ir noindex (saturs pieder avotam) – meklētāju robotus uz tām nesūtām,
   // lai tie tērē laiku indeksējamām kategoriju lapām; pašu sludinājumi paliek ar parastu saiti (ir sitemap)
   const crawl = l.source !== "own" ? ({ rel: "nofollow" } as const) : {};
+  // vāks: saraksta sīktēls vai, ja tā nav, galerijas 1. bilde (city24 sarakstā bieži bez sīktēla)
+  const thumbUrl = l.externalThumbUrl ?? l.coverPhoto ?? null;
   const where = l.kind === "property" ? fullLocation(l.address, l.place, l.region, l.regionKind) : locationLabel(l.place, l.region, l.regionKind);
   return (
     <article className="card lcard">
@@ -70,15 +72,15 @@ export async function ListingCard({ l, showStatus, actions, favorite, oldPrice, 
         {l.thumbKey ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={mediaUrl(l.thumbKey)} alt={trTitle(l.title, t)} loading={priority ? "eager" : "lazy"} fetchPriority={priority ? "high" : undefined} />
-        ) : ext && l.externalThumbUrl && process.env.EXTERNAL_THUMBS !== "off" ? (
-          <ExtThumb src={ssBigThumb(l.externalThumbUrl) ?? l.externalThumbUrl} fallbackSrc={l.externalThumbUrl} source={src} ill={{ kind: l.kind, vehicleClass: l.vehicleClass, body: l.body, color: l.color, propertyType: l.propertyType }} alt={trTitle(l.title, t)} priority={priority} />
-        ) : !ext && l.externalThumbUrl ? (
-          <ExtThumb src={ssBigThumb(l.externalThumbUrl) ?? l.externalThumbUrl} fallbackSrc={l.externalThumbUrl} source="" ill={{ kind: l.kind, vehicleClass: l.vehicleClass, body: l.body, color: l.color, propertyType: l.propertyType }} alt={trTitle(l.title, t)} priority={priority} />
+        ) : ext && thumbUrl && process.env.EXTERNAL_THUMBS !== "off" ? (
+          <ExtThumb src={ssBigThumb(thumbUrl) ?? thumbUrl} fallbackSrc={thumbUrl} source={src} ill={{ kind: l.kind, vehicleClass: l.vehicleClass, body: l.body, color: l.color, propertyType: l.propertyType }} alt={trTitle(l.title, t)} priority={priority} />
+        ) : !ext && thumbUrl ? (
+          <ExtThumb src={ssBigThumb(thumbUrl) ?? thumbUrl} fallbackSrc={thumbUrl} source="" ill={{ kind: l.kind, vehicleClass: l.vehicleClass, body: l.body, color: l.color, propertyType: l.propertyType }} alt={trTitle(l.title, t)} priority={priority} />
         ) : (
           <Ill svg={listingIll(l)} />
         )}
         {l.photoCount > 1 && <span className="pc">📷 {l.photoCount}</span>}
-        {!l.thumbKey && ext && l.externalThumbUrl && process.env.EXTERNAL_THUMBS !== "off" && l.extraPhotos && l.extraPhotos.length > 0 && l.remotePhotoCount > 1 && (
+        {!l.thumbKey && ext && thumbUrl && process.env.EXTERNAL_THUMBS !== "off" && l.extraPhotos && l.extraPhotos.length > 0 && l.remotePhotoCount > 1 && (
           <CardPhotos photos={l.extraPhotos} total={l.remotePhotoCount} source={src} />
         )}
       </a>
