@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { and, asc, count, desc, eq, gte, ilike, inArray, isNotNull, isNull, lt, lte, ne, or, sql, type SQL } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { groupPrimaryAs, groupPrimaryOnly } from "./dedupe";
+import { isNearForest, nearSeaCondition, NEAR_SEA_CLOSE_KM, NEAR_SEA_KM } from "./geo";
 import { INTL_LOCALE, type Locale, type T } from "@/i18n/core";
 import { trTitle } from "@/i18n/content";
 import { isFactKey, sellerFactLabel } from "./seller-facts";
@@ -78,6 +79,10 @@ export function parseSearch(raw: Raw) {
     sort: pick(raw.sort, SORTS) ?? "new",
     page: int(raw.page, 1, 1000) ?? 1,
     zone: parseZone(raw.zone),
+    /** "pie jūras": "1" = līdz 2 km no krasta, "2" = līdz 5 km ("tuvu jūrai"). */
+    nearSea: pick(raw.nearSea, ["1", "2"] as const),
+    /** "mežā": meža teritorijā vai līdz 500 m no meža malas (JS filtrs, sk. geo.ts). */
+    nearForest: one(raw.nearForest) === "1",
     // transports
     make: int(raw.make, 1),
     model: int(raw.model, 1),
@@ -188,6 +193,12 @@ function conditions(s: SearchParams): SQL[] {
     // „tikai pilsēta” (bez apkaimes): koordinātas ir aptuvens pilsētas viduspunkts, zonā tās neņemam
     add(sql`coalesce(${places.kind}, '') <> 'city'`);
   }
+  // "pie jūras": attālums līdz tuvākajam krasta punktam (OSM krasta līnija, repo dati).
+  // Sludinājumi bez koordinātām šeit izkrīt paši (salīdzinājums ar NULL ir NULL).
+  if (s.nearSea) add(nearSeaCondition(listings.lat, listings.lon, s.nearSea === "2" ? NEAR_SEA_CLOSE_KM : NEAR_SEA_KM));
+  // "mežā" šeit NAV: meža poligoni ir repo dati (nevis DB tabula), tāpēc filtrs
+  // tiek piemērots JS pēc kandidātu atlases — sk. forestMatchingIds() un tā lietojumu
+  // searchListingsFresh() / searchCount(). Kartes skatā (searchMapView) tas nedarbojas.
 
   if (s.cat === "vehicle") {
     if (s.vc) add(eq(listings.vehicleClass, s.vc as never));
@@ -265,8 +276,34 @@ export async function searchListings(s: SearchParams) {
   if (rowsCache.size > 500) rowsCache.delete(rowsCache.keys().next().value!);
   return v;
 }
+/**
+ * "Mežā": kandidāti ar pārējiem filtriem (tikai id + koordinātas), tad JS filtrs
+ * pēc meža poligoniem (src/lib/geo.ts). Sludinājumi bez koordinātām izkrīt.
+ * Atgriež mežam atbilstošo sludinājumu id.
+ */
+async function forestMatchingIds(where: SQL | undefined): Promise<string[]> {
+  const rows = await db
+    .select({ id: listings.id, lat: listings.lat, lon: listings.lon })
+    .from(listings)
+    .leftJoin(places, eq(listings.placeId, places.id))
+    .leftJoin(regions, eq(places.regionId, regions.id))
+    .leftJoin(makes, eq(listings.makeId, makes.id))
+    .leftJoin(models, eq(listings.modelId, models.id))
+    .leftJoin(users, eq(listings.userId, users.id))
+    .where(where);
+  return rows.filter((r) => r.lat != null && r.lon != null && isNearForest(r.lat, r.lon)).map((r) => r.id);
+}
+
 async function searchListingsFresh(s: SearchParams) {
   const where = and(...conditions(s));
+  // "mežā": vispirms kandidātu id pēc meža poligoniem, tad parastais ceļš
+  // (kārtošana, TOP, skaits) ar = any(masīvs) — viens parametrs, nevis gara IN liste.
+  let whereForest = where;
+  if (s.nearForest) {
+    const ids = await forestMatchingIds(where);
+    if (!ids.length) return { rows: [], total: 0, pages: 1 };
+    whereForest = and(where, sql`${listings.id} = any(${ids}::text[])`) ?? where;
+  }
   const base = () =>
     db
       .select({
@@ -306,7 +343,7 @@ async function searchListingsFresh(s: SearchParams) {
     .leftJoin(makes, eq(listings.makeId, makes.id))
     .leftJoin(models, eq(listings.modelId, models.id))
     .leftJoin(users, eq(listings.userId, users.id))
-    .where(where)
+    .where(whereForest)
     // TOP kārtojums tikai, ja kāds TOP vispār ir (citādi izmanto indeksu listings_fresh_idx)
     .orderBy(...((await hasTopListings()) ? [top] : []), ...order, desc(listings.id))
     .limit(PAGE_SIZE)
@@ -327,7 +364,7 @@ async function searchListingsFresh(s: SearchParams) {
       .leftJoin(makes, eq(listings.makeId, makes.id))
       .leftJoin(models, eq(listings.modelId, models.id))
       .leftJoin(users, eq(listings.userId, users.id))
-      .where(where)
+      .where(whereForest)
       .then((r) => {
         countCache.set(countKey, { total: r[0].total, at: Date.now() });
         if (countCache.size > 2000) countCache.delete(countCache.keys().next().value!);
@@ -344,6 +381,12 @@ async function searchListingsFresh(s: SearchParams) {
 /** Tikai skaits ar tiem pašiem filtriem kā sarakstā (arī zona) – kartes piemēra zonai; kešots. */
 export function searchCount(s: SearchParams) {
   return cached(`cnt:${JSON.stringify({ ...s, page: 1, sort: "" })}`, async () => {
+    let where = and(...conditions(s));
+    if (s.nearForest) {
+      const ids = await forestMatchingIds(where);
+      if (!ids.length) return 0;
+      where = and(where, sql`${listings.id} = any(${ids}::text[])`) ?? where;
+    }
     const r = await db
       .select({ total: count() })
       .from(listings)
@@ -352,7 +395,7 @@ export function searchCount(s: SearchParams) {
       .leftJoin(makes, eq(listings.makeId, makes.id))
       .leftJoin(models, eq(listings.modelId, models.id))
       .leftJoin(users, eq(listings.userId, users.id))
-      .where(and(...conditions(s)));
+      .where(where);
     return r[0]?.total ?? 0;
   });
 }

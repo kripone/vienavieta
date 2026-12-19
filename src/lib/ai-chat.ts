@@ -77,6 +77,8 @@ search lauki (visi neobligāti, liec tikai tos, ko lietotājs minēja):
 - rmin, rmax: istabu skaits
 - amin, amax: platība m²
 - amen: ērtību saraksts īpašumiem (tikai no šīm): "Balkons", "Terase", "Lifts", "Stāvvieta", "Mēbelēts", "Dzīvnieki atļauti", "Kamīns", "Pirts", "Signalizācija" (piem. "ar balkonu un liftu" → ["Balkons","Lifts"]; "ar garāžu/autostāvvietu" → ["Stāvvieta"])
+- nearSea: "1" — ja lietotājs meklē īpašumu PIE JŪRAS ("māja pie jūras", "dzīvoklis pie jūras", "zeme pie jūras", "vasarnīca pie jūras", "pie jūras" jebkurā formā) — sludinājums līdz 2 km no krasta; "2" — ja lietotājs saka "tuvu jūrai" / "netālu no jūras" / "jūras tuvumā" — līdz 5 km no krasta. NEIZMANTO city, lai to izteiktu (piem. "pie jūras" NAV tas pats kas city "Jūrmala" — jūras piekraste ir arī Liepājā, Ventspilī, Saulkrastos, Pāvilostā, Ainažos, Palangā un citur).
+- nearForest: true — ja lietotājs meklē īpašumu MEŽĀ ("māja mežā", "zeme mežā", "īpašums mežā", "meža vidū", "mežmalā") — sludinājums meža teritorijā vai līdz 500 m no meža malas.
 - color: auto krāsa, tieši viena no: ${COLORS.join(", ")} ("sarkanu teslu" → "Sarkana", "melnu" → "Melna", "sudrabotu" → "Sudraba")
 - drive: piedziņa: ${DRIVES.join(" | ")} ("4x4/quattro/xdrive/4matic/awd" → "Pilnpiedziņa")
 - el: true, ja lietotājs grib tikai elektroauto ("elektromobilis", "EV", "tikai elektriskos")
@@ -111,6 +113,9 @@ Piemēri:
 "2 istabu dzīvoklis īrē Jūrmalā līdz 500" → {"reply":"Meklēju 2 istabu dzīvokli īrē Jūrmalā līdz 500 €…","search":{"cat":"property","ptype":"Dzīvoklis","deal":"rent","rmin":2,"rmax":2,"pmax":500,"city":"Jūrmala"}}
 "atrod dzīvokli Rīgā ar balkonu un liftu" → {"reply":"Meklēju dzīvokli Rīgā ar balkonu un liftu…","search":{"cat":"property","ptype":"Dzīvoklis","city":"Rīga","amen":["Balkons","Lifts"]}}
 "dzīvoklis Rīgā vai tuvākajā apkārtnē līdz 20 km" → {"reply":"Meklēju dzīvokli Rīgā un līdz 20 km apkārtnē…","search":{"cat":"property","ptype":"Dzīvoklis","city":"Rīga","radiusKm":20}}
+"māja pie jūras līdz 150000" → {"reply":"Meklēju māju pie jūras līdz 150 000 €…","search":{"cat":"property","ptype":"Māja","pmax":150000,"nearSea":"1"}}
+"zeme mežā" → {"reply":"Meklēju zemi mežā…","search":{"cat":"property","ptype":"Zeme","nearForest":true}}
+"vasarnīca tuvu jūrai Jūrmalā" → {"reply":"Meklēju vasarnīcu tuvu jūrai Jūrmalā…","search":{"cat":"property","ptype":"Vasarnīca","city":"Jūrmala","nearSea":"2"}}
 "kādi auto šodien samazinājuši cenu vairāk kā 10%" → {"reply":"Meklēju auto, kuriem šodien cena kritusies vairāk nekā par 10%…","search":null,"drops":{"kind":"vehicle","days":1,"minPct":10}}
 "kāda šobrīd ir BMW X5 tirgus cena?" → {"reply":"Paskatīšos, kādas ir BMW X5 cenas tirgū…","search":null,"market":{"make":"BMW","model":"X5","vc":"car"}}
 "cik maksā dzīvokļi Rīgā par kvadrātmetru?" → {"reply":"Paskatīšos dzīvokļu cenas Rīgā…","search":null,"market":{"ptype":"Dzīvoklis","deal":"sell","city":"Rīga"}}
@@ -146,6 +151,10 @@ type SearchFilters = {
   amax?: number;
   radiusKm?: number;
   amen?: string[];
+  /** "pie jūras": "1" = līdz 2 km no krasta, "2" = līdz 5 km ("tuvu jūrai"). */
+  nearSea?: "1" | "2" | 1 | 2;
+  /** "mežā": meža teritorijā vai līdz 500 m no meža malas. */
+  nearForest?: boolean | string | number;
   color?: string;
   drive?: string;
   el?: boolean;
@@ -415,6 +424,10 @@ async function filtersToRaw(f: SearchFilters): Promise<Record<string, string>> {
   if (f.body && ["Sedans", "Universāls", "Hečbeks", "Apvidus", "Minivens", "Kupeja", "Kabriolets", "Pikaps", "Mikroautobuss"].includes(f.body)) raw.body = f.body;
   if (f.ptype) raw.ptype = String(f.ptype);
   if (f.deal === "sell" || f.deal === "rent") raw.deal = f.deal;
+  // "pie jūras" (līdz 2 km) / "tuvu jūrai" (līdz 5 km); modelis var atgriezt skaitli vai tekstu
+  if (f.nearSea === "1" || f.nearSea === 1) raw.nearSea = "1";
+  else if (f.nearSea === "2" || f.nearSea === 2) raw.nearSea = "2";
+  if (f.nearForest === true || f.nearForest === "1" || f.nearForest === 1 || f.nearForest === "true") raw.nearForest = "1";
   const AMEN_OK = ["Balkons", "Terase", "Lifts", "Stāvvieta", "Mēbelēts", "Dzīvnieki atļauti", "Kamīns", "Pirts", "Signalizācija"];
   const amen = Array.isArray(f.amen) ? f.amen.map((a) => String(a)).filter((a) => AMEN_OK.includes(a)).slice(0, 6) : [];
   if (amen.length) raw.amen = amen.join(",");
