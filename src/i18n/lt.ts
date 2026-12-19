@@ -1572,5 +1572,6 @@ export const lt: Dict = {
   "Ēka un apkārtne": "Pastatas ir apylinkės",
   "Attālums taisnā līnijā, laiks kājām aptuvens. Avoti: VZD, BIS, Rīgas Satiksme, ATD, Vivi, © OpenStreetMap līdzautori.": "Atstumas tiesia linija, laikas pėsčiomis apytikslis. Šaltiniai: VZD, BIS, Rīgas Satiksme, ATD, Vivi, © OpenStreetMap bendraautoriai.",
   "Pilna atskaite — plūdi, troksnis, darījumi →": "Visa ataskaita — potvyniai, triukšmas, sandoriai →",
+  "Skatīt visas {n} bildes": "Visos {n} nuotraukos",
 };
 

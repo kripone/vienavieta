@@ -3,6 +3,7 @@ import { FavButton } from "@/components/fav-button";
 import { CompareToggle } from "@/components/compare";
 import { EvalBadge } from "@/components/eval-badge";
 import { ExtThumb } from "@/components/ext-thumb";
+import { CardPhotos } from "@/components/card-photos";
 import type { PriceEval } from "@/lib/price-eval";
 import { Ill } from "@/components/ill";
 import { DEAL_LABEL, DROP_MAX, PRICE_EVAL, SOURCE_LABEL } from "@/lib/constants";
@@ -77,6 +78,9 @@ export async function ListingCard({ l, showStatus, actions, favorite, oldPrice, 
           <Ill svg={listingIll(l)} />
         )}
         {l.photoCount > 1 && <span className="pc">📷 {l.photoCount}</span>}
+        {!l.thumbKey && ext && l.externalThumbUrl && process.env.EXTERNAL_THUMBS !== "off" && l.extraPhotos && l.extraPhotos.length > 0 && l.remotePhotoCount > 1 && (
+          <CardPhotos photos={l.extraPhotos} total={l.remotePhotoCount} source={src} />
+        )}
       </a>
       <div className="body">
         <span className={`kind ${l.kind}`}>{l.kind === "vehicle" ? t("Transports") : t("Īpašums")}</span>

@@ -1,4 +1,5 @@
 import { and, asc, desc, eq, ne, sql } from "drizzle-orm";
+import { CARD_PHOTOS_MAX } from "./constants";
 import { db, schema } from "@/db";
 import { mediaUrl } from "./storage";
 import { groupPrimaryOnly } from "./dedupe";
@@ -8,6 +9,13 @@ const { listings, places, regions, makes, models, listingPhotos, users } = schem
 /** Pirmās bildes sīktēla atslēga katram sludinājumam (apakšvaicājums). */
 const coverThumb = sql<string | null>`(select ${listingPhotos.thumbKey} from ${listingPhotos} where ${listingPhotos.listingId} = ${listings.id} order by ${listingPhotos.position} limit 1)`;
 const photoCount = sql<number>`(select count(*)::int from ${listingPhotos} where ${listingPhotos.listingId} = ${listings.id})`;
+
+/** Kartītes bilžu karuselim (2026-12-19): citu portālu galerijas 2.–5. bilde (1. = vāka bilde) un kopskaits.
+ * Adreses no `remote_photos` – bildes ielādē pārlūks tieši no avota servera, tikai pēc pavilkšanas/bultiņas. */
+export const remotePhotoFields = {
+  extraPhotos: sql<string[] | null>`${listings.remotePhotos}[2:${CARD_PHOTOS_MAX}]`,
+  remotePhotoCount: sql<number>`coalesce(cardinality(${listings.remotePhotos}), 0)`,
+};
 
 export const cardFields = {
   id: listings.id,
@@ -43,6 +51,7 @@ export const cardFields = {
   regionKind: regions.kind,
   thumbKey: coverThumb,
   photoCount,
+  ...remotePhotoFields,
 };
 
 export type ListingCard = Awaited<ReturnType<typeof latestListings>>[number];

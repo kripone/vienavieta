@@ -1560,5 +1560,6 @@ export const en: Dict = {
   "Ēka un apkārtne": "Building and surroundings",
   "Attālums taisnā līnijā, laiks kājām aptuvens. Avoti: VZD, BIS, Rīgas Satiksme, ATD, Vivi, © OpenStreetMap līdzautori.": "Straight-line distance, walking time is approximate. Sources: VZD, BIS, Rīgas Satiksme, ATD, Vivi, © OpenStreetMap contributors.",
   "Pilna atskaite — plūdi, troksnis, darījumi →": "Full report — floods, noise, sales →",
+  "Skatīt visas {n} bildes": "See all {n} photos",
 };
 

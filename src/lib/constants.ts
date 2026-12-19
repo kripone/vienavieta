@@ -698,3 +698,6 @@ export const TRANSIT_MODE: Record<string, string> = { bus: "Autobuss", trolley: 
 
 /** BIS ēku energosertifikāti (data.gov.lv, CC0) */
 export const ENERGY_CERTS = { PACKAGE: "bis_ygdi8jmgg-bneuijz7wiwq", REFRESH_HOURS: 24 } as const;
+
+/** Kartītes bilžu karuselis: cik citu portālu bilžu rāda kartītē (pēc tam „Skatīt visas”) */
+export const CARD_PHOTOS_MAX = 5;

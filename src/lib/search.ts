@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { and, asc, count, desc, eq, gte, ilike, inArray, isNotNull, isNull, lt, lte, ne, or, sql, type SQL } from "drizzle-orm";
+import { remotePhotoFields } from "./listings";
 import { db, schema } from "@/db";
 import { groupPrimaryAs, groupPrimaryOnly } from "./dedupe";
 import { isNearForest, nearSeaCondition, NEAR_SEA_CLOSE_KM, NEAR_SEA_KM } from "./geo";
@@ -313,7 +314,7 @@ async function searchListingsFresh(s: SearchParams) {
         id: listings.id, kind: listings.kind, status: listings.status, title: listings.title, price: listings.price, deal: listings.deal,
         createdAt: listings.createdAt, year: listings.year, mileageKm: listings.mileageKm, fuel: listings.fuel, batteryKwh: listings.batteryKwh, gearbox: listings.gearbox, defects: listings.defects,
         body: listings.body, vehicleClass: listings.vehicleClass, color: listings.color, groupKey: listings.groupKey, source: listings.source, externalUrl: listings.externalUrl, externalThumbUrl: listings.externalThumbUrl, makeId: listings.makeId, modelId: listings.modelId, placeId: listings.placeId, propertyType: listings.propertyType, rooms: listings.rooms, areaM2: listings.areaM2, landM2: listings.landM2,
-        place: places.name, address: listings.address, region: regions.name, regionKind: regions.kind, thumbKey: coverThumb, photoCount, firstPrice: listings.firstPrice,
+        place: places.name, address: listings.address, region: regions.name, regionKind: regions.kind, thumbKey: coverThumb, photoCount, firstPrice: listings.firstPrice, ...remotePhotoFields,
       })
       .from(listings)
       .leftJoin(places, eq(listings.placeId, places.id))

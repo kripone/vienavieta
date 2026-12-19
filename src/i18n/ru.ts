@@ -1572,5 +1572,6 @@ export const ru: Dict = {
   "Ēka un apkārtne": "Здание и окрестности",
   "Attālums taisnā līnijā, laiks kājām aptuvens. Avoti: VZD, BIS, Rīgas Satiksme, ATD, Vivi, © OpenStreetMap līdzautori.": "Расстояние по прямой, время пешком приблизительное. Источники: VZD, BIS, Rīgas Satiksme, ATD, Vivi, © участники OpenStreetMap.",
   "Pilna atskaite — plūdi, troksnis, darījumi →": "Полный отчёт — наводнения, шум, сделки →",
+  "Skatīt visas {n} bildes": "Все фото ({n})",
 };
 
