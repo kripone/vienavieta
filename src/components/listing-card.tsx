@@ -67,7 +67,7 @@ export async function ListingCard({ l, showStatus, actions, favorite, oldPrice, 
   const thumbUrl = l.externalThumbUrl ?? l.coverPhoto ?? null;
   const where = l.kind === "property" ? fullLocation(l.address, l.place, l.region, l.regionKind) : locationLabel(l.place, l.region, l.regionKind);
   return (
-    <article className="card lcard">
+    <article className={l.source === "own" ? "card lcard own" : "card lcard"}>
       <a href={lp(`/sludinajumi/${l.id}`)} {...crawl} className="thumb" aria-hidden="true" tabIndex={-1}>
         {l.thumbKey ? (
           // eslint-disable-next-line @next/next/no-img-element
