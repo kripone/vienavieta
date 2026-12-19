@@ -152,7 +152,11 @@ export default async function PropertyReportPage(props: Props) {
         <section className="report-sec">
           <h2>{t("Piedāvājums šajā vietā")}</h2>
           <ul className="report-list">
-            <li>{t("Līdzīgi sludinājumi tagad: {n}", { n: market.n })}</li>
+            <li>
+              {t("Līdzīgi sludinājumi tagad: {n}", { n: market.n })}{" "}
+              {/* tie paši kritēriji kā areaMarket: vieta, īpašuma veids, darījums (2026-12-19, lietotājs: „lai var redzēt, kuri”) */}
+              <a href={lp(`/?${new URLSearchParams({ cat: "property", ptype: l.propertyType ?? "", deal: l.deal ?? "", loc: `p:${l.placeId}`, sort: "cheap" })}`)} rel="nofollow">{t("Skatīt sarakstu →")}</a>
+            </li>
             <li>{t("Mediāna: {v}", { v: money(market.median) })}{mine ? ` · ${t("šis: {v}", { v: money(mine) })}` : ""}</li>
             <li>{t("Lētākie 10% līdz {a}, dārgākie 10% no {b}", { a: money(market.p10), b: money(market.p90) })}</li>
             {market.rank != null && <li>{t("Šis ir lētāks nekā {p}% līdzīgu piedāvājumu.", { p: 100 - market.rank })}</li>}

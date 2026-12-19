@@ -22,25 +22,26 @@ const KM_PER_DEG_LON = 111.2 * 0.55;
  * Kvadrātu summa, nevis sqrt — ātrāk un pietiekami precīzi 2–5 km robežai.
  */
 export function nearSeaCondition(lat: SQL | Column, lon: SQL | Column, km: number): SQL {
-  const vals = COAST_POINTS.map(([la, lo]) => `(${la},${lo})`).join(",");
-  const lim = km * km;
-  // Vispirms lēts režģa filtrs (2026-12-19): rūtiņas 0,05° × 0,1° (~5,5 × 6 km) krasta tuvumā. Bez tā
-  // „exists” pret visiem krasta punktiem izpildījās katram sludinājumam, un meklēšana „pie jūras” ilga >60 s.
-  const cells = coastCells(km).join(",");
-  return sql`(floor(${lat} * 20)::int * 1000 + floor(${lon} * 10)::int) in (${sql.raw(cells)}) and exists (select 1 from (values ${sql.raw(vals)}) as c(la, lo) where (${lat} - c.la) * (${lat} - c.la) * 12365 + (${lon} - c.lo) * (${lon} - c.lo) * 3741 < ${lim})`;
+  // Režģis 0,01° × 0,02° (~1,1 × 1,2 km): rūtiņa iekļauta, ja tās centrs ≤ km no tuvākā krasta punkta (precizitāte
+  // ~±0,8 km). 2026-12-19: agrāk „exists” pret visiem ~600 krasta punktiem katram sludinājumam – meklēšana >60 s.
+  return sql`(floor(${lat} * 100)::int * 10000 + floor(${lon} * 50)::int) in (${sql.raw(coastCells(km).join(","))})`;
 }
 
 const cellCache = new Map<number, number[]>();
-/** Režģa rūtiņu atslēgas (floor(lat·20)·1000 + floor(lon·10)), kas ir ≤ km no kāda krasta punkta. */
+/** Režģa rūtiņu atslēgas floor(lat·100)·10000 + floor(lon·50), kuru centrs ir ≤ km no krasta. */
 function coastCells(km: number): number[] {
   const hit = cellCache.get(km);
   if (hit) return hit;
-  const dLat = km / 111 + 0.001;
-  const dLon = km / 62 + 0.001;
+  const lim = km * km;
   const set = new Set<number>();
   for (const [la, lo] of COAST_POINTS) {
-    for (let a = Math.floor((la - dLat) * 20); a <= Math.floor((la + dLat) * 20); a++)
-      for (let b = Math.floor((lo - dLon) * 10); b <= Math.floor((lo + dLon) * 10); b++) set.add(a * 1000 + b);
+    for (let a = Math.floor((la - km / 111 - 0.01) * 100); a <= Math.floor((la + km / 111 + 0.01) * 100); a++) {
+      for (let b = Math.floor((lo - km / 62 - 0.02) * 50); b <= Math.floor((lo + km / 62 + 0.02) * 50); b++) {
+        const cLat = (a + 0.5) / 100;
+        const cLon = (b + 0.5) / 50;
+        if ((cLat - la) * (cLat - la) * 12365 + (cLon - lo) * (cLon - lo) * 3741 <= lim) set.add(a * 10000 + b);
+      }
+    }
   }
   const out = [...set];
   cellCache.set(km, out);

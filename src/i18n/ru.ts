@@ -1573,5 +1573,6 @@ export const ru: Dict = {
   "Attālums taisnā līnijā, laiks kājām aptuvens. Avoti: VZD, BIS, Rīgas Satiksme, ATD, Vivi, © OpenStreetMap līdzautori.": "Расстояние по прямой, время пешком приблизительное. Источники: VZD, BIS, Rīgas Satiksme, ATD, Vivi, © участники OpenStreetMap.",
   "Pilna atskaite — plūdi, troksnis, darījumi →": "Полный отчёт — наводнения, шум, сделки →",
   "Skatīt visas {n} bildes": "Все фото ({n})",
+  "Skatīt sarakstu →": "Смотреть список →",
 };
 
