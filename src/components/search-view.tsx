@@ -39,6 +39,7 @@ import { getCurrentUser } from "@/lib/session";
 import { formatNumber, formatPrice } from "@/lib/format";
 import { INTL_LOCALE } from "@/i18n/core";
 import { facetCounts, priceSummary, marketOverview } from "@/lib/search";
+import { heavy } from "@/lib/heavy";
 import { appBase, propertyHref, regionName, RIGA_DISTRICT, roomsSlug, vehicleHref, seoSlug, type Landing } from "@/lib/seo";
 import { trTitle } from "@/i18n/content";
 import { PROPERTY_PLURAL, PROPERTY_TYPES, type PropertyType } from "@/lib/constants";
@@ -72,12 +73,13 @@ export async function SearchView({ raw, landing }: { raw: SP; landing?: Landing 
       console.error("Meklēšana neizdevās:", err);
       return null;
     }),
-    stripMode ? typeCounts(s).catch(() => ({}) as Record<string, number>) : Promise.resolve({} as Record<string, number>),
-    sourceCounts(s).catch(soft("search-view", [])),
-    wantInsights ? priceInsights(s).catch(soft("search-view", null)) : Promise.resolve(null),
-    landing ? priceSummary(s).catch(soft("search-view", null)) : Promise.resolve(null),
-    facetBy ? facetCounts(s, facetBy).catch(soft("search-view", [])) : Promise.resolve([]),
-    landing && s.page === 1 ? marketOverview(s).catch(soft("search-view", null)) : Promise.resolve(null),
+    // papildstatistika caur `heavy` – pārslodzes brīdī netiek palaista (src/lib/heavy.ts)
+    stripMode ? heavy(() => typeCounts(s), {} as Record<string, number>).catch(() => ({}) as Record<string, number>) : Promise.resolve({} as Record<string, number>),
+    heavy(() => sourceCounts(s), [] as Awaited<ReturnType<typeof sourceCounts>>).catch(soft("search-view", [])),
+    wantInsights ? heavy(() => priceInsights(s), null).catch(soft("search-view", null)) : Promise.resolve(null),
+    landing ? heavy(() => priceSummary(s), null).catch(soft("search-view", null)) : Promise.resolve(null),
+    facetBy ? heavy(() => facetCounts(s, facetBy), [] as Awaited<ReturnType<typeof facetCounts>>).catch(soft("search-view", [])) : Promise.resolve([]),
+    landing && s.page === 1 ? heavy(() => marketOverview(s), null).catch(soft("search-view", null)) : Promise.resolve(null),
   ]);
   const speed = await speedP;
   const areaStats = landing?.area && s.page === 1 && s.deal === "sell" ? await areaPriceStats(landing.area.id).catch(soft("search-view", null)) : null;

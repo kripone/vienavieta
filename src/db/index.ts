@@ -14,6 +14,8 @@ export const pool =
     // pieprasījumu uz nenoteiktu laiku; kļūda tiek apstrādāta, nevis karājas.
     connectionTimeoutMillis: Number(process.env.DB_CONNECT_TIMEOUT_MS ?? 5_000),
     idleTimeoutMillis: Number(process.env.DB_IDLE_TIMEOUT_MS ?? 30_000),
+    // neviens vaicājums nedrīkst aizņemt savienojumu minūtēm (2026-12-19: skaitītāji gaidīja diskam 100–170 s)
+    options: `-c statement_timeout=${Number(process.env.DB_STATEMENT_TIMEOUT_MS ?? 60_000)}`,
   });
 
 // Neļaut neapstrādātai pool kļūdai nogāzt procesu — kļūdu pieraksta,
