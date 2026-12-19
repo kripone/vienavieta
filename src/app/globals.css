@@ -1441,3 +1441,4 @@ html { scroll-padding-top: 84px; }
 .cc-nav.prev { left: 6px; } .cc-nav.next { right: 6px; }
 .lcard .thumb:hover .cc-nav, .cc-nav:focus-visible { opacity: 1; }
 @media (hover: none) { .cc-nav { display: none; } }
+.lcard .card-tools .fav { z-index: 3; }
