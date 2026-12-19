@@ -26,6 +26,7 @@ export async function startBackgroundJobs(mode: JobMode = jobMode() ?? "all") {
     startOpenDataSync();
   }
   if (mode === "crawl") return;
+  (await import("./maintenance")).scheduleVacuumFull();
   if (mode === "light") {
     // ģeokodēšana paliek serverī (Google atslēga ir tikai Render vidē); ievācējs bez atslēgas to izlaiž
     const { geocodePending, geocodeRetryFailed, geocodingEnabled } = await import("./geocode");

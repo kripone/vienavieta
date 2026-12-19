@@ -1,0 +1,38 @@
+// Vienreizēja datubāzes tīrīšana naktī (2026-12-19): VACUUM FULL pārraksta `listings` bez veco ierakstu atliekām,
+// lai tabula (~500 MB, no tiem ~170 MB aktīvie) labāk sader 1 GB DB atmiņā. Uz dažām minūtēm bloķē tabulu.
+// Laiks: vides mainīgais VACUUM_FULL_AT (ISO, piem. 2026-12-20T00:00:00Z); izpildās vienreiz (crawl_state rinda).
+import { pool } from "@/db";
+
+const TABLES = ["listings", "price_history"];
+
+export function scheduleVacuumFull() {
+  const at = Date.parse(process.env.VACUUM_FULL_AT ?? "");
+  if (!Number.isFinite(at)) return;
+  const key = `maint:vacuum-full:${process.env.VACUUM_FULL_AT}`;
+  const run = async () => {
+    const c = await pool.connect();
+    try {
+      const done = await c.query("select 1 from crawl_state where name = $1", [key]);
+      if (done.rowCount) return;
+      await c.query("insert into crawl_state (name, last_full_at) values ($1, now()) on conflict do nothing", [key]);
+      await c.query("set statement_timeout = 0");
+      await c.query("set lock_timeout = '60s'");
+      for (const t of TABLES) {
+        const before = await c.query("select pg_size_pretty(pg_total_relation_size($1::regclass)) s", [t]);
+        const t0 = Date.now();
+        await c.query(`vacuum (full, analyze) ${t}`);
+        const after = await c.query("select pg_size_pretty(pg_total_relation_size($1::regclass)) s", [t]);
+        console.log(`[apkope] VACUUM FULL ${t}: ${before.rows[0].s} → ${after.rows[0].s}, ${Math.round((Date.now() - t0) / 1000)} s`);
+      }
+    } catch (e) {
+      console.error("[apkope] VACUUM FULL neizdevās:", e);
+    } finally {
+      await c.query("reset statement_timeout; reset lock_timeout").catch(() => {});
+      c.release();
+    }
+  };
+  const wait = at - Date.now();
+  if (wait < -6 * 3600_000) return; // laiks sen pagājis
+  setTimeout(() => void run(), Math.max(wait, 60_000)).unref?.();
+  console.log("[apkope] VACUUM FULL ieplānots:", new Date(Math.max(at, Date.now() + 60_000)).toISOString());
+}
