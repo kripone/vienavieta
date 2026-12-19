@@ -44,6 +44,8 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /** Bilžu serveris: sīktēls ar zm_ priedēkli (rādām no zip.lv, neglabājam). */
 const thumbOf = (images: ZipImage[]) => (images[0] ? `https://i.zip.lv/${images[0].path}zm_${images[0].filename}` : null);
+/** Galerija (saraksta API dod līdz 10 bildēm, ~770 px bez „zm_”), lietotājs 2026-12-19: „atveram bildes” */
+const photosOf = (images: ZipImage[]) => (images ?? []).map((i) => `https://i.zip.lv/${i.path}${i.filename}`);
 
 /** Publiskā API viena lapa. Atgriež tukšu sarakstu kļūdas gadījumā (met kļūdu, ja nav JSON). */
 export async function fetchListPage(catId: number, page: number): Promise<{ items: ZipItem[]; qty: number; pageSize: number }> {
@@ -117,6 +119,7 @@ export function mapVehicle(item: ZipItem, vc: VehicleClass, ctx: Ctx, createdAt:
     externalUrl: `https://zip.lv${item.view_url}`,
     externalId: String(item.id),
     externalThumbUrl: thumbOf(item.images),
+    remotePhotos: photosOf(item.images),
     title: title.slice(0, 120),
     vehicleClass: vc,
     makeId: make?.id ?? null,
@@ -179,6 +182,7 @@ export function mapProperty(item: ZipItem, section: ZipSection, ctx: Ctx, create
     externalUrl: `https://zip.lv${item.view_url}`,
     externalId: String(item.id),
     externalThumbUrl: thumbOf(item.images),
+    remotePhotos: photosOf(item.images),
     title: title.slice(0, 120),
     address: street && place ? `${street}, ${slug(place.name) === "centrs" ? place.region : `${place.name}, ${place.region}`}` : null,
     geoPrecision: place ? "place" : null,
@@ -214,7 +218,7 @@ async function saveRows(items: ZipItem[], section: ZipSection, ctx: Ctx, res: Cr
   const byId = new Map(mapped.map((m) => [m.externalId!, m]));
   if (!byId.size) return;
   const existing = await db
-    .select({ id: listings.id, externalId: listings.externalId, price: listings.price, deal: listings.deal, status: listings.status, thumb: listings.externalThumbUrl, makeId: listings.makeId, modelId: listings.modelId, placeId: listings.placeId })
+    .select({ id: listings.id, externalId: listings.externalId, price: listings.price, deal: listings.deal, status: listings.status, thumb: listings.externalThumbUrl, photos: listings.remotePhotos, makeId: listings.makeId, modelId: listings.modelId, placeId: listings.placeId })
     .from(listings)
     .where(and(eq(listings.source, "zip.lv"), inArray(listings.externalId, [...byId.keys()])));
   const seen = new Set<string>();
@@ -226,13 +230,15 @@ async function saveRows(items: ZipItem[], section: ZipSection, ctx: Ctx, res: Cr
     const better = (row.makeId && !e.makeId) || (row.modelId && !e.modelId);
     const newPlace = row.placeId && !e.placeId;
     const newDeal = row.deal && e.deal !== row.deal;
-    if (e.price !== row.price || e.status === "deleted" || e.thumb !== row.externalThumbUrl || better || newPlace || newDeal) {
+    const photosChanged = (row.remotePhotos ?? []).join("|") !== (e.photos ?? []).join("|");
+    if (e.price !== row.price || e.status === "deleted" || e.thumb !== row.externalThumbUrl || photosChanged || better || newPlace || newDeal) {
       await db
         .update(listings)
         .set({
           price: row.price,
           status: "active",
           externalThumbUrl: row.externalThumbUrl,
+          remotePhotos: row.remotePhotos ?? [],
           updatedAt: now,
           ...(e.price !== row.price ? { firstPrice: sql`coalesce(${listings.firstPrice}, ${e.price})` } : {}),
           ...(newDeal ? { deal: row.deal, firstPrice: null } : {}),

@@ -8,7 +8,7 @@
 // Bildes rādām no img.pp.lv (640x480), neglabājam.
 import { and, eq, inArray, lt, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
-import { BODY_TYPES, COLORS, EXTERNAL_TTL_DAYS, PP_CRAWL, PP_SECTIONS, type PropertyType, type VehicleClass } from "../constants";
+import { BODY_TYPES, COLORS, EXTERNAL_TTL_DAYS, PP_CRAWL, PP_SECTIONS, SS_PHOTOS_MAX, type PropertyType, type VehicleClass } from "../constants";
 import { linkDuplicate } from "../dedupe";
 import { inferBody } from "../illustrations";
 import { landLabel } from "../listing-input";
@@ -44,12 +44,26 @@ export type PpLot = {
     accurateCoordinates?: boolean;
   } | null;
   thumbnail?: { storageId: string; extension: string } | null;
+  /** Visas sludinājuma bildes (saraksta API tās jau dod – sludinājuma lapu atvērt nevajag) */
+  files?: { sequence?: number; file?: { outputType?: string; storageId?: string; extension?: string } | null }[] | null;
   adFilterValues?: PpFilter[] | null;
   category?: { slug?: { en?: string } } | null;
 };
 
-/** Bilžu serveris: storageId sadalīts pa diviem simboliem ceļā (rādām no img.pp.lv, neglabājam). */
-const thumbOf = (t: PpLot["thumbnail"]) => (t ? `https://img.pp.lv/storage/${t.storageId.slice(0, 2)}/${t.storageId.slice(2, 4)}/${t.storageId}/640x480.${t.extension || "jpg"}` : null);
+/**
+ * Bilžu serveris: storageId sadalīts pa diviem simboliem ceļā (rādām no img.pp.lv, neglabājam).
+ * Izmēri (pārbaudīts 2026-12-19): img.pp.lv gatavo tikai „43” (252×189, ~15 KB – kā pp.lv sarakstā) un „0x1080”
+ * (~200–550 KB); citi nosaukumi (agrāk „640x480”) atdod ORIĢINĀLU (2–3 MB) – lēnas kartītes.
+ */
+const ppImg = (id: string, ext: string | undefined, size: "43" | "0x1080") => `https://img.pp.lv/storage/${id.slice(0, 2)}/${id.slice(2, 4)}/${id}/${size}.${ext || "jpg"}`;
+const thumbOf = (t: PpLot["thumbnail"]) => (t ? ppImg(t.storageId, t.extension, "43") : null);
+/** Galerija (kartītes karuselim un sludinājuma lapai), lietotājs 2026-12-19: „atveram bildes” */
+export const photosOf = (lot: PpLot): string[] =>
+  (lot.files ?? [])
+    .filter((f) => f.file?.storageId && (f.file.outputType ?? "image") === "image")
+    .sort((a, b) => (a.sequence ?? 0) - (b.sequence ?? 0))
+    .slice(0, SS_PHOTOS_MAX)
+    .map((f) => ppImg(f.file!.storageId!, f.file!.extension, "0x1080"));
 
 /** Publiskā API jaunāko sludinājumu lapa (20 ieraksti). */
 export async function fetchLots(catId: number, page = 1): Promise<{ data: PpLot[]; count: number }> {
@@ -161,6 +175,7 @@ export function mapVehicle(lot: PpLot, vc: VehicleClass, ctx: Ctx, now: Date): I
     externalUrl: lot.frontUrl,
     externalId: String(lot.id),
     externalThumbUrl: thumbOf(lot.thumbnail),
+    remotePhotos: photosOf(lot),
     title: title.slice(0, 120),
     vehicleClass: vc,
     makeId: make?.id ?? null,
@@ -227,6 +242,7 @@ export function mapProperty(lot: PpLot, section: PpSection, ctx: Ctx, now: Date)
     externalUrl: lot.frontUrl,
     externalId: String(lot.id),
     externalThumbUrl: thumbOf(lot.thumbnail),
+    remotePhotos: photosOf(lot),
     title: title.slice(0, 120),
     address: street && place ? `${street}, ${slug(place.name) === "centrs" ? place.region : `${place.name}, ${place.region}`}` : null,
     geoPrecision: place || hasCoords ? "place" : null,
@@ -259,7 +275,7 @@ async function saveRows(items: PpLot[], section: PpSection, ctx: Ctx, res: Crawl
   const byId = new Map(mapped.map((m) => [m.externalId!, m]));
   if (!byId.size) return;
   const existing = await db
-    .select({ id: listings.id, externalId: listings.externalId, price: listings.price, status: listings.status, thumb: listings.externalThumbUrl, makeId: listings.makeId, modelId: listings.modelId, placeId: listings.placeId })
+    .select({ id: listings.id, externalId: listings.externalId, price: listings.price, status: listings.status, thumb: listings.externalThumbUrl, photos: listings.remotePhotos, makeId: listings.makeId, modelId: listings.modelId, placeId: listings.placeId })
     .from(listings)
     .where(and(eq(listings.source, "pp.lv"), inArray(listings.externalId, [...byId.keys()])));
   const seen = new Set<string>();
@@ -270,13 +286,15 @@ async function saveRows(items: PpLot[], section: PpSection, ctx: Ctx, res: Crawl
     if (e.status === "hidden") continue; // paslēpis moderators: neaiztiekam
     const better = (row.makeId && !e.makeId) || (row.modelId && !e.modelId);
     const newPlace = row.placeId && !e.placeId;
-    if (e.price !== row.price || e.status === "deleted" || e.thumb !== row.externalThumbUrl || better || newPlace) {
+    const photosChanged = (row.remotePhotos ?? []).join("|") !== (e.photos ?? []).join("|");
+    if (e.price !== row.price || e.status === "deleted" || e.thumb !== row.externalThumbUrl || photosChanged || better || newPlace) {
       await db
         .update(listings)
         .set({
           price: row.price,
           status: "active",
           externalThumbUrl: row.externalThumbUrl,
+          remotePhotos: row.remotePhotos ?? [],
           updatedAt: now,
           ...(e.price !== row.price ? { firstPrice: sql`coalesce(${listings.firstPrice}, ${e.price})` } : {}),
           ...(newPlace ? { placeId: row.placeId, lat: row.lat, lon: row.lon, geoPrecision: "place" } : {}),

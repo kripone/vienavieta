@@ -111,7 +111,7 @@ export async function getListing(id: string) {
     // salona plūsmas, autoplius un ss.com sludinājumiem bildes no avota servera (neglabājam); ss.com sīktēli – .t.jpg
     photos: photos.length
       ? photos.map((p) => ({ id: p.id, url: mediaUrl(p.storageKey), thumbUrl: mediaUrl(p.thumbKey), width: p.width, height: p.height }))
-      : row.l.remotePhotos.map((u, i) => ({ id: `r${i}`, url: u, thumbUrl: u.replace(/^(https:\/\/i\.ss\.com\/gallery\/.+)\.800\.jpg$/, "$1.t.jpg"), width: null, height: null })),
+      : row.l.remotePhotos.map((u, i) => ({ id: `r${i}`, url: u, thumbUrl: u.replace(/^(https:\/\/i\.ss\.com\/gallery\/.+)\.800\.jpg$/, "$1.t.jpg").replace(/^(https:\/\/img\.pp\.lv\/storage\/.+)\/0x1080\.(\w+)$/, "$1/43.$2"), width: null, height: null })),
   };
 }
 
