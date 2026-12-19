@@ -340,8 +340,18 @@ main .fine { margin-top: 14px; }
 .map-open .mo-txt b { font-family: var(--f-display); font-size: 17px; }
 .map-open .mo-txt small { color: var(--muted); font-size: 13px; }
 .map-open .mo-go { font-size: 20px; font-weight: 700; color: var(--accent); }
+/* Atvēršanas poga ir aicinājums, nevis paraksts: hover paceļ pogu, bultiņa slīd uz priekšu, ikona viegli pulsē. */
+.map-open { transition: border-color .2s, box-shadow .2s, transform .2s; }
+.map-open .mo-go { transition: transform .2s; }
+.map-open .mo-ico { animation: map-open-pulse 2.4s ease-in-out infinite; }
+@keyframes map-open-pulse { 0%, 100% { box-shadow: 0 2px 8px color-mix(in srgb, var(--accent) 35%, transparent); } 50% { box-shadow: 0 2px 8px color-mix(in srgb, var(--accent) 35%, transparent), 0 0 0 7px color-mix(in srgb, var(--accent) 12%, transparent); } }
+@media (hover: hover) {
+  .map-open:hover { border-color: var(--accent); box-shadow: 0 4px 16px color-mix(in srgb, var(--accent) 25%, transparent); transform: translateY(-1px); }
+  .map-open:hover .mo-go { transform: translateX(4px); }
+}
+@media (prefers-reduced-motion: reduce) { .map-open .mo-ico { animation: none; } }
 @media (max-width: 560px) { .map-open { display: flex; } .map-gate:not(.open) .map-slot { display: none; } }
-/* Datorā auto lapās karti var aizvērt: aizvērta karte neaizņem vietu, paliek tikai „Rādīt karti” poga. */
+/* Visās sadaļās karti var aizvērt: aizvērta karte neaizņem vietu, paliek tikai atvēršanas poga. */
 .map-close-btn { margin-left: auto; }
 .map-gate.closed .map-slot { display: none; }
 @media (min-width: 561px) { .map-gate.closed .map-open { display: flex; } }
