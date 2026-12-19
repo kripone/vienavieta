@@ -289,6 +289,10 @@ export const listings = pgTable(
     /** Ēkas energoefektivitātes klase no BIS sertifikāta (A+…G), filtram `eclass` */
     energyClass: text("energy_class"),
     nearbyAt: timestamp("nearby_at", { withTimezone: true }),
+    /** VZD kadastrs (src/lib/importers/cadastre.ts): mājām/zemei – īpašuma kadastra numurs (ja adresē viens),
+     *  dzīvokļiem – ēkas kadastra apzīmējums (dzīvokļa numura sludinājumā nav) */
+    cadNr: text("cad_nr"),
+    cadBuilding: text("cad_building"),
     purpose: text("purpose"),
     amenities: text("amenities").array().notNull().default(sql`'{}'::text[]`),
 
@@ -790,3 +794,32 @@ export const energyCerts = pgTable(
   },
   (t) => [index("energy_certs_house_idx").on(t.houseKey)],
 );
+
+/**
+ * VZD Kadastra informācijas sistēmas atvērtie teksta dati (CC BY 4.0, data.gov.lv), viena rinda katram īpašumam.
+ * Novērtējumam pēc kadastra numura un sludinājumu sasaistei; ielādē src/lib/importers/cadastre.ts (mājas datorā, reizi mēnesī).
+ * Īpašnieku datu atvērtajos datos nav.
+ */
+export const cadProps = pgTable("cad_props", {
+  /** īpašuma kadastra numurs (11 cipari) */
+  proNr: text("pro_nr").primaryKey(),
+  /** "Zemes un būvju īpašums" | "Dzīvokļa īpašums" | "Būvju īpašums" | … */
+  kind: text("kind").notNull(),
+  /** galvenā objekta adrese (dzīvoklim ar dzīvokļa numuru) */
+  address: text("address"),
+  /** galvenā objekta apzīmējums: telpu grupa (17) vai zemes vienība (11) */
+  mainObj: text("main_obj"),
+  /** ēkas apzīmējums (14): dzīvoklim – māja, mājai – lielākā ēka */
+  buildingNr: text("building_nr"),
+  landM2: integer("land_m2"),
+  flatM2: numeric("flat_m2", { precision: 8, scale: 1 }),
+  buildingM2: numeric("building_m2", { precision: 9, scale: 1 }),
+  floor: smallint("floor"),
+  floors: smallint("floors"),
+  builtYear: smallint("built_year"),
+  buildingUse: text("building_use"),
+  landUse: text("land_use"),
+  /** universālā (ja nav – fiskālā) kadastrālā vērtība, € */
+  cadValue: integer("cad_value"),
+  cadValueType: text("cad_value_type"),
+});

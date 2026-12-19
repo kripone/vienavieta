@@ -3,15 +3,17 @@
 // mēģina vēlreiz pēc 6 h. Izslēdz ar OPEN_DATA=off.
 import { sql } from "drizzle-orm";
 import { db, schema } from "@/db";
-import { ENERGY_CERTS, GTFS, NEARBY } from "./constants";
+import { CADASTRE, ENERGY_CERTS, GTFS, NEARBY } from "./constants";
 
 const RETRY_MS = 6 * 3600_000;
-const JOBS: { name: string; every: number; night?: boolean; run: () => Promise<object>; complete?: (r: Record<string, unknown> | null | undefined) => boolean }[] = [
+const JOBS: { name: string; every: number; night?: boolean; notBefore?: number; run: () => Promise<object>; complete?: (r: Record<string, unknown> | null | undefined) => boolean }[] = [
   { name: "open:gtfs", every: GTFS.REFRESH_HOURS * 3600_000, run: async () => (await import("./importers/gtfs")).importGtfs(),
     // nepilna kārta (kāds avots kļūdains vai tukšs) – nav pabeigta
     complete: (r: Record<string, unknown> | null | undefined) => !!r && [r.rs, r.atd, r.vivi].every((v) => typeof v === "number" && v > 0) },
   { name: "open:energy-certs", every: ENERGY_CERTS.REFRESH_HOURS * 3600_000, run: async () => (await import("./importers/energy-certs")).importEnergyCerts() },
   // OSM: smags (PBF ~140 MB) – atsevišķā procesā un tikai naktī 02–05 UTC; izslēdz ar OSM_IMPORT=off
+  // VZD kadastrs (~700 MB ZIP, ~1,5 milj. īpašumu): atsevišķā procesā, naktī, reizi mēnesī; izslēdz ar CADASTRE_IMPORT=off
+  ...(process.env.CADASTRE_IMPORT === "off" ? [] : [{ name: "open:cadastre", every: CADASTRE.REFRESH_DAYS * 86_400_000, night: true, notBefore: Date.parse(CADASTRE.NOT_BEFORE), run: async () => (await import("./importers/cadastre")).importCadastre() }]),
   ...(process.env.OSM_IMPORT === "off" ? [] : [{ name: "open:osm-pois", every: NEARBY.POI_REFRESH_DAYS * 86_400_000, night: true, run: async () => (await import("./importers/osm-pois")).importPois() }]),
 ];
 
@@ -25,6 +27,7 @@ export async function runOpenDataSync(force?: string) {
       if (force && force !== j.name) continue;
       const h = new Date().getUTCHours();
       if (!force && j.night && (h < 2 || h >= 5)) continue;
+      if (!force && j.notBefore && Date.now() < j.notBefore) continue;
       const [st] = await db.select().from(schema.crawlState).where(sql`${schema.crawlState.name} = ${j.name}`);
       const now = Date.now();
       const okAt = j.complete && !j.complete(st?.lastResult) ? 0 : st?.lastFullAt?.getTime() ?? 0;

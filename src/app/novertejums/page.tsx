@@ -9,6 +9,7 @@ import { db, schema } from "@/db";
 import { eq } from "drizzle-orm";
 import { VehiclePicker } from "./vehicle-picker";
 import { soft } from "@/lib/errors";
+import { cadastreLookup } from "@/lib/cadastre";
 
 export const dynamic = "force-dynamic";
 
@@ -33,7 +34,7 @@ export async function generateMetadata(props: { searchParams: Promise<SP> }): Pr
 export default async function ValuationPage(props: { searchParams: Promise<SP> }) {
   const { t, tp, lp } = await getT();
   const sp = await props.searchParams;
-  const kind = sp.veids === "dzivoklis" ? "flat" : "car";
+  const kind = sp.veids === "dzivoklis" ? "flat" : sp.veids === "kadastrs" ? "cad" : "car";
   const year = new Date().getFullYear();
 
   // auto
@@ -41,9 +42,17 @@ export default async function ValuationPage(props: { searchParams: Promise<SP> }
   const car = kind === "car" && model && y ? await valueVehicle(model, y, km).catch(soft("novertejums", null)) : undefined;
   const modelName = kind === "car" && model ? (await db.select({ m: schema.models.name, mk: schema.makes.name }).from(schema.models).innerJoin(schema.makes, eq(schema.makes.id, schema.models.makeId)).where(eq(schema.models.id, model)))[0] : null;
 
+  // pēc kadastra numura (VZD atvērtie dati, cad_props; 2026-12-19): dzīvoklim – tas pats novērtējums kā zemāk
+  const kadNr = (sp.kad ?? "").replace(/\D/g, "").slice(0, 17);
+  const cad = kind === "cad" && kadNr.length === 11 ? await cadastreLookup(kadNr).catch(soft("novertejums", null)) : null;
+  const cadFlat = cad && cad.flatM2 && (cad.kind === "Dzīvokļa īpašums" || cad.kind === "Paātrināti privatizēts dzīvoklis") ? cad : null;
+
   // dzīvoklis
-  const place = int(sp.vieta, 1, 1e7), area = int(sp.platiba, 8, 1000), rooms = int(sp.istabas, 1, 10), address = (sp.adrese ?? "").trim().slice(0, 120);
-  const flat = kind === "flat" && place && area ? await valueFlat(place, area, rooms, address || null).catch(soft("novertejums", null)) : undefined;
+  const place = cadFlat ? cadFlat.placeId : int(sp.vieta, 1, 1e7);
+  const area = cadFlat ? Math.round(Number(cadFlat.flatM2)) : int(sp.platiba, 8, 1000);
+  const rooms = cadFlat ? null : int(sp.istabas, 1, 10);
+  const address = cadFlat ? (cadFlat.houseAddress ?? "") : (sp.adrese ?? "").trim().slice(0, 120);
+  const flat = (kind === "flat" || cadFlat) && place && area ? await valueFlat(place, area, rooms, address || null).catch(soft("novertejums", null)) : undefined;
   const regions = kind === "flat" ? (await regionOptions()).filter((r) => r.country === "LV") : [];
 
   const carSearch = car && make && model ? lp(`/?cat=vehicle&vc=car&make=${make}&model=${model}&ymin=${car.yearFrom}&ymax=${car.yearTo}`) : null;
@@ -62,9 +71,22 @@ export default async function ValuationPage(props: { searchParams: Promise<SP> }
           <span className="vt-ico" aria-hidden="true">🏠</span>
           <span><b>{t("Dzīvoklis")}</b><small>{t("pēc vietas, platības un darījumiem")}</small></span>
         </a>
+        <a href={lp("/novertejums?veids=kadastrs")} aria-current={kind === "cad" ? "page" : undefined}>
+          <span className="vt-ico" aria-hidden="true">📄</span>
+          <span><b>{t("Kadastra numurs")}</b><small>{t("dzīvoklis, māja vai zeme")}</small></span>
+        </a>
       </nav>
 
-      {kind === "car" ? (
+      {kind === "cad" ? (
+        <form className="panel val-form" action={lp("/novertejums")}>
+          <input type="hidden" name="veids" value="kadastrs" />
+          <label className="field"><span>{t("Īpašuma kadastra numurs (11 cipari)")} *</span>
+            <input name="kad" inputMode="numeric" required pattern="[0-9 ]{11,14}" placeholder="0100 123 4567" defaultValue={kadNr} />
+          </label>
+          <button className="btn primary">{t("Novērtēt")}</button>
+          <p className="fine">{t("Kadastra numuru var atrast zemesgrāmatā, nekustamā īpašuma nodokļa paziņojumā vai kadastrs.lv. Dati: Valsts zemes dienests, Kadastra informācijas sistēmas atvērtie dati (CC BY 4.0); īpašnieku datus neizmantojam.")}</p>
+        </form>
+      ) : kind === "car" ? (
         <form className="panel val-form" action={lp("/novertejums")}>
           <div className="grid2">
             <VehiclePicker make={make ?? undefined} model={model ?? undefined} />
@@ -93,6 +115,29 @@ export default async function ValuationPage(props: { searchParams: Promise<SP> }
           </div>
           <button className="btn primary">{t("Novērtēt")}</button>
         </form>
+      )}
+
+      {kind === "cad" && kadNr && (
+        <section className="val-result">
+          {cad ? (
+            <>
+              <h2>{cad.address ?? kadNr}</h2>
+              <ul className="report-list">
+                <li>{t("Kadastra numurs")}: <b>{kadNr}</b> · {t(cad.kind)}</li>
+                {cad.flatM2 && <li>{t("Platība")}: {formatNumber(Number(cad.flatM2))} m²{cad.floor ? ` · ${t("{n}. stāvs", { n: cad.floor })}` : ""}{cad.floors ? ` / ${cad.floors}` : ""}</li>}
+                {!cad.flatM2 && cad.buildingM2 && <li>{t("Ēkas platība")}: {formatNumber(Number(cad.buildingM2))} m²{cad.floors ? ` · ${t("{n} stāvi", { n: cad.floors })}` : ""}</li>}
+                {cad.landM2 != null && cad.landM2 > 0 && !cadFlat && <li>{t("Zemes platība")}: {formatNumber(cad.landM2)} m²{cad.landUse ? ` · ${cad.landUse}` : ""}</li>}
+                {cad.builtYear && <li>{t("Ekspluatācijā kopš")}: {cad.builtYear}</li>}
+                {cad.buildingUse && <li>{t("Ēkas lietošanas veids")}: {cad.buildingUse}</li>}
+                {cad.cadValue != null && <li>{t(cad.cadValueType === "univ" ? "Kadastrālā vērtība (universālā)" : "Kadastrālā vērtība")}: <b>{formatPrice(cad.cadValue)}</b></li>}
+              </ul>
+              <p className="fine">{t("Kadastrālā vērtība nav tirgus cena – to izmanto nodoklim. Dati: Valsts zemes dienests (CC BY 4.0).")}</p>
+              {!cadFlat && cad.searchHref && <a className="btn" href={lp(cad.searchHref)}>{t("Skatīt līdzīgos sludinājumus")} →</a>}
+            </>
+          ) : (
+            <div className="notice">{kadNr.length !== 11 ? t("Ievadi īpašuma kadastra numuru – 11 cipari, piem. 0100 123 4567.") : t("Šādu kadastra numuru neatradām. Pārbaudi numuru – tam jābūt īpašuma numuram, nevis zemes vienības vai būves apzīmējumam.")}</div>
+          )}
+        </section>
       )}
 
       {car !== undefined && (

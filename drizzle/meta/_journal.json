@@ -351,6 +351,13 @@
       "when": 1797697025109,
       "tag": "0049_redundant_vindicator",
       "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1797698795231,
+      "tag": "0050_material_marvel_apes",
+      "breakpoints": true
     }
   ]
 }

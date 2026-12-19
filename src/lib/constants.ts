@@ -720,3 +720,6 @@ export const NEAR_FILTERS = [
 export const ENERGY_CLASSES = ["A+", "A", "B", "C", "D", "E", "F", "G"] as const;
 /** nearby-sync: porcija, pauze un pārrēķins pēc dienām (OSM atjaunojas reizi nedēļā) */
 export const NEARBY_SYNC = { batch: 300, pauseMs: 60_000, idleMs: 30 * 60_000, refreshDays: 30 } as const;
+
+/** VZD kadastra atvērtie teksta dati (src/lib/importers/cadastre.ts): reizi mēnesī naktī; ne agrāk par NOT_BEFORE */
+export const CADASTRE = { PACKAGE: "kadastra-informacijas-sistemas-atvertie-dati", REFRESH_DAYS: 30, BATCH: 1000, MIN_ROWS: 1_000_000, NOT_BEFORE: "2026-12-21T02:00:00Z" } as const;

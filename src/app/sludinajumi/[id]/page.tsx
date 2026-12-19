@@ -124,6 +124,9 @@ export default async function ListingPage(props: Props) {
           ["Stāvoklis", l.condition],
           ["Būvēts", l.builtYear],
           ["Lietošanas mērķis", l.purpose],
+          // VZD kadastra atvērtie dati (src/lib/importers/cadastre.ts): mājai/zemei īpašuma numurs, dzīvoklim – mājas apzīmējums
+          ["Kadastra numurs", l.cadNr ? <a href={lp(`/novertejums?veids=kadastrs&kad=${l.cadNr}`)} title={t("Novērtēt pēc kadastra numura")}>{l.cadNr}</a> : null],
+          ["Ēkas kadastra apzīmējums", l.cadBuilding && !l.cadNr ? l.cadBuilding : null],
           ["Ērtības", l.amenities.length ? l.amenities.map((a) => t(a)).join(", ") : null],
         ];
   const evaluation = (await priceEvals([l.id]).catch(soft("sludinajumi/[id]", new Map()))).get(l.id);
