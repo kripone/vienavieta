@@ -14,3 +14,21 @@ export async function heavy<T>(fn: () => Promise<T>, fallback: T): Promise<T> {
     inFlight--;
   }
 }
+
+// Rinda meklēšanas pamatvaicājumiem (2026-12-19): lapas ID un kopskaits ir vajadzīgi (nevar izlaist), bet pēc
+// restarta tukšā kešā roboti un iesildīšana palaida desmitiem vienlaicīgu skaitītāju, kas aizņēma visus
+// DB savienojumus – arī lētie vaicājumi (sludinājuma lapa) vairs nedabūja savienojumu. Rindā gaidošs
+// pieprasījums savienojumu neaizņem; vienlaikus izpildās ≤ SEARCH_DB_MAX.
+export const SEARCH_DB_MAX = Number(process.env.SEARCH_DB_MAX ?? 6);
+let running = 0;
+const waiting: (() => void)[] = [];
+export async function queued<T>(fn: () => Promise<T>): Promise<T> {
+  if (running >= SEARCH_DB_MAX) await new Promise<void>((r) => waiting.push(r));
+  running++;
+  try {
+    return await fn();
+  } finally {
+    running--;
+    waiting.shift()?.();
+  }
+}

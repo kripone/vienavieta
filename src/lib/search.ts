@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { and, asc, count, desc, eq, gte, ilike, inArray, isNotNull, isNull, lt, lte, ne, or, sql, type SQL } from "drizzle-orm";
 import { remotePhotoFields } from "./listings";
+import { queued } from "./heavy";
 import { db, schema } from "@/db";
 import { groupPrimaryAs, groupPrimaryOnly } from "./dedupe";
 import { isNearForest, nearSeaCondition, NEAR_SEA_CLOSE_KM, NEAR_SEA_KM } from "./geo";
@@ -352,7 +353,7 @@ async function searchListingsFresh(s: SearchParams) {
     .orderBy(...((await hasTopListings()) ? [top] : []), ...order, desc(listings.id))
     .limit(PAGE_SIZE)
     .offset((s.page - 1) * PAGE_SIZE);
-  const pageRows = idsQuery.then(async (ids) => {
+  const pageRows = queued(() => idsQuery).then(async (ids) => {
     if (!ids.length) return [];
     const full = await base().where(inArray(listings.id, ids.map((r) => r.id)));
     const byId = new Map(full.map((r) => [r.id, r]));
@@ -360,7 +361,8 @@ async function searchListingsFresh(s: SearchParams) {
   });
   const countKey = JSON.stringify({ ...s, page: 1, sort: "" });
   const hitCount = countCache.get(countKey);
-  const countFresh = () => db
+  // kopskaits: kešs atmiņā + page_cache (cached) – pēc restarta neskaitām visu no jauna; vienlaikus ≤ SEARCH_DB_MAX
+  const countFresh = () => cached(`cnt2:${countKey}`, () => queued(() => db
       .select({ total: count() })
       .from(listings)
       .leftJoin(places, eq(listings.placeId, places.id))
@@ -368,7 +370,7 @@ async function searchListingsFresh(s: SearchParams) {
       .leftJoin(makes, eq(listings.makeId, makes.id))
       .leftJoin(models, eq(listings.modelId, models.id))
       .leftJoin(users, eq(listings.userId, users.id))
-      .where(whereForest)
+      .where(whereForest)))
       .then((r) => {
         countCache.set(countKey, { total: r[0].total, at: Date.now() });
         if (countCache.size > 2000) countCache.delete(countCache.keys().next().value!);
