@@ -9,7 +9,7 @@ import { INTL_LOCALE, type Locale, type T } from "@/i18n/core";
 import { trTitle } from "@/i18n/content";
 import { isFactKey, sellerFactLabel } from "./seller-facts";
 import {
-  AMENITIES, BODY_TYPES, COLORS, CONDITIONS, DEALS, DRIVES, FUELS, GEARBOXES, HEATING, MATERIALS, PROPERTY_GROUPS, PROPERTY_TYPES,
+  AMENITIES, ENERGY_CLASSES, NEAR_FILTERS, BODY_TYPES, COLORS, CONDITIONS, DEALS, DRIVES, FUELS, GEARBOXES, HEATING, MATERIALS, PROPERTY_GROUPS, PROPERTY_TYPES,
   PURPOSES, SERIES, VEHICLE_CLASSES, VEHICLE_CLASS_LABEL, DEAL_LABEL, type VehicleClass,
   REGION_GROUPS_LOC,
   REGION_GROUP_LABEL,
@@ -129,6 +129,10 @@ export function parseSearch(raw: Raw) {
     builtmin: int(raw.builtmin, 1500, 2100),
     purpose: pick(raw.purpose, PURPOSES),
     amen: many(raw.amen).filter((a) => (AMENITIES as readonly string[]).includes(a)),
+    /** „Tuvumā” (listings.dist_*, src/lib/nearby-sync.ts): NEAR_FILTERS atslēgas, piem. "stop,school" */
+    near: many(raw.near).filter((a) => NEAR_FILTERS.some((f) => f.key === a)),
+    /** energoklase ne sliktāka par (ENERGY_CLASSES), piem. "B" */
+    eclass: pick(raw.eclass, ENERGY_CLASSES),
     /** fakti no pārdevēja apraksta (listings.seller_facts, src/lib/seller-facts.ts), piem. "one_owner,imported:DE" */
     ff: many(raw.ff).filter(isFactKey).slice(0, 8),
   };
@@ -246,6 +250,11 @@ function conditions(s: SearchParams): SQL[] {
     if (s.condition) add(eq(listings.condition, s.condition));
     if (s.builtmin) add(gte(listings.builtYear, s.builtmin));
     if (s.purpose) add(eq(listings.purpose, s.purpose));
+    for (const k of s.near) {
+      const f = NEAR_FILTERS.find((x) => x.key === k)!;
+      add(lte(listings[f.col], f.m));
+    }
+    if (s.eclass) add(inArray(listings.energyClass, [...ENERGY_CLASSES.slice(0, ENERGY_CLASSES.indexOf(s.eclass) + 1)]));
     if (s.amen.length) add(sql`${listings.amenities} @> array[${sql.join(s.amen.map((a) => sql`${a}`), sql`, `)}]::text[]`);
     if (s.ff.length) add(sql`${listings.sellerFacts} @> array[${sql.join(s.ff.map((a) => sql`${a}`), sql`, `)}]::text[]`);
   }
@@ -538,6 +547,9 @@ export async function describeSearch(s: SearchParams, tr?: { t: T; locale: Local
     else if (s.amax != null) parts.push(t("līdz {v} m²", { v: s.amax }));
     if (s.fmin != null && s.fmin === s.fmax) parts.push(t("{n}. stāvs", { n: s.fmin }));
     if (s.series) parts.push(t(s.series));
+    for (const k of s.near) { const f = NEAR_FILTERS.find((x) => x.key === k); if (f) parts.push(t(f.label).toLocaleLowerCase(tr?.locale ?? "lv")); }
+    if (s.eclass) parts.push(t("energoklase {c} vai labāka", { c: s.eclass }));
+    if (s.nearSea) parts.push(t(s.nearSea === "2" ? "līdz 5 km no jūras" : "pie jūras"));
   }
   if (s.loc.length) {
     const names: string[] = [];

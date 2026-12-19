@@ -7,7 +7,7 @@ import { recentDrops } from "./history";
 import { marketTotals, propertyByRegion, segmentTrend, topMakes } from "./market";
 import { dealsByAddress } from "./vzd";
 import { TRIMS } from "./trims";
-import { COLORS, DRIVES, SERIES } from "./constants";
+import { COLORS, DRIVES, ENERGY_CLASSES, NEAR_FILTERS, SERIES } from "./constants";
 import { FACT_FILTERS, isFactKey } from "./seller-facts";
 
 const TRIM_NAMES = [...new Set(Object.values(TRIMS).flatMap((l) => l.map((x) => x.name)))];
@@ -88,6 +88,8 @@ search lauki (visi neobligāti, liec tikai tos, ko lietotājs minēja):
 - ff: pārdevēja norādītie fakti (tikai no šiem): auto — ${FACT_FILTERS.vehicle.join(", ")} (piem. "viens īpašnieks" → "one_owner", "ar servisa vēsturi" → "service_history", "divas atslēgas" → "two_keys", "pirkts Latvijā" → "bought_lv", "līzingā" → "leasing"); ievests no valsts → "imported:DE" (ISO kods); īpašumi — ${FACT_FILTERS.property.join(", ")} (piem. "bez starpniekiem" → "no_agents", "pēc remonta" → "renovated", "jauni logi" → "new_windows")
 - series: mājas sērija dzīvokļiem, tieši viena no: ${SERIES.join(", ")} ("lietuviešu projekts" → "Lietuviešu", "hruščovka" → "Hruščova laika", "jaunais projekts/jaunbūve" → "Jaunais projekts")
 - builtmin: māja celta ne agrāk kā (gads), piem. "jaunāka par 2000. gadu" → 2000
+- near: saraksts no "stop" (pietura ≤500 m), "school" (skola ≤1 km), "kindergarten" (bērnudārzs ≤800 m), "shop" (veikals ≤500 m), "park" (parks ≤800 m) – īpašumiem, ja lietotājs saka "pie skolas", "tuvu pieturai", "blakus parkam" u.tml. (dati tikai sludinājumiem ar precīzu adresi)
+- eclass: ēkas energoklase ne sliktāka par ("A+","A","B","C","D","E","F"), piem. "energoklase B" → "B"
 
 - drops: ja lietotājs jautā par CENU KRITUMIEM ("kādi auto samazinājuši cenu", "cenu kritumi šodien", "atlaižu auto"), tad search = null un aizpildi drops:
   {"kind": "vehicle" | "property" | null, "days": 1 (šodien) | 7 (nedēļā) | 30 (mēnesī), "minPct": minimālais kritums % (piem. "vairāk kā 10%" → 10; ja nemin — 1)}
@@ -164,6 +166,8 @@ type SearchFilters = {
   ff?: string[];
   series?: string;
   builtmin?: number;
+  near?: string[] | string;
+  eclass?: string;
 };
 
 type DropsFilters = { kind?: "vehicle" | "property" | null; days?: number; minPct?: number };
@@ -444,6 +448,10 @@ async function filtersToRaw(f: SearchFilters): Promise<Record<string, string>> {
   if (f.series && (SERIES as readonly string[]).includes(f.series)) raw.series = f.series;
   const builtmin = num(f.builtmin, 1500, 2100);
   if (builtmin) raw.builtmin = String(builtmin);
+  const nearList = (Array.isArray(f.near) ? f.near : typeof f.near === "string" ? f.near.split(",") : []).map((x) => String(x).trim()).filter((x) => NEAR_FILTERS.some((n) => n.key === x));
+  if (nearList.length) raw.near = [...new Set(nearList)].join(",");
+  const ec = typeof f.eclass === "string" ? f.eclass.trim().toUpperCase() : "";
+  if ((ENERGY_CLASSES as readonly string[]).includes(ec)) raw.eclass = ec;
   return raw;
 }
 

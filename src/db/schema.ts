@@ -279,6 +279,16 @@ export const listings = pgTable(
     heating: text("heating"),
     condition: text("condition"),
     builtYear: smallint("built_year"),
+    /** Attālums (m, taisnā līnijā) līdz tuvākajam objektam (OSM / GTFS), null = nav 1,5 km rādiusā vai nav ielas precizitātes.
+     *  Aizpilda src/lib/nearby-sync.ts meklēšanas filtram `near` (2026-12-19). */
+    distStop: smallint("dist_stop"),
+    distSchool: smallint("dist_school"),
+    distKindergarten: smallint("dist_kindergarten"),
+    distShop: smallint("dist_shop"),
+    distPark: smallint("dist_park"),
+    /** Ēkas energoefektivitātes klase no BIS sertifikāta (A+…G), filtram `eclass` */
+    energyClass: text("energy_class"),
+    nearbyAt: timestamp("nearby_at", { withTimezone: true }),
     purpose: text("purpose"),
     amenities: text("amenities").array().notNull().default(sql`'{}'::text[]`),
 

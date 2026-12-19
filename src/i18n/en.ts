@@ -1562,5 +1562,16 @@ export const en: Dict = {
   "Pilna atskaite — plūdi, troksnis, darījumi →": "Full report — floods, noise, sales →",
   "Skatīt visas {n} bildes": "See all {n} photos",
   "Skatīt sarakstu →": "See the list →",
+  "Pietura līdz 500 m": "Stop within 500 m",
+  "Skola līdz 1 km": "School within 1 km",
+  "Bērnudārzs līdz 800 m": "Kindergarten within 800 m",
+  "Veikals līdz 500 m": "Shop within 500 m",
+  "Parks līdz 800 m": "Park within 800 m",
+  "energoklase {c} vai labāka": "energy class {c} or better",
+  "līdz 5 km no jūras": "within 5 km of the sea",
+  "pie jūras": "by the sea",
+  "Apkārtne un ēka": "Surroundings and building",
+  "Energoklase vismaz": "Energy class at least",
+  "Tikai sludinājumiem ar precīzu adresi; attālums taisnā līnijā (OpenStreetMap, sabiedriskā transporta dati, BIS).": "Only listings with an exact address; straight-line distance (OpenStreetMap, public transport data, BIS).",
 };
 

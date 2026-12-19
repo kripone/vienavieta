@@ -704,3 +704,19 @@ export const CARD_PHOTOS_MAX = 5;
 
 /** Salonu galerijas (src/lib/importers/dealer-photos.ts): katru sludinājuma lapu atveram vienreiz */
 export const DEALER_PHOTOS = { sources: ["mollerauto.lv", "bravo-auto.lv"], batch: 30, delayMs: 3000, everyMin: 10 } as const;
+
+/**
+ * Meklēšanas filtrs „Tuvumā” (2026-12-19, no īpašuma atskaites datiem): sludinājuma attālums līdz tuvākajam objektam
+ * (listings.dist_*, aizpilda src/lib/nearby-sync.ts tikai ielas precizitātes koordinātām). `m` – robeža metros.
+ */
+export const NEAR_FILTERS = [
+  { key: "stop", col: "distStop", m: 500, label: "Pietura līdz 500 m" },
+  { key: "school", col: "distSchool", m: 1000, label: "Skola līdz 1 km" },
+  { key: "kindergarten", col: "distKindergarten", m: 800, label: "Bērnudārzs līdz 800 m" },
+  { key: "shop", col: "distShop", m: 500, label: "Veikals līdz 500 m" },
+  { key: "park", col: "distPark", m: 800, label: "Parks līdz 800 m" },
+] as const;
+/** Energoefektivitātes klases no labākās (BIS sertifikāti); filtrs `eclass` = „ne sliktāka par” */
+export const ENERGY_CLASSES = ["A+", "A", "B", "C", "D", "E", "F", "G"] as const;
+/** nearby-sync: porcija, pauze un pārrēķins pēc dienām (OSM atjaunojas reizi nedēļā) */
+export const NEARBY_SYNC = { batch: 300, pauseMs: 60_000, idleMs: 30 * 60_000, refreshDays: 30 } as const;

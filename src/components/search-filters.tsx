@@ -5,7 +5,7 @@ import { vcIcon } from "@/lib/illustrations";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
-  AMENITIES, BODY_TYPES, COLORS, CONDITIONS, DEAL_LABEL, DEALS, DRIVES, FUELS, GEARBOXES, HEATING, MATERIALS, PROPERTY_FIELDS,
+  AMENITIES, ENERGY_CLASSES, NEAR_FILTERS, BODY_TYPES, COLORS, CONDITIONS, DEAL_LABEL, DEALS, DRIVES, FUELS, GEARBOXES, HEATING, MATERIALS, PROPERTY_FIELDS,
   PROPERTY_GROUPS, PURPOSES, SERIES, SERIES_GROUPS, SOURCE_LABEL, VEHICLE_CLASS_LABEL, VEHICLE_CLASSES, type PropertyType, type VehicleClass,
 } from "@/lib/constants";
 import type { RegionOption } from "./listing-form";
@@ -91,6 +91,7 @@ export function SearchFilters({ initial, regions, sources = [] }: { initial: Fil
   const make = makes.find((m) => String(m.id) === v.make);
   const pkeys = propertyKeys(v.ptype ?? "");
   const amen = useMemo(() => (v.amen ? v.amen.split(",") : []), [v.amen]);
+  const near = useMemo(() => (v.near ? v.near.split(",") : []), [v.near]);
   // fakti no pārdevēja apraksta (ff): rūtiņas + „Ievests no” (imported:XX)
   const ff = useMemo(() => (v.ff ? v.ff.split(",") : []), [v.ff]);
   const factBox = (kind: "vehicle" | "property") => {
@@ -335,6 +336,30 @@ export function SearchFilters({ initial, regions, sources = [] }: { initial: Fil
             </details>
           )}
           {factBox("property")}
+          {pkeys.includes("amenities") && (
+            // no īpašuma atskaites datiem (src/lib/nearby-sync.ts): attālumi taisnā līnijā, tikai ar precīzu adresi
+            <details className="more src-more" open={near.length > 0 || Boolean(v.eclass)}>
+              <summary>
+                {t("Apkārtne un ēka")}
+                {near.length + (v.eclass ? 1 : 0) > 0 ? <span className="fine"> ({near.length + (v.eclass ? 1 : 0)})</span> : null}
+              </summary>
+              <div className="checks" style={{ marginTop: 10 }}>
+                {NEAR_FILTERS.map((f) => (
+                  <label key={f.key}>
+                    <input type="checkbox" checked={near.includes(f.key)} onChange={(e) => update({ near: (e.target.checked ? [...near, f.key] : near.filter((x) => x !== f.key)).join(",") })} /> {t(f.label)}
+                  </label>
+                ))}
+              </div>
+              <label className="field" style={{ marginTop: 10 }}>
+                {t("Energoklase vismaz")}
+                <select value={v.eclass ?? ""} onChange={(e) => update({ eclass: e.target.value })}>
+                  <option value="">{t("Jebkura")}</option>
+                  {ENERGY_CLASSES.map((c) => <option key={c} value={c}>{c}</option>)}
+                </select>
+              </label>
+              <p className="fine">{t("Tikai sludinājumiem ar precīzu adresi; attālums taisnā līnijā (OpenStreetMap, sabiedriskā transporta dati, BIS).")}</p>
+            </details>
+          )}
           {pkeys.includes("amenities") && (
             <details className="more src-more" open={amen.length > 0}>
               <summary>

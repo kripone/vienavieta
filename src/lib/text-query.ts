@@ -169,6 +169,18 @@ export function parseTextQuery(text: string, cat: TqCatalog): TqResult {
     kind ??= "vehicle";
     notes.push("economy");
   }
+  // „pie skolas”, „tuvu pieturai”, „рядом со школой” → near (src/lib/nearby-sync.ts); var būt vairāki
+  const NEAR_WORDS: [RegExp, string][] = [
+    [/\b(?:pie|tuvu|blakus|netalu no|near|close to|рядом с?о?|около|возле)\s+(?:\S+\s+)?(?:skol|school|школ)\S*/, "school"],
+    [/\b(?:pie|tuvu|blakus|netalu no|near|close to|рядом с?о?|около|возле)\s+(?:\S+\s+)?(?:bernudarz|darzin|kindergarten|детск\S* сад|садик)\S*/, "kindergarten"],
+    [/\b(?:pie|tuvu|blakus|netalu no|near|close to|рядом с?о?|около|возле)\s+(?:\S+\s+)?(?:pietur|sabiedrisk\S* transport|stop|bus|tram|transport|остановк|транспорт)\S*/, "stop"],
+    [/\b(?:pie|tuvu|blakus|netalu no|near|close to|рядом с?о?|около|возле)\s+(?:\S+\s+)?(?:veikal|shop|store|supermarket|магазин)\S*/, "shop"],
+    [/\b(?:pie|tuvu|blakus|netalu no|near|close to|рядом с?о?|около|возле)\s+(?:\S+\s+)?(?:park|парк)\S*/, "park"],
+  ];
+  const near: string[] = [];
+  for (const [re, key] of NEAR_WORDS) if (take(re, () => {})) { near.push(key); kind ??= "property"; }
+  if (near.length) p.near = near.join(",");
+  take(/\b(?:energo\s*klas\S*|energoefektivit\S* klas\S*|energy class|класс\S* энерго\S*)\s*(a\+|[a-g])\b|\b(a\+|[a-g])\s*(?:energo\s*)?klas\S*/, (m) => { p.eclass = (m[1] ?? m[2]).toUpperCase(); kind ??= "property"; });
   for (const [re, name] of UNCHECKED) if (rx(re).test(s)) { notes.push(`unchecked:${name}`); s = s.replace(rx(re.source + String.raw`\S*`, "g"), " "); kind ??= "property"; }
 
   // --- marka un modelis

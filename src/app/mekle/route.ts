@@ -28,6 +28,13 @@ async function addLocalVehicleParams(q: string, p: URLSearchParams) {
   if (added && !p.get("cat")) p.set("cat", "vehicle");
 }
 
+/** Īpašumiem: „pie skolas”, „energoklase B” u.c. (src/lib/nearby-sync.ts), ja AI tos neiestatīja (2026-12-19) */
+async function addLocalPropertyParams(q: string, p: URLSearchParams) {
+  if (p.get("cat") === "vehicle") return;
+  const r = parseTextQuery(q, await textQueryCatalog());
+  for (const k of ["near", "eclass"]) if (r.params[k] && !p.get(k)) { p.set(k, r.params[k]); if (!p.get("cat")) p.set("cat", "property"); }
+}
+
 export async function GET(req: NextRequest) {
   const q = (req.nextUrl.searchParams.get("q") ?? "").trim().slice(0, 200);
   const prefix = req.headers.get("x-url-locale") ? `/${req.headers.get("x-url-locale")}` : "";
@@ -45,6 +52,7 @@ export async function GET(req: NextRequest) {
         const street = streetFromText(q);
         if (street && !p.get("q")) p.set("q", street);
         await addLocalVehicleParams(q, p).catch((e) => console.error("Lokālie filtri pēc AI:", e));
+        await addLocalPropertyParams(q, p).catch((e) => console.error("Lokālie īpašumu filtri pēc AI:", e));
         factsFromText(q, p);
         p.set("tq", q);
         return NextResponse.redirect(`${base}${prefix}/?${p}`, 303);

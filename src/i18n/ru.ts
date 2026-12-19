@@ -1574,5 +1574,16 @@ export const ru: Dict = {
   "Pilna atskaite — plūdi, troksnis, darījumi →": "Полный отчёт — наводнения, шум, сделки →",
   "Skatīt visas {n} bildes": "Все фото ({n})",
   "Skatīt sarakstu →": "Смотреть список →",
+  "Pietura līdz 500 m": "Остановка до 500 м",
+  "Skola līdz 1 km": "Школа до 1 км",
+  "Bērnudārzs līdz 800 m": "Детский сад до 800 м",
+  "Veikals līdz 500 m": "Магазин до 500 м",
+  "Parks līdz 800 m": "Парк до 800 м",
+  "energoklase {c} vai labāka": "энергокласс {c} или лучше",
+  "līdz 5 km no jūras": "до 5 км от моря",
+  "pie jūras": "у моря",
+  "Apkārtne un ēka": "Окрестности и здание",
+  "Energoklase vismaz": "Энергокласс не ниже",
+  "Tikai sludinājumiem ar precīzu adresi; attālums taisnā līnijā (OpenStreetMap, sabiedriskā transporta dati, BIS).": "Только объявления с точным адресом; расстояние по прямой (OpenStreetMap, данные общественного транспорта, BIS).",
 };
 

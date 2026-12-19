@@ -24,6 +24,8 @@ export async function startBackgroundJobs(mode: JobMode = jobMode() ?? "all") {
     // atvērtie dati īpašuma atskaitei: GTFS pieturas, energosertifikāti, OSM objekti tuvumā (src/lib/open-data-sync.ts)
     const { startOpenDataSync } = await import("./open-data-sync");
     startOpenDataSync();
+    // attālumi līdz pieturai/skolai/… un energoklase meklēšanas filtriem (src/lib/nearby-sync.ts)
+    (await import("./nearby-sync")).startNearbySync();
   }
   if (mode === "crawl") return;
   (await import("./maintenance")).scheduleVacuumFull();

@@ -1574,5 +1574,16 @@ export const lt: Dict = {
   "Pilna atskaite — plūdi, troksnis, darījumi →": "Visa ataskaita — potvyniai, triukšmas, sandoriai →",
   "Skatīt visas {n} bildes": "Visos {n} nuotraukos",
   "Skatīt sarakstu →": "Žiūrėti sąrašą →",
+  "Pietura līdz 500 m": "Stotelė iki 500 m",
+  "Skola līdz 1 km": "Mokykla iki 1 km",
+  "Bērnudārzs līdz 800 m": "Darželis iki 800 m",
+  "Veikals līdz 500 m": "Parduotuvė iki 500 m",
+  "Parks līdz 800 m": "Parkas iki 800 m",
+  "energoklase {c} vai labāka": "energinė klasė {c} ar geresnė",
+  "līdz 5 km no jūras": "iki 5 km nuo jūros",
+  "pie jūras": "prie jūros",
+  "Apkārtne un ēka": "Aplinka ir pastatas",
+  "Energoklase vismaz": "Energinė klasė ne žemesnė",
+  "Tikai sludinājumiem ar precīzu adresi; attālums taisnā līnijā (OpenStreetMap, sabiedriskā transporta dati, BIS).": "Tik skelbimai su tikslu adresu; atstumas tiesia linija (OpenStreetMap, viešojo transporto duomenys, BIS).",
 };
 
